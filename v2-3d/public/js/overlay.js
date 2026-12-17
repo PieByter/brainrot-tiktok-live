@@ -62,7 +62,8 @@ fitStage();
 
 let scene = null;
 try {
-  scene = await createKotaScene({ canvas, preview: isPreview });
+  // `?time=HH:MM` mengunci suasana (mis. 05:00 subuh); tanpa parameter = waktu asli komputer.
+  scene = await createKotaScene({ canvas, preview: isPreview, timeOverride: params.get('time') });
   sceneLoading.classList.add('is-hidden');
   window.__kota3d = { debug: () => scene?.debug?.() };
 } catch (error) {

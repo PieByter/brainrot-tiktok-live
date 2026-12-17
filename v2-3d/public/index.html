@@ -208,6 +208,15 @@
             </button>
           </div>
 
+          <div class="preview-time" role="group" aria-label="Pilih suasana waktu untuk preview 3D">
+            <span class="preview-time-label">Suasana kota:</span>
+            <button class="time-chip is-active" type="button" data-preview-time="auto" aria-pressed="true" title="Ikuti jam asli komputer">Waktu asli</button>
+            <button class="time-chip" type="button" data-preview-time="05:00" aria-pressed="false" title="Matahari terbit oranye">Subuh 05:00</button>
+            <button class="time-chip" type="button" data-preview-time="12:00" aria-pressed="false" title="Siang terang">Siang 12:00</button>
+            <button class="time-chip" type="button" data-preview-time="17:30" aria-pressed="false" title="Matahari terbenam oranye">Senja 17:30</button>
+            <button class="time-chip" type="button" data-preview-time="21:00" aria-pressed="false" title="Malam berbintang">Malam 21:00</button>
+          </div>
+
           <div class="browser-frame">
             <div class="browser-bar">
               <span class="b-dots" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -223,7 +232,7 @@
           </div>
 
           <p class="preview-note">
-            <b>Tips:</b> nyalakan <b>Suara: On</b> untuk mendengar efek & TTS di control room ini. Warga yang diterima akan langsung berjalan-jalan di kota 3D di balik gerbang. Kalau OBS sudah mengambil audio dari <code>/overlay</code>, biarkan <b>Suara: Off</b> di sini.
+            <b>Waktu:</b> suasana 3D mengikuti jam asli komputer — matahari terbit oranye saat subuh, terbenam saat senja, bulan & bintang saat malam. Chip <b>Suasana kota</b> hanya mengubah preview; overlay OBS memakai waktu asli (bisa dikunci lewat <code>?time=05:00</code>). Nyalakan <b>Suara: On</b> untuk efek & TTS di control room; biarkan <b>Suara: Off</b> kalau OBS sudah mengambil audio <code>/overlay</code>.
           </p>
         </section>
 

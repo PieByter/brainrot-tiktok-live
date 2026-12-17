@@ -1,6 +1,6 @@
 # 🏙️ Kota Receh 3D — Overlay TikTok Live dengan Kota Hidup di Balik Gerbang
 
-> Versi **3D** dari Kota Receh. Pak Mayor tetap galak di depan gerbang — tapi sekarang gerbangnya benar-benar 3D, dan di baliknya ada **kota yang hidup**: jalan berbatu, air mancur, rumah-rumah beratap warna-warni, menara jam, umbul-umbul, lampu jalan… plus **warga yang sudah diterima berjalan-jalan di dalam kota**.
+> Versi **3D** dari Kota Receh. Pak Mayor tetap galak di depan gerbang — tapi sekarang gerbangnya benar-benar 3D, dan di baliknya ada **kota yang hidup**: jalan berbatu, air mancur, rumah-rumah beratap warna-warni, menara jam, umbul-umbul, lampu jalan… plus **warga yang sudah diterima berjalan-jalan di dalam kota**. Langit dan suasananya juga **mengikuti jam asli komputer**: matahari terbit oranye saat subuh, terbenam saat senja, bulan & bintang saat malam.
 
 Folder ini (`tiktok-live/v2-3d/`) adalah versi baru yang **terpisah** dari versi pertama di [`../v1-2d/`](../v1-2d/). Versi pertama tidak diubah. Keduanya bisa jalan bersamaan: versi 2D di port `3000`, versi 3D di port `3100`. Lihat [`../README.md`](../README.md) untuk daftar versi.
 
@@ -25,6 +25,7 @@ Folder ini (`tiktok-live/v2-3d/`) adalah versi baru yang **terpisah** dari versi
 | Pak Mayor | SVG 2D | **Karakter 3D** (kepala, topi, kumis, selempang, stempel) dengan ekspresi & gerakan menilai / senang / bosan / marah |
 | Pengunjung | Paper-doll 2D | **Chibi 3D** berlari ke gerbang, masuk kota saat allow, pulang saat reject, ditendang melayang saat ban |
 | Efek | Konfeti DOM | Konfeti & koin 3D, kilau emas, asap, percikan, lampu sirine merah-biru, kamera bergetar, zoom sinematik |
+| Waktu & langit | Latar malam statis | **Real-time 24 jam**: matahari terbit/terbenam oranye, bulan & bintang memudar pagi, lampu kota & jendela terang malam, langit/kabut/cahaya berubah mulus mengikuti jam komputer |
 | Performa | Ringan | Static batching antar material, bayangan statis, resolusi internal 3D 0.85× (HUD tetap tajam), blob shadow untuk karakter |
 
 Yang tetap sama: **control room**, **AI Claude + fallback aturan lokal**, **konektor TikTok Live**, **TTS Edge + fallback browser**, filter keamanan, antrean, penyimpanan state, dan format API/WebSocket.
@@ -71,6 +72,40 @@ Tanpa `.env`, semuanya langsung jalan: AI memakai aturan lokal, TikTok nonaktif,
 - **Idle** — Pak Mayor bernapas santai dan berkedip; warga yang sudah diterima terus berjalan mengelilingi air mancur; balon udara melayang, kincir angin berputar, umbul-umbul bergoyang, air mancur memercik.
 
 Warga yang sudah masuk **disimpan di state** (`data/state.json`), jadi kalau overlay/OBS di-reload, mereka otomatis muncul lagi di kota. Kalau nanti ada warga yang di-ban atau tergusur dari 7 kursi Warga Kota, avatarnya hilang dari kota. Klik **Reset data** untuk mengosongkan kota.
+
+---
+
+## 🌅 Waktu & suasana kota (real-time)
+
+Tidak perlu API atau `.env`: panggung 3D membaca **jam lokal komputer** (`new Date()`) terus-menerus dan menginterpolasi suasana sepanjang 24 jam.
+
+| Subuh ±05:00 | Siang ±12:00 | Senja ±17:30 |
+| --- | --- | --- |
+| ![Subuh](docs/overlay-subuh.png) | ![Siang](docs/overlay-siang.png) | ![Senja](docs/overlay-senja.png) |
+
+Yang berubah otomatis mengikuti jam:
+
+- **Langit** — gradien 4 lapis (atas, tengah, horizon, bawah) digambar ulang halus: biru gelap berbintang → ungu/oranye fajar → oranye keemasan saat matahari terbit → biru cerah siang → keemasan sore → oranye-merah senja → malam berbintang.
+- **Matahari** — piringan + inti + halo yang naik-terbenam di langit kiri. Warnanya **oranye menyala saat rendah** (subuh ±04:30–05:45 dan senja ±16:45–18:45), menguning terang saat tinggi di siang hari.
+- **Bulan & bintang** — muncul saat malam, memudar saat fajar, hilang saat siang; titik cahaya kota jauh dan lampu kelap-kelip kota ikut meredup.
+- **Cahaya dunia** — warna & kekuatan hemisphere light, directional key light (matahari/malam), fill light, kabut (`near`/`far`), eksposur, warna awan, serta kecerahan lantai kota diinterpolasi mulus.
+- **Lampu buatan** — lampu gerbang, lentera, lampu jalan kota, lampu bollard, air mancur, aura gerbang, dan pijar jendela meredup siang dan menyala hangat saat malam/twilight. Saat ban, sirine merah-biru tetap menimpa warna lampu.
+
+Fase yang dipakai di `debug().time.phase`: `subuh` (04:30–06:12), `pagi`, `siang`, `sore`, `senja` (±17:00–18:54), `malam`.
+
+### Preview vs OBS
+
+- **Di control room**: baris chip **Suasana kota** di atas preview — `Waktu asli`, `Subuh 05:00`, `Siang 12:00`, `Senja 17:30`, `Malam 21:00`. Chip ini **hanya mengganti preview** (iframe memuat `/overlay?preview=1&audio=0&time=05:00`), berguna untuk mengetes tampilan tanpa mengubah jam komputer.
+- **Di OBS / TikTok LIVE Studio**: `/overlay` tanpa parameter selalu memakai **jam asli** mesin yang menjalankan OBS.
+- **Mengunci waktu di overlay** (untuk dekorasi/tema atau syuting): tambahkan `?time=HH:MM`, misalnya:
+  - `/overlay?time=05:00` → subuh oranye
+  - `/overlay?time=12:00` → siang
+  - `/overlay?time=17:30` → senja oranye
+  - `/overlay?time=21:00` → malam
+  - Desimal juga boleh: `?time=5.5`, atau `?time=auto` untuk kembali waktu asli.
+- Zona waktu mengikuti pengaturan **Windows／sistem operasi** (WIB/WITA/WIT jika itu zona waktu PC-mu). Kalau jam PC salah, matahari juga ikut salah — betulkan jam sistem.
+
+> Cek cepat: `window.__kota3d.debug().time` di console browser menampilkan `{ hours, clock, mode, phase, sunVisible, sunArc, lamp }`.
 
 ---
 
@@ -142,7 +177,8 @@ Semua dibangun prosedural dengan geometri Three.js + tekstur canvas — **tanpa 
 - **Kota di balik gerbang**:
   - Jalan berbatu + plaza bundar dengan **air mancur** (pancuran partikel + cahaya).
   - Deretan rumah 2 lantai di kiri-kanan jalan (atap pelana/limas, cerobong, jendela menyala, pintu, kanopi belang), rumah-rumah jauh di ujung jalan, dan **menara jam** yang mengintip di atas gerbang.
-  - 4 lampu jalan, 3 baris umbul-umbul bergoyang, kerlip lampu kota, rumah-rumah di luar tembok kiri, pohon, **kincir angin berputar**, **balon udara** melayang, bulan, bintang, awan, perbukitan, dan titik cahaya kota jauh.
+  - 4 lampu jalan, 3 baris umbul-umbul bergoyang, kerlip lampu kota, rumah-rumah di luar tembok kiri, pohon, **kincir angin berputar**, **balon udara** melayang, bulan, **matahari yang terbit/terbenam**, bintang, awan, perbukitan, dan titik cahaya kota jauh — semuanya mengikuti siklus waktu 24 jam.
+- **Siklus waktu real-time**: keyframe 13 titik (malam, fajar, subuh, sunrise, pagi, siang, sore, golden hour, senja, dusk, malam) diinterpolasi dengan `smoothstep`; matahari bergerak di busur langit, bulan/bintang memudar, lampu mengikuti faktor `lamp`. Gradien langit hanya digambar ulang saat warna berubah, jadi hampir tanpa biaya GPU tambahan. Override lewat `?time=HH:MM` (dibaca di `overlay.js` → `scene3d.js`).
 - **Pak Mayor 3D**: tubuh bulat, seragam navy, selempang merah bertulisan `MAYOR`, dasi kupu-kupu, lencana, topi dengan emblem bintang, kumis besar, stempel di tangan kiri. Mood: `idle`, `review`, `happy`, `bored`, `angry` — masing-masing menggerakkan kepala, alis, kelopak mata, mulut, lengan, lompatan, dan uap marah.
 - **Chibi 3D (pengunjung & warga)**: badan & topi kupluk sesuai warna avatar, wajah lucu, kaki-tangan berayun saat berjalan, label `@username` sebagai sprite.
 - **Warga kota**: setiap warga di `state.citizens` (maks. 7) punya avatar 3D sendiri yang berjalan mengelilingi air mancur dengan lintasan elips, kecepatan, dan fase sedikit berbeda. Saat pengunjung allow, ia berjalan masuk lewat lengkungan lalu dipromosikan menjadi warga di titik depan lintasan (`t = π/2`) sehingga transisinya mulus.
@@ -236,6 +272,7 @@ npm test
 - reject → pintu menutup lalu terbuka lagi saat idle;
 - ban → Pak Mayor marah, warga yang di-ban hilang dari kota;
 - reset → warga 3D hilang;
+- **siklus waktu** → dicek pada 05:00 (subuh, matahari oranye), 05:45, 12:00 (siang), 17:30 (senja, matahari oranye), 18:15, dan 21:00 (malam); chip **Suasana kota** di control room mengganti preview, `Waktu asli` kembali ke jam komputer; allow/ban tetap berjalan normal saat subuh;
 - TTS Edge memutar suara di preview control room dan overlay standalone;
 - tidak ada error di console.
 
@@ -251,6 +288,8 @@ npm test
 | Suara pertama lambat beberapa detik | Edge TTS sedang membuat audio baru | Normal; audio disimpan di cache `data/tts-cache/` dan dipanaskan otomatis saat server mulai |
 | Warga tidak muncul setelah allow | Overlay belum menerima state / antrean belum selesai | Tunggu animasi selesai (±4 dtk); cek koneksi WS di control room |
 | TikTok Live gagal terhubung | Akun tidak live / library tidak resmi terblokir | Pastikan live, cek pesan error di kartu **TikTok Live**, tunggu retry otomatis |
+| Suasana tidak cocok dengan jam | Jam/zona waktu PC salah, atau URL overlay punya `?time=...` | Cek jam Windows, buka `/overlay` tanpa `time`, atau cek `window.__kota3d.debug().time` |
+| Preview di control room beda dengan OBS | Chip **Suasana kota** di preview sedang memilih waktu lain (mis. Senja 17:30) | Klik **Waktu asli** di control room; chip tidak memengaruhi overlay OBS |
 
 ---
 

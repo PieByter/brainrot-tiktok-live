@@ -512,6 +512,32 @@ function handleSoundToggle() {
   }
 }
 
+// ── Suasana waktu untuk preview 3D (hanya preview; overlay OBS tetap waktu asli) ──
+
+const previewFrame = document.getElementById('overlayPreview');
+const previewTimeButtons = Array.from(document.querySelectorAll('[data-preview-time]'));
+
+function setPreviewTime(value) {
+  previewTimeButtons.forEach((button) => {
+    const active = button.dataset.previewTime === value;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  const url = new URL('/overlay', window.location.origin);
+  url.searchParams.set('preview', '1');
+  url.searchParams.set('audio', '0');
+  if (value && value !== 'auto') url.searchParams.set('time', value);
+  previewFrame.src = `${url.pathname}${url.search}`;
+}
+
+previewTimeButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    const value = button.dataset.previewTime || 'auto';
+    setPreviewTime(value);
+    showToast(value === 'auto' ? 'Preview mengikuti waktu asli komputer.' : `Preview memakai suasana ${button.textContent.trim()}.`);
+  });
+});
+
 // ── WebSocket ke server ────────────────────────────────────────────────────
 
 function scheduleReconnect() {

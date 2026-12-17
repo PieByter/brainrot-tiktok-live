@@ -46,6 +46,192 @@ function lightenColor(hex, factor = 1.25) {
   return `#${c.getHexString()}`;
 }
 
+// ── Siklus waktu 24 jam (waktu lokal komputer) ──────────────────────────────
+// Semua warna langit, kabut, cahaya, bintang, bulan, matahari, lampu kota, dan
+// kekuatan lampu gerbang diinterpolasi mulus mengikuti jam lokal.
+
+const NIGHT_KEY = {
+  top: '#050818', mid: '#101744', hor: '#3a2a70', low: '#b85f78',
+  fog: '#2a2260', fogNear: 34, fogFar: 66,
+  cloud: '#7f5aa0', cloudOp: 1,
+  star: 1, moon: 1, sun: 0, sunCol: '#ffd08a', sunGlow: '#ffb066',
+  hemiSky: '#938dff', hemiGround: '#2a1f52', hemiInt: 1.05,
+  keyCol: '#b8c4ff', keyInt: 1.65, warmInt: 0.8,
+  lamp: 1, ground: 1, exposure: 1.08,
+};
+
+const DAY_KEYS = [
+  { ...NIGHT_KEY, h: 0 },
+  { ...NIGHT_KEY, h: 4.0 },
+  {
+    // Fajar / sebelum subuh: langit mulai ungu-oranye, matahari belum terbit.
+    h: 4.55,
+    top: '#0c1236', mid: '#241f5c', hor: '#7c3e77', low: '#d9726a',
+    fog: '#4f3469', fogNear: 34, fogFar: 68,
+    cloud: '#9a6294', cloudOp: 1,
+    star: 0.6, moon: 0.55, sun: 0.22, sunCol: '#ff6a36', sunGlow: '#ff7240',
+    hemiSky: '#b18bd0', hemiGround: '#332455', hemiInt: 1.0,
+    keyCol: '#ffc09a', keyInt: 1.3, warmInt: 0.85,
+    lamp: 0.95, ground: 1.02, exposure: 1.08,
+  },
+  {
+    // SUBUH (±05:00): horizon oranye, matahari terbit merah-oranye.
+    h: 5.0,
+    top: '#1c2a67', mid: '#6f417e', hor: '#e2706a', low: '#ffac62',
+    fog: '#a8647a', fogNear: 34, fogFar: 70,
+    cloud: '#d98a90', cloudOp: 1.05,
+    star: 0.22, moon: 0.18, sun: 0.95, sunCol: '#ff7a3d', sunGlow: '#ff7e3f',
+    hemiSky: '#ffb58f', hemiGround: '#4a315c', hemiInt: 1.12,
+    keyCol: '#ffa36b', keyInt: 1.5, warmInt: 0.95,
+    lamp: 0.8, ground: 1.08, exposure: 1.08,
+  },
+  {
+    // Matahari terbit emas.
+    h: 5.75,
+    top: '#3a5fa7', mid: '#b97089', hor: '#ff9f66', low: '#ffd08a',
+    fog: '#d39388', fogNear: 36, fogFar: 76,
+    cloud: '#ffc1a6', cloudOp: 1.05,
+    star: 0.02, moon: 0, sun: 1, sunCol: '#ff9148', sunGlow: '#ff9a50',
+    hemiSky: '#ffd1ae', hemiGround: '#605070', hemiInt: 1.3,
+    keyCol: '#ffbf85', keyInt: 1.92, warmInt: 1.0,
+    lamp: 0.35, ground: 1.16, exposure: 1.06,
+  },
+  {
+    // Pagi cerah.
+    h: 7.5,
+    top: '#4a8bd3', mid: '#84bff0', hor: '#d4efff', low: '#f4f7e4',
+    fog: '#a6c9e8', fogNear: 42, fogFar: 92,
+    cloud: '#ffffff', cloudOp: 0.95,
+    star: 0, moon: 0, sun: 1, sunCol: '#ffe2a0', sunGlow: '#ffe6ae',
+    hemiSky: '#c4e3ff', hemiGround: '#837160', hemiInt: 1.55,
+    keyCol: '#fff0d2', keyInt: 2.35, warmInt: 0.85,
+    lamp: 0.08, ground: 1.32, exposure: 1.03,
+  },
+  {
+    // Siang terang.
+    h: 12.0,
+    top: '#3d80d2', mid: '#73b6ee', hor: '#c7e8ff', low: '#eef9ff',
+    fog: '#a7cdf0', fogNear: 46, fogFar: 100,
+    cloud: '#ffffff', cloudOp: 0.9,
+    star: 0, moon: 0, sun: 1, sunCol: '#fff3c4', sunGlow: '#ffe9a8',
+    hemiSky: '#cfeaff', hemiGround: '#917c66', hemiInt: 1.62,
+    keyCol: '#fff6df', keyInt: 2.55, warmInt: 0.75,
+    lamp: 0, ground: 1.38, exposure: 1.02,
+  },
+  {
+    // Sore.
+    h: 15.0,
+    top: '#4a84c9', mid: '#93c1e8', hor: '#f2d8b4', low: '#ffe7c0',
+    fog: '#c3c3c9', fogNear: 42, fogFar: 92,
+    cloud: '#fff2dd', cloudOp: 0.95,
+    star: 0, moon: 0, sun: 1, sunCol: '#ffd98c', sunGlow: '#ffd58a',
+    hemiSky: '#ffe2c0', hemiGround: '#7a6558', hemiInt: 1.42,
+    keyCol: '#ffe2b4', keyInt: 2.15, warmInt: 0.95,
+    lamp: 0.08, ground: 1.28, exposure: 1.05,
+  },
+  {
+    // Golden hour.
+    h: 16.75,
+    top: '#4c5da4', mid: '#c57d84', hor: '#ffb361', low: '#ffd28d',
+    fog: '#cf9888', fogNear: 38, fogFar: 82,
+    cloud: '#ffc49c', cloudOp: 1.05,
+    star: 0.04, moon: 0.08, sun: 1, sunCol: '#ff9f4d', sunGlow: '#ff9a48',
+    hemiSky: '#ffc9a0', hemiGround: '#5d4868', hemiInt: 1.22,
+    keyCol: '#ffb273', keyInt: 1.78, warmInt: 1.08,
+    lamp: 0.35, ground: 1.16, exposure: 1.06,
+  },
+  {
+    // SENJA (±17:45): matahari terbenam oranye kemerahan.
+    h: 17.75,
+    top: '#2f2a70', mid: '#8a447c', hor: '#f06a48', low: '#ff9e58',
+    fog: '#a55878', fogNear: 36, fogFar: 74,
+    cloud: '#e9878f', cloudOp: 1.05,
+    star: 0.3, moon: 0.3, sun: 1, sunCol: '#ff6435', sunGlow: '#ff6d3d',
+    hemiSky: '#ff9f8c', hemiGround: '#47305b', hemiInt: 1.05,
+    keyCol: '#ff8c5e', keyInt: 1.38, warmInt: 1.0,
+    lamp: 0.75, ground: 1.06, exposure: 1.08,
+  },
+  {
+    // Selepas matahari terbenam.
+    h: 18.5,
+    top: '#0d1540', mid: '#252361', hor: '#6c3a75', low: '#cc6e6f',
+    fog: '#4c3168', fogNear: 34, fogFar: 68,
+    cloud: '#92628e', cloudOp: 1,
+    star: 0.72, moon: 0.72, sun: 0.25, sunCol: '#ff6b48', sunGlow: '#ff6a4a',
+    hemiSky: '#a58bd1', hemiGround: '#312353', hemiInt: 1.02,
+    keyCol: '#d0b9ff', keyInt: 1.45, warmInt: 0.9,
+    lamp: 0.92, ground: 1.0, exposure: 1.08,
+  },
+  { ...NIGHT_KEY, h: 19.5 },
+  { ...NIGHT_KEY, h: 24 },
+];
+
+const DAY_COLOR_FIELDS = ['top', 'mid', 'hor', 'low', 'fog', 'cloud', 'sunCol', 'sunGlow', 'hemiSky', 'hemiGround', 'keyCol'];
+const DAY_NUMBER_FIELDS = ['fogNear', 'fogFar', 'cloudOp', 'star', 'moon', 'sun', 'hemiInt', 'keyInt', 'warmInt', 'lamp', 'ground', 'exposure'];
+
+function hexToRgbArray(hex) {
+  const n = Number.parseInt(String(hex || '#000000').replace('#', ''), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function mixRgbArrays(a, b, t) {
+  return [Math.round(lerp(a[0], b[0], t)), Math.round(lerp(a[1], b[1], t)), Math.round(lerp(a[2], b[2], t))];
+}
+
+function cssRgb(rgb, alpha = 1) {
+  return alpha >= 1 ? `rgb(${rgb[0]},${rgb[1]},${rgb[2]})` : `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`;
+}
+
+function setColorFromRgb(color, rgb) {
+  color.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
+}
+
+function timePhaseLabel(hours) {
+  const h = ((hours % 24) + 24) % 24;
+  if (h >= 4.5 && h < 6.2) return 'subuh';
+  if (h >= 6.2 && h < 11) return 'pagi';
+  if (h >= 11 && h < 15) return 'siang';
+  if (h >= 15 && h < 17) return 'sore';
+  if (h >= 17 && h < 18.9) return 'senja';
+  return 'malam';
+}
+
+function parseTimeOverride(raw) {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const text = String(raw).trim().toLowerCase();
+  if (text === 'auto' || text === 'live' || text === 'real' || text === 'realtime') return null;
+  const match = text.match(/^(\d{1,2})(?::(\d{1,2}))?$/);
+  if (match) {
+    const h = Number(match[1]);
+    const m = Number(match[2] || 0);
+    if (h >= 0 && h <= 23 && m >= 0 && m <= 59) return h + m / 60;
+    return null;
+  }
+  const numeric = Number(text);
+  if (Number.isFinite(numeric) && numeric >= 0 && numeric <= 24) return ((numeric % 24) + 24) % 24;
+  return null;
+}
+
+function evaluateDayCycle(hours) {
+  const h = ((hours % 24) + 24) % 24;
+  let a = DAY_KEYS[0];
+  let b = DAY_KEYS[DAY_KEYS.length - 1];
+  for (let i = 0; i < DAY_KEYS.length - 1; i += 1) {
+    if (h >= DAY_KEYS[i].h && h <= DAY_KEYS[i + 1].h) {
+      a = DAY_KEYS[i];
+      b = DAY_KEYS[i + 1];
+      break;
+    }
+  }
+  const span = b.h - a.h || 1;
+  const raw = clamp((h - a.h) / span, 0, 1);
+  const u = raw * raw * (3 - 2 * raw);
+  const out = { hours: h };
+  for (const field of DAY_COLOR_FIELDS) out[field] = mixRgbArrays(hexToRgbArray(a[field]), hexToRgbArray(b[field]), u);
+  for (const field of DAY_NUMBER_FIELDS) out[field] = lerp(a[field], b[field], u);
+  return out;
+}
+
 // ── Canvas & tekstur prosedural ─────────────────────────────────────────────
 
 function makeCanvas(w, h) {
@@ -393,7 +579,7 @@ function makeStarGeometry(outer = 0.2, inner = 0.09, depth = 0.05) {
 
 // ── Scene utama ─────────────────────────────────────────────────────────────
 
-export async function createKotaScene({ canvas, preview = false } = {}) {
+export async function createKotaScene({ canvas, preview = false, timeOverride = null } = {}) {
   try {
     await Promise.all([
       document.fonts.load('400 64px Bungee'),
@@ -433,8 +619,26 @@ export async function createKotaScene({ canvas, preview = false } = {}) {
   });
 
   const scene = new THREE.Scene();
-  scene.background = createSkyTexture();
+  // Langit digambar ulang secara berkala mengikuti jam (gradien + matahari + bulan + bintang).
+  const skyCanvas = makeCanvas(8, 512);
+  const skyCtx = skyCanvas.getContext('2d');
+  const skyTexture = new THREE.CanvasTexture(skyCanvas);
+  skyTexture.colorSpace = THREE.SRGBColorSpace;
+  scene.background = skyTexture;
+  let lastSkyKey = '';
   scene.fog = new THREE.Fog(0x2a2260, 34, 66);
+
+  const clockOverrideHours = parseTimeOverride(timeOverride);
+  const dayState = {
+    hours: clockOverrideHours ?? 22,
+    mode: clockOverrideHours === null ? 'realtime' : 'override',
+    phase: 'malam',
+    lamp: 1,
+    gateLightInt: 30,
+    gateLightColor: new THREE.Color(0xffc575),
+    sunVis: 0,
+    sunArc: 0,
+  };
 
   // Kamera: sedikit ke kiri supaya gerbang berada di kanan-tengah, Pak Mayor di kiri.
   const CAM_BASE = new THREE.Vector3(-1.35, 4.6, 15.5);
@@ -525,8 +729,10 @@ export async function createKotaScene({ canvas, preview = false } = {}) {
 
   // ── Lampu ─────────────────────────────────────────────────────────────────
 
-  scene.add(new THREE.HemisphereLight(0x938dff, 0x2a1f52, 1.05));
+  const hemiLight = new THREE.HemisphereLight(0x938dff, 0x2a1f52, 1.05);
+  scene.add(hemiLight);
 
+  // Arab sinar utama sengaja tetap (bayangan statis); warna & kekuatannya yang mengikuti waktu.
   const moonKey = new THREE.DirectionalLight(0xb8c4ff, 1.65);
   moonKey.position.set(8, 15, 10);
   moonKey.target.position.set(-0.5, 0.5, 0.5);
@@ -588,16 +794,37 @@ export async function createKotaScene({ canvas, preview = false } = {}) {
   const stars = new THREE.Points(starGeoPoints, starMat);
   scene.add(stars);
 
-  // Bulan
+  // Bulan (memudar otomatis saat pagi/siang)
   const moonGroup = new THREE.Group();
   moonGroup.position.set(-27.5, 9.6, -48);
-  const moonMesh = new THREE.Mesh(sphereGeo(2.6, 24, 18), basic(0xffe3a3, { fog: false }));
+  const moonMat = new THREE.MeshBasicMaterial({ color: 0xffe3a3, fog: false, transparent: true, opacity: 1 });
+  const moonMesh = new THREE.Mesh(sphereGeo(2.6, 24, 18), moonMat);
   moonGroup.add(moonMesh);
-  const moonHalGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd48a, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  const moonHalGlowMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xffd48a, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const moonHalGlow = new THREE.Sprite(moonHalGlowMat);
   moonHalGlow.scale.set(15, 15, 1);
   moonHalGlow.position.z = -1;
   moonGroup.add(moonHalGlow);
   scene.add(moonGroup);
+
+  // Matahari: piringan + inti + halo, terbit di kiri-tengah langit lalu terbenam di kiri.
+  // Warnanya oranye saat rendah (subuh/senja), menguning terang saat tinggi (siang).
+  const sunGroup = new THREE.Group();
+  sunGroup.position.set(-28.2, 10, -49.5);
+  const sunHaloMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xff9a4d, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const sunHalo = new THREE.Sprite(sunHaloMat);
+  sunHalo.scale.set(17, 17, 1);
+  sunGroup.add(sunHalo);
+  const sunDiscMat = new THREE.MeshBasicMaterial({ color: 0xff7a3d, fog: false, transparent: true, opacity: 0 });
+  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(1.95, 40), sunDiscMat);
+  sunDisc.position.z = 0.5;
+  sunGroup.add(sunDisc);
+  const sunCoreMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const sunCore = new THREE.Sprite(sunCoreMat);
+  sunCore.scale.set(6.4, 6.4, 1);
+  sunCore.position.z = 0.9;
+  sunGroup.add(sunCore);
+  scene.add(sunGroup);
 
   // Awan lembut
   const cloudMat = new THREE.SpriteMaterial({ map: puffyCloudTexture(), color: 0x8d65ad, transparent: true, opacity: 0.36, depthWrite: false, fog: false });
@@ -638,6 +865,7 @@ export async function createKotaScene({ canvas, preview = false } = {}) {
     s.scale.set(sc, sc * 0.42, 1);
     s.userData.baseX = x;
     s.userData.speed = speed;
+    s.userData.baseOp = op;
     scene.add(s);
     clouds.push(s);
   });
@@ -657,6 +885,7 @@ export async function createKotaScene({ canvas, preview = false } = {}) {
   scene.add(hills);
 
   // Lampu-lampu kota jauh di lereng bukit
+  let hillLightsMat = null;
   {
     const count = 110;
     const pos = new Float32Array(count * 3);
@@ -681,7 +910,8 @@ export async function createKotaScene({ canvas, preview = false } = {}) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const lights = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.42, vertexColors: true, transparent: true, opacity: 0.85, sizeAttenuation: true, depthWrite: false }));
+    hillLightsMat = new THREE.PointsMaterial({ size: 0.42, vertexColors: true, transparent: true, opacity: 0.85, sizeAttenuation: true, depthWrite: false });
+    const lights = new THREE.Points(geo, hillLightsMat);
     scene.add(lights);
   }
 
@@ -764,6 +994,12 @@ export async function createKotaScene({ canvas, preview = false } = {}) {
   const innerPlazaMat = new THREE.MeshStandardMaterial({ map: innerPlazaTex, color: 0xfff0dc, roughness: 0.88 });
   const innerPlaza = addMesh(groundGroup, new THREE.CircleGeometry(3.15, 40), innerPlazaMat, 0.45, 0.014, -6.3, { rx: -Math.PI / 2, cast: false, receive: true });
   innerPlaza.renderOrder = 1;
+
+  // Material lantai yang kecerahannya ikut waktu (lebih terang saat siang).
+  const groundColorTargets = [plazaMat, townGroundMat, pathMat, innerPlazaMat].map((material) => ({
+    material,
+    base: material.color.clone(),
+  }));
 
   // Cahaya hangat yang "tumpah" dari gerbang ke jalan
   const spillMat = new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffbd6e, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
@@ -1220,13 +1456,15 @@ export async function createKotaScene({ canvas, preview = false } = {}) {
   const fountain = new THREE.Group();
   fountain.position.copy(FOUNTAIN);
   let fountainWater = null;
+  let fountainGlowMat = null;
   {
     addMesh(fountain, cylGeo(0.78, 0.86, 0.36, 24), stoneLightMat, 0, 0.18, 0, { cast: true, receive: true });
     addMesh(fountain, cylGeo(0.72, 0.72, 0.07, 24), new THREE.MeshStandardMaterial({ color: 0x58c7df, emissive: 0x1f7f9a, emissiveIntensity: 0.6, roughness: 0.25, metalness: 0.15 }), 0, 0.38, 0, { cast: false });
     addMesh(fountain, cylGeo(0.18, 0.28, 0.9, 14), stoneLightMat, 0, 0.82, 0, { cast: true });
     addMesh(fountain, cylGeo(0.42, 0.2, 0.2, 18), stoneLightMat, 0, 1.32, 0, { cast: true });
     addMesh(fountain, new THREE.SphereGeometry(0.17, 16, 12), basic(0xffd98b), 0, 1.62, 0, { cast: false });
-    const fg = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x8fe3ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+    fountainGlowMat = new THREE.SpriteMaterial({ map: glowTex, color: 0x8fe3ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+    const fg = new THREE.Sprite(fountainGlowMat);
     fg.scale.set(2.2, 2.2, 1);
     fg.position.set(0, 0.5, 0);
     fountain.add(fg);
@@ -1294,6 +1532,7 @@ export async function createKotaScene({ canvas, preview = false } = {}) {
   addBunting(-8.2, 4.15, 0.5, 16);
 
   // Lampu kelap-kelip di sepanjang jalan kota
+  const townTwinkleMat = new THREE.PointsMaterial({ color: 0xffd88a, size: 0.17, transparent: true, opacity: 0.9, sizeAttenuation: true, depthWrite: false });
   {
     const count = 46;
     const pos = new Float32Array(count * 3);
@@ -1310,7 +1549,7 @@ export async function createKotaScene({ canvas, preview = false } = {}) {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const twinkles = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffd88a, size: 0.17, transparent: true, opacity: 0.9, sizeAttenuation: true, depthWrite: false }));
+    const twinkles = new THREE.Points(geo, townTwinkleMat);
     town.add(twinkles);
   }
 
@@ -1341,6 +1580,7 @@ export async function createKotaScene({ canvas, preview = false } = {}) {
 
   const foreground = new THREE.Group();
   scene.add(foreground);
+  const decorLampGlows = [];
   [
     [-1.55, 4.6],
     [1.7, 4.9],
@@ -1357,6 +1597,7 @@ export async function createKotaScene({ canvas, preview = false } = {}) {
     s.scale.set(1.25, 1.25, 1);
     s.position.set(0, 0.82, 0);
     g.add(s);
+    decorLampGlows.push({ material: s.material, baseOpacity: 0.55 });
     foreground.add(g);
   });
 
@@ -2253,23 +2494,139 @@ export async function createKotaScene({ canvas, preview = false } = {}) {
   const sirenRed = new THREE.Color(0xff465c);
   const sirenBlue = new THREE.Color(0x4d8cff);
   const warmBulb = new THREE.Color(0xffc46a);
+  const lanternBaseEmissive = new THREE.Color(0xffb347);
+  const lanternBaseBody = new THREE.Color(0xffd06f);
+  const pureWhite = new THREE.Color(0xffffff);
+
+  function applyLanternBase() {
+    const lamp = dayState.lamp;
+    for (const l of lanterns) {
+      l.glowMat.color.copy(warmBulb);
+      l.glowMat.opacity = (0.12 + 0.68 * lamp) + 0.06 * lamp * Math.sin(state.time * 2 + l.phase);
+      l.bodyMat.color.copy(lanternBaseBody).lerp(pureWhite, 0.25);
+      l.bodyMat.emissive.copy(lanternBaseEmissive);
+      l.bodyMat.emissiveIntensity = 0.32 + 1.38 * lamp + 0.12 * lamp * Math.sin(state.time * 1.7 + l.phase);
+    }
+  }
 
   function applySiren(active, t) {
     const isBlue = active && Math.floor(t / 0.16) % 2 === 1;
     const color = active ? (isBlue ? sirenBlue : sirenRed) : warmBulb;
-    for (const l of lanterns) {
-      l.glowMat.color.copy(color);
-      l.glowMat.opacity = active ? 0.95 : 0.8;
-      l.bodyMat.emissive.copy(color);
-      l.bodyMat.emissiveIntensity = active ? 2.3 : 1.7;
-      l.bodyMat.color.copy(color).lerp(new THREE.Color(0xffffff), 0.35);
-    }
     if (active) {
+      for (const l of lanterns) {
+        l.glowMat.color.copy(color);
+        l.glowMat.opacity = 0.95;
+        l.bodyMat.emissive.copy(color);
+        l.bodyMat.emissiveIntensity = 2.3;
+        l.bodyMat.color.copy(color).lerp(pureWhite, 0.35);
+      }
       gateLight.color.copy(color);
       gateLight.intensity = 38;
     } else {
-      gateLight.color.setHex(0xffc575);
-      gateLight.intensity = GATE_LIGHT_IDLE;
+      gateLight.color.copy(dayState.gateLightColor);
+      gateLight.intensity = dayState.gateLightInt;
+      applyLanternBase();
+    }
+  }
+
+  // ── Siklus waktu: langit, matahari, bulan, lampu, dan suasana mengikuti jam lokal ──
+
+  function updateDayCycle(time) {
+    let hours;
+    if (clockOverrideHours !== null) {
+      hours = clockOverrideHours;
+    } else {
+      const now = new Date();
+      hours = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600 + now.getMilliseconds() / 3600000;
+    }
+    dayState.hours = hours;
+    dayState.phase = timePhaseLabel(hours);
+    const day = evaluateDayCycle(hours);
+
+    // 1. Gradien langit (canvas 8×512) — digambar ulang hanya saat warna berubah.
+    const skyKey = `${day.top.join(',')}|${day.mid.join(',')}|${day.hor.join(',')}|${day.low.join(',')}`;
+    if (skyKey !== lastSkyKey) {
+      lastSkyKey = skyKey;
+      const gradient = skyCtx.createLinearGradient(0, 0, 0, 512);
+      gradient.addColorStop(0, cssRgb(day.top));
+      gradient.addColorStop(0.4, cssRgb(day.mid));
+      gradient.addColorStop(0.7, cssRgb(day.hor));
+      gradient.addColorStop(1, cssRgb(day.low));
+      skyCtx.fillStyle = gradient;
+      skyCtx.fillRect(0, 0, 8, 512);
+      skyTexture.needsUpdate = true;
+    }
+
+    // 2. Kabut & eksposur.
+    setColorFromRgb(scene.fog.color, day.fog);
+    scene.fog.near = day.fogNear;
+    scene.fog.far = day.fogFar;
+    renderer.toneMappingExposure = day.exposure;
+
+    // 3. Cahaya utama (matahari di siang, bulan di malam, oranye di subuh/senja).
+    setColorFromRgb(hemiLight.color, day.hemiSky);
+    setColorFromRgb(hemiLight.groundColor, day.hemiGround);
+    hemiLight.intensity = day.hemiInt;
+    setColorFromRgb(moonKey.color, day.keyCol);
+    moonKey.intensity = day.keyInt;
+    warmKey.intensity = day.warmInt;
+
+    // 4. Lampu buatan: terang saat malam, redup saat siang; tetap menyala saat sirine.
+    const lamp = day.lamp;
+    dayState.lamp = lamp;
+    dayState.gateLightColor.setHex(0xffc575);
+    dayState.gateLightInt = 3 + 27 * lamp;
+    if (!state.siren) {
+      gateLight.color.copy(dayState.gateLightColor);
+      gateLight.intensity = dayState.gateLightInt;
+      townLight.color.setHex(0xffae5a);
+      townLight.intensity = (3 + 37 * lamp) * (0.92 + 0.08 * Math.sin(time * 1.7)) + 2 * lamp * Math.sin(time * 1.1);
+      applyLanternBase();
+    }
+    townLamps.forEach((item, i) => {
+      const pulse = 0.86 + 0.14 * Math.sin(time * 1.8 + i * 1.4);
+      item.glow.material.opacity = (0.07 + 0.58 * lamp) * pulse;
+    });
+    decorLampGlows.forEach((item, i) => {
+      item.material.opacity = (0.1 + 0.45 * lamp) * (0.9 + 0.1 * Math.sin(time * 2.1 + i));
+    });
+    if (fountainGlowMat) fountainGlowMat.opacity = 0.16 + 0.39 * lamp;
+    if (hillLightsMat) hillLightsMat.opacity = 0.1 + 0.76 * day.star;
+    townTwinkleMat.opacity = 0.12 + 0.8 * lamp;
+
+    // 5. Lantai kota lebih terang di siang hari.
+    for (const target of groundColorTargets) {
+      target.material.color.copy(target.base).multiplyScalar(day.ground);
+    }
+
+    // 6. Bintang, bulan, awan.
+    stars.material.opacity = day.star * (0.72 + Math.sin(time * 0.8) * 0.12);
+    stars.visible = day.star > 0.01;
+    moonMat.opacity = day.moon;
+    moonHalGlowMat.opacity = 0.55 * day.moon;
+    moonGroup.visible = day.moon > 0.01;
+    for (const cloud of clouds) {
+      cloud.material.opacity = cloud.userData.baseOp * day.cloudOp;
+      setColorFromRgb(cloud.material.color, day.cloud);
+    }
+
+    // 7. Matahari: terbit ±04:30, memuncak ±11:40, terbenam ±18:45.
+    const sunVis = day.sun;
+    dayState.sunVis = sunVis;
+    sunGroup.visible = sunVis > 0.008;
+    if (sunGroup.visible) {
+      const p = clamp((hours - 4.5) / (18.8 - 4.5), 0, 1);
+      const arc = Math.sin(p * Math.PI);
+      dayState.sunArc = arc;
+      sunGroup.position.set(lerp(-24.7, -33.9, p), 6.85 + arc * 4.55, -49.5);
+      sunGroup.scale.setScalar(1 + (1 - arc) * 0.24);
+      setColorFromRgb(sunDiscMat.color, day.sunCol);
+      setColorFromRgb(sunHaloMat.color, day.sunGlow);
+      sunDiscMat.opacity = sunVis;
+      sunHaloMat.opacity = sunVis * (0.5 + (1 - arc) * 0.26);
+      sunCoreMat.opacity = sunVis * (0.55 + arc * 0.15);
+    } else {
+      dayState.sunArc = 0;
     }
   }
 
@@ -2570,13 +2927,15 @@ export async function createKotaScene({ canvas, preview = false } = {}) {
       l.root.rotation.x = Math.sin(state.time * 0.9 + i * 1.7) * 0.03;
     });
 
-    // Aura gerbang
+    // Aura gerbang (redup di siang hari, hangat penuh di malam hari)
     const openAmt = eased;
     const flash = state.gateFlash;
-    gateAuraMat.opacity = 0.16 + openAmt * 0.16 + flash * 0.25 + (state.mayorMood === 'happy' ? 0.06 + Math.sin(state.time * 5) * 0.03 : 0);
+    const glowK = 0.32 + 0.68 * dayState.lamp;
+    const happyExtra = state.mayorMood === 'happy' ? 0.06 + Math.sin(state.time * 5) * 0.03 : 0;
+    gateAuraMat.opacity = (0.16 + openAmt * 0.16 + happyExtra) * glowK + flash * 0.25;
     const auraScale = 7.2 + flash * 1.2 + Math.sin(state.time * 1.8) * 0.25;
     gateAura.scale.set(auraScale, auraScale, 1);
-    spillMat.opacity = 0.2 + openAmt * 0.3 + flash * 0.3;
+    spillMat.opacity = (0.2 + openAmt * 0.3) * (0.28 + 0.72 * dayState.lamp) + flash * 0.3;
 
     // Kilau stempel di lantai depan saat allow
     if (state.gateFlash > 0) state.gateFlash = Math.max(0, state.gateFlash - dt * 1.5);
@@ -2594,7 +2953,10 @@ export async function createKotaScene({ canvas, preview = false } = {}) {
     lastTime = now;
     state.time += dt;
 
-    // Siren
+    // Suasana mengikuti jam lokal (atau override ?time=HH:MM)
+    updateDayCycle(state.time);
+
+    // Siren (menimpa warna lampu setelah siklus waktu)
     if (state.siren) {
       state.sirenT += dt;
       applySiren(true, state.sirenT);
@@ -2619,14 +2981,7 @@ export async function createKotaScene({ canvas, preview = false } = {}) {
     for (const c of clouds) {
       c.position.x = c.userData.baseX + Math.sin(state.time * 0.045 * c.userData.speed + c.userData.baseX) * 2.2;
     }
-    stars.material.opacity = 0.72 + Math.sin(state.time * 0.8) * 0.12;
     moonGroup.position.y = 9.6 + Math.sin(state.time * 0.25) * 0.18;
-    // Lampu kota berkedip lembut
-    townLamps.forEach((lamp, i) => {
-      const p = 0.62 + Math.sin(state.time * 1.8 + i * 1.4) * 0.12;
-      lamp.glow.material.opacity = p;
-    });
-    townLight.intensity = 44 + Math.sin(state.time * 1.1) * 3;
     // Air mancur
     if (fountainWater) {
       for (const drop of fountainWater) {
@@ -2674,6 +3029,15 @@ export async function createKotaScene({ canvas, preview = false } = {}) {
       return {
         calls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
+        time: {
+          hours: Number(dayState.hours.toFixed(3)),
+          clock: `${String(Math.floor(dayState.hours)).padStart(2, '0')}:${String(Math.floor((dayState.hours % 1) * 60)).padStart(2, '0')}`,
+          mode: dayState.mode,
+          phase: dayState.phase,
+          sunVisible: dayState.sunVis > 0.008,
+          sunArc: Number(dayState.sunArc.toFixed(3)),
+          lamp: Number(dayState.lamp.toFixed(3)),
+        },
         doorsOpen: state.doorsOpen,
         mayorMood: state.mayorMood,
         entrant: state.entrant
