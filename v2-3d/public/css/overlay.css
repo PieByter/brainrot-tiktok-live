@@ -144,6 +144,107 @@ html, body {
 .stage[data-phase="reveal"][data-decision="ban"] .alarm-tint { animation: alarmPulse 0.42s linear 5; }
 .stage.shake { animation: stageShake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
 
+/* ── Banner Pesta Joget (gift TikTok ≥ ambang) ─────────────────────────── */
+
+.party-banner {
+  position: absolute;
+  left: 520px;
+  top: 108px;
+  width: 840px;
+  height: 102px;
+  z-index: 48;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 92px 13px;
+  border-radius: 28px;
+  border: 3px solid rgba(255, 255, 255, 0.72);
+  background: linear-gradient(100deg, #ff4d8d 0%, #ff9a3c 18%, #ffe45c 36%, #4ee6a8 54%, #4db8ff 72%, #b07cff 90%, #ff4d8d 100%);
+  background-size: 280% 100%;
+  box-shadow: 0 18px 42px rgba(4, 6, 22, 0.5), 0 0 48px rgba(255, 120, 200, 0.4), inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -8px 22px rgba(40, 13, 90, 0.22);
+  color: #1b123f;
+  opacity: 0;
+  transform: translateY(-26px) scale(0.84) rotate(-2deg);
+  transition: opacity 0.25s ease, transform 0.38s cubic-bezier(0.2, 1.45, 0.4, 1);
+  pointer-events: none;
+  overflow: hidden;
+}
+.stage[data-party] .party-banner {
+  opacity: 1;
+  transform: translateY(0) scale(1) rotate(-1.25deg);
+}
+.party-banner.is-playing {
+  animation: partyBg 2.4s linear infinite, partyWobble 0.8s ease-in-out infinite alternate;
+}
+.stage[data-party="pesta"] .party-banner {
+  border-color: #fff3c4;
+  box-shadow: 0 18px 46px rgba(4, 6, 22, 0.55), 0 0 64px rgba(255, 196, 60, 0.64), 0 0 0 5px rgba(255, 236, 170, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.65), inset 0 -8px 22px rgba(90, 28, 6, 0.22);
+}
+.party-title {
+  font-family: 'Bungee', sans-serif;
+  font-size: 42px;
+  line-height: 1;
+  letter-spacing: 1.4px;
+  color: #fffdf4;
+  text-shadow: 0 4px 0 rgba(37, 17, 92, 0.88), 0 0 22px rgba(255, 255, 255, 0.75);
+  white-space: nowrap;
+}
+.party-sub {
+  max-width: 100%;
+  padding: 4px 15px 3px;
+  border-radius: 999px;
+  background: rgba(20, 14, 54, 0.86);
+  color: #fff1b8;
+  font-size: 16.5px;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 3px 0 rgba(10, 6, 36, 0.3);
+}
+.party-emoji {
+  position: absolute;
+  top: 50%;
+  margin-top: -26px;
+  font-size: 46px;
+  line-height: 1;
+  filter: drop-shadow(0 4px 6px rgba(20, 10, 60, 0.35));
+}
+.party-emoji--left { left: 24px; animation: partyEmojiL 0.7s ease-in-out infinite alternate; }
+.party-emoji--right { right: 24px; animation: partyEmojiR 0.7s ease-in-out infinite alternate; }
+.party-spark {
+  position: absolute;
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+  text-shadow: 0 0 12px #fff;
+  animation: partySpark 1.2s ease-in-out infinite;
+}
+.party-spark--a { left: 126px; top: 13px; }
+.party-spark--b { right: 122px; bottom: 19px; animation-delay: -0.55s; }
+.party-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7px;
+  background: rgba(24, 14, 64, 0.25);
+}
+.party-progress i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #20124f, #3c1c83);
+}
+.party-banner.is-playing .party-progress i {
+  animation: partyCountdown var(--party-ms, 9000ms) linear forwards;
+}
+
 /* ── UI atas: brand, ribbon, statistik ─────────────────────────────────── */
 
 .brand {
@@ -898,6 +999,30 @@ html, body {
 @keyframes talkBar {
   from { transform: scaleY(0.32); opacity: 0.75; }
   to { transform: scaleY(1.15); opacity: 1; }
+}
+@keyframes partyBg {
+  from { background-position: 0% 50%; }
+  to { background-position: 280% 50%; }
+}
+@keyframes partyWobble {
+  from { transform: translateY(0) scale(1) rotate(-1.8deg); }
+  to { transform: translateY(-4px) scale(1.015) rotate(-0.7deg); }
+}
+@keyframes partyCountdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+@keyframes partyEmojiL {
+  from { transform: rotate(-14deg) translateY(0); }
+  to { transform: rotate(6deg) translateY(-6px) scale(1.08); }
+}
+@keyframes partyEmojiR {
+  from { transform: rotate(12deg) translateY(-4px); }
+  to { transform: rotate(-8deg) translateY(3px) scale(1.08); }
+}
+@keyframes partySpark {
+  0%, 100% { transform: scale(0.6) rotate(0deg); opacity: 0.45; }
+  50% { transform: scale(1.25) rotate(35deg); opacity: 1; }
 }
 @keyframes alarmPulse {
   0% { opacity: 0; }

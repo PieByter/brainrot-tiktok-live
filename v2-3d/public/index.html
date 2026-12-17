@@ -143,6 +143,27 @@
           <p class="composer-note">Tombol manual langsung mengirim keputusan ke overlay tanpa memanggil AI. Cocok untuk mengetes animasi.</p>
         </section>
 
+        <section class="panel party-panel" aria-labelledby="partyTitle">
+          <div class="panel-head">
+            <div>
+              <h2 id="partyTitle"><span class="party-title-ic" aria-hidden="true">🎉</span> Pesta Joget Gift</h2>
+              <p>Gift TikTok Live ≥ <b id="partyTier1Text">Rp 50.000</b> memicu <b>Pesta Joget</b>, dan ≥ <b id="partyTier2Text">Rp 100.000</b> memicu <b>Pesta Raya</b>. Pak Mayor & warga joget, lampu disco berputar, konfeti, dan musik pesta!</p>
+            </div>
+            <span class="mini-badge" id="partyRateBadge">Rp 200 / diamond</span>
+          </div>
+          <div class="party-test-actions">
+            <button class="btn-party btn-party--joget" id="btnPartyJoget" type="button">
+              <span class="btn-party-ic" aria-hidden="true">🎉</span>
+              <span class="btn-party-copy"><strong>Tes Pesta Joget</strong><small id="partyJogetHint">Gift ≥ Rp 50.000</small></span>
+            </button>
+            <button class="btn-party btn-party--pesta" id="btnPartyPesta" type="button">
+              <span class="btn-party-ic" aria-hidden="true">🪩</span>
+              <span class="btn-party-copy"><strong>Tes Pesta Raya</strong><small id="partyPestaHint">Gift ≥ Rp 100.000</small></span>
+            </button>
+          </div>
+          <p class="composer-note">Tombol tes mengirim event gift tiruan (VIP 15 menit + pesta) lewat jalur yang sama dengan gift TikTok. Nilai gift = <code>diamondCount × repeatCount × GIFT_DIAMOND_RATE_IDR</code>; item TikTok berbeda punya nilai diamond berbeda.</p>
+        </section>
+
         <section class="panel status-panel" aria-label="Status integrasi">
           <div class="status-grid">
             <div class="status-item" id="itemAi">

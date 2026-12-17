@@ -65,6 +65,13 @@ const el = {
   btnSound: $('btnSound'),
   soundLabel: $('soundLabel'),
   btnVip: $('btnVip'),
+  btnPartyJoget: $('btnPartyJoget'),
+  btnPartyPesta: $('btnPartyPesta'),
+  partyTier1Text: $('partyTier1Text'),
+  partyTier2Text: $('partyTier2Text'),
+  partyRateBadge: $('partyRateBadge'),
+  partyJogetHint: $('partyJogetHint'),
+  partyPestaHint: $('partyPestaHint'),
   toast: $('toast'),
 };
 
@@ -97,8 +104,10 @@ const state = {
   resetBusy: false,
   audioEnabled: readAudioPreference(),
   vipNext: false,
+  partyBusy: false,
   playedSpeechIds: new Set(),
   playedRevealIds: new Set(),
+  playedPartyIds: new Set(),
   toastTimer: null,
   copyTimers: new Map(),
 };
@@ -220,6 +229,7 @@ function applyStatus(status) {
   }
 
   if (status.queue) applyQueue(status.queue);
+  applyPartyStatus(status.party);
 }
 
 // ── Riwayat keputusan ──────────────────────────────────────────────────────
@@ -237,6 +247,76 @@ function formatTime(ts) {
     return new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
   } catch {
     return '';
+  }
+}
+
+function formatRupiah(value) {
+  const number = Math.max(0, Math.round(Number(value) || 0));
+  return `Rp ${number.toLocaleString('id-ID')}`;
+}
+
+// ── Pesta Joget: info ambang & tombol tes gift ─────────────────────────────
+
+let partyStatus = { enabled: true, diamondRateIdr: 200, tier1Idr: 50000, tier2Idr: 100000 };
+
+function updatePartyButtons() {
+  const disabled = state.partyBusy || partyStatus.enabled === false;
+  if (el.btnPartyJoget) el.btnPartyJoget.disabled = disabled;
+  if (el.btnPartyPesta) el.btnPartyPesta.disabled = disabled;
+}
+
+function applyPartyStatus(raw) {
+  if (!raw || typeof raw !== 'object') return;
+  partyStatus = {
+    enabled: raw.enabled !== false,
+    diamondRateIdr: Number(raw.diamondRateIdr) || 200,
+    tier1Idr: Number(raw.tier1Idr) || 50000,
+    tier2Idr: Number(raw.tier2Idr) || 100000,
+    tier1Ms: Number(raw.tier1Ms) || 9000,
+    tier2Ms: Number(raw.tier2Ms) || 14000,
+  };
+  if (el.partyTier1Text) el.partyTier1Text.textContent = formatRupiah(partyStatus.tier1Idr);
+  if (el.partyTier2Text) el.partyTier2Text.textContent = formatRupiah(partyStatus.tier2Idr);
+  if (el.partyRateBadge) el.partyRateBadge.textContent = `${formatRupiah(partyStatus.diamondRateIdr)} / diamond`;
+  if (el.partyJogetHint) el.partyJogetHint.textContent = `Gift ≥ ${formatRupiah(partyStatus.tier1Idr)}`;
+  if (el.partyPestaHint) el.partyPestaHint.textContent = `Gift ≥ ${formatRupiah(partyStatus.tier2Idr)}`;
+  updatePartyButtons();
+}
+
+async function handlePartyTest(tier) {
+  if (state.partyBusy) return;
+  if (partyStatus.enabled === false) {
+    showToast('Pesta Joget dinonaktifkan (PARTY_ENABLED=false di .env).', 'error');
+    return;
+  }
+  const target = tier === 'pesta' ? partyStatus.tier2Idr : partyStatus.tier1Idr;
+  const diamondCount = Math.max(1, Math.ceil(target / Math.max(1, partyStatus.diamondRateIdr)));
+  const isMega = tier === 'pesta';
+  state.partyBusy = true;
+  updatePartyButtons();
+  try {
+    const data = await requestJson('/api/test/gift', {
+      username: isMega ? 'raja_pesta' : 'sultan_joget',
+      giftName: isMega ? 'TikTok Universe' : 'Mobil Sport',
+      diamondCount,
+      repeatCount: 1,
+    });
+    if (data.state) applyState(data.state, { animate: true });
+    if (data.party && data.gift) {
+      showToast(
+        `${data.party.label}! @${data.gift.username} • ${data.gift.giftName} • ${formatRupiah(data.gift.amountIdr)} — pesta ${Math.round(data.party.durationMs / 1000)} dtk dimulai!`,
+        'party',
+      );
+    } else if (data.gift) {
+      showToast(
+        `Gift ${data.gift.giftName} (${formatRupiah(data.gift.amountIdr)}) belum mencapai ambang pesta, tapi @${data.gift.username} tetap VIP 15 menit.`,
+      );
+    }
+  } catch (error) {
+    showToast(error?.message || 'Gagal mengirim gift tes.', 'error');
+  } finally {
+    state.partyBusy = false;
+    updatePartyButtons();
   }
 }
 
@@ -455,6 +535,7 @@ async function handleReset() {
     state.knownHistory.clear();
     state.playedSpeechIds.clear();
     state.playedRevealIds.clear();
+    state.playedPartyIds.clear();
     setVipNext(false);
     if (data.state) applyState(data.state, { animate: false });
     showToast('Data Kota Receh sudah direset. Gerbang bersih kembali!');
@@ -621,6 +702,12 @@ function connectSocket() {
         `★ @${message.username} mengirim gift ${message.giftName || 'hadiah'} → otomatis VIP 15 menit!`,
         'allow',
       );
+    } else if (message.type === 'party' && message.party) {
+      const party = message.party;
+      showToast(
+        `${party.label || 'PESTA'}! @${party.username} kirim ${party.giftName || 'gift'} (${formatRupiah(party.amountIdr)}) • joget ${Math.round((Number(party.durationMs) || 9000) / 1000)} dtk!`,
+        'party',
+      );
     }
   });
 
@@ -693,15 +780,30 @@ el.btnVip?.addEventListener('click', () => {
   );
 });
 
+el.btnPartyJoget?.addEventListener('click', () => handlePartyTest('joget'));
+el.btnPartyPesta?.addEventListener('click', () => handlePartyTest('pesta'));
+
 // Suara control room dipicu oleh pesan dari iframe preview:
 // - kota-receh:speak  → Pak Mayor mulai membaca komentar + balasan (TTS)
 // - kota-receh:reveal → putusan diumumkan, mainkan efek stempel/fanfare/sirine saja
+// - kota-receh:party  → pesta joget dimulai, mainkan musik pesta
 window.addEventListener('message', (event) => {
   if (event.origin !== window.location.origin) return;
   const data = event.data;
   if (!data || typeof data !== 'object') return;
-  if (data.type !== 'kota-receh:speak' && data.type !== 'kota-receh:reveal') return;
+  if (data.type !== 'kota-receh:speak' && data.type !== 'kota-receh:reveal' && data.type !== 'kota-receh:party') return;
   if (!state.audioEnabled) return;
+
+  if (data.type === 'kota-receh:party') {
+    const partyId = String(data.partyId || '');
+    if (partyId) {
+      if (state.playedPartyIds.has(partyId)) return;
+      state.playedPartyIds.add(partyId);
+      if (state.playedPartyIds.size > 20) state.playedPartyIds.delete(state.playedPartyIds.values().next().value);
+    }
+    controlAudio.playParty(data.tier === 'pesta' ? 'pesta' : 'joget', Number(data.durationMs) || 9000);
+    return;
+  }
 
   const id = String(data.decisionId || '');
   const set = data.type === 'kota-receh:speak' ? state.playedSpeechIds : state.playedRevealIds;

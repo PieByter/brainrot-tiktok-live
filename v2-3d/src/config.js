@@ -13,6 +13,14 @@ function readInt(value, fallback, { min = 0, max = Number.MAX_SAFE_INTEGER } = {
   return Math.min(max, Math.max(min, parsed));
 }
 
+function readBool(value, fallback = true) {
+  const raw = String(value ?? '').trim().toLowerCase();
+  if (!raw) return fallback;
+  if (['0', 'false', 'off', 'no', 'tidak'].includes(raw)) return false;
+  if (['1', 'true', 'on', 'yes', 'ya'].includes(raw)) return true;
+  return fallback;
+}
+
 function normalizeTikTokUsername(raw) {
   let value = String(raw ?? '').trim();
   if (!value) return '';
@@ -45,5 +53,12 @@ export function loadConfig(env = process.env) {
     tiktokUsername: normalizeTikTokUsername(env.TIKTOK_USERNAME),
     tiktokRetryMs: readInt(env.TIKTOK_RETRY_MS, 20000, { min: 5000, max: 300000 }),
     maxQueueSize: readInt(env.MAX_QUEUE_SIZE, 20, { min: 1, max: 200 }),
+    // Pesta Joget dari gift TikTok Live.
+    partyEnabled: readBool(env.PARTY_ENABLED, true),
+    giftDiamondRateIdr: readInt(env.GIFT_DIAMOND_RATE_IDR, 200, { min: 1, max: 100000 }),
+    partyTier1Idr: readInt(env.PARTY_TIER1_IDR, 50000, { min: 1000, max: 100000000 }),
+    partyTier2Idr: readInt(env.PARTY_TIER2_IDR, 100000, { min: 1000, max: 100000000 }),
+    partyTier1Ms: readInt(env.PARTY_TIER1_MS, 9000, { min: 2000, max: 60000 }),
+    partyTier2Ms: readInt(env.PARTY_TIER2_MS, 14000, { min: 2000, max: 60000 }),
   };
 }

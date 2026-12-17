@@ -20,6 +20,7 @@ import {
   manualDecisionReply,
 } from './judge.js';
 import { normalizeComment, sanitizeUsername } from './text.js';
+import { evaluateGiftParty, getPartyInfo, normalizePartyConfig } from './party.js';
 
 const HEARTBEAT_MS = 25000;
 const VIP_TTL_MS = 15 * 60 * 1000;
@@ -85,6 +86,15 @@ export function createKotaRecehApp(options = {}) {
   // Pengunjung yang mengirim gift di TikTok Live otomatis jadi VIP selama 15 menit.
   const vipUsers = new Map();
 
+  const partyConfig = normalizePartyConfig({
+    enabled: config.partyEnabled,
+    diamondRateIdr: config.giftDiamondRateIdr,
+    tier1Idr: config.partyTier1Idr,
+    tier2Idr: config.partyTier2Idr,
+    tier1Ms: config.partyTier1Ms,
+    tier2Ms: config.partyTier2Ms,
+  });
+
   function isVipActive(username) {
     const key = String(username ?? '').trim().toLowerCase();
     if (!key) return false;
@@ -99,12 +109,63 @@ export function createKotaRecehApp(options = {}) {
 
   function grantVip(username, giftName = 'hadiah') {
     const clean = sanitizeUsername(username);
-    if (!clean || clean === 'anonim') return;
+    if (!clean || clean === 'anonim') return false;
     const safeGift = String(giftName || 'hadiah').trim().slice(0, 32) || 'hadiah';
     const expiresAt = Date.now() + VIP_TTL_MS;
     vipUsers.set(clean.toLowerCase(), { username: clean, expiresAt, giftName: safeGift });
     broadcast({ type: 'vip', username: clean, giftName: safeGift, expiresAt }, { role: 'control' });
-    logger.log(`[vip] @${clean} menjadi VIP 15 menit (gift: ${safeGift}).`);
+    return true;
+  }
+
+  /**
+   * Satu event gift final (dari TikTok Live atau /api/test/gift):
+   * - pemberi gift jadi VIP 15 menit,
+   * - nilai gift dihitung dari diamondCount × repeatCount × kurs → memicu Pesta Joget / Pesta Raya.
+   */
+  function handleGift(rawGift) {
+    const username = sanitizeUsername(rawGift?.username);
+    if (!username || username === 'anonim') return null;
+    const giftName = normalizeComment(rawGift?.giftName, 32) || 'hadiah';
+    const displayName = normalizeComment(rawGift?.displayName, 48) || username;
+    const giftId = String(rawGift?.giftId ?? '').trim().slice(0, 48);
+    grantVip(username, giftName);
+
+    const evaluated = evaluateGiftParty(
+      { diamondCount: rawGift?.diamondCount, repeatCount: rawGift?.repeatCount },
+      partyConfig,
+    );
+    const gift = {
+      username,
+      displayName,
+      giftId,
+      giftName,
+      diamonds: evaluated.diamonds,
+      unitDiamonds: evaluated.unitDiamonds,
+      repeatCount: evaluated.repeatCount,
+      amountIdr: evaluated.amountIdr,
+    };
+
+    let party = null;
+    if (evaluated.tier) {
+      party = {
+        id: randomUUID(),
+        tier: evaluated.tier,
+        label: evaluated.label,
+        durationMs: evaluated.durationMs,
+        username,
+        displayName,
+        giftName,
+        diamonds: evaluated.diamonds,
+        amountIdr: evaluated.amountIdr,
+        ts: Date.now(),
+      };
+      broadcast({ type: 'party', party });
+      logger.log(
+        `[party] @${username} kirim ${giftName} (${evaluated.diamonds} diamond ≈ Rp ${evaluated.amountIdr.toLocaleString('id-ID')}) → ${party.label} ${party.durationMs} ms.`,
+      );
+    }
+    logger.log(`[vip] @${username} menjadi VIP 15 menit (gift: ${giftName}).`);
+    return { gift, party };
   }
 
   const tiktok = createTikTokService({
@@ -114,7 +175,7 @@ export function createKotaRecehApp(options = {}) {
       liveQueue.enqueue(chat);
     },
     onGift: (gift) => {
-      grantVip(gift.username, gift.giftName);
+      handleGift(gift);
     },
     onStatusChange: () => {
       broadcast({ type: 'status', status: getStatus() }, { role: 'control' });
@@ -150,6 +211,7 @@ export function createKotaRecehApp(options = {}) {
       control: { clients: countRole('control') },
       queue: liveQueue.snapshot(),
       limits: store.limits,
+      party: getPartyInfo(partyConfig),
       serverTime: Date.now(),
     };
   }
@@ -273,6 +335,33 @@ export function createKotaRecehApp(options = {}) {
       logger.warn(`[api] Gagal membuat keputusan manual: ${error?.message ?? error}`);
       res.status(500).json({ error: 'Gagal mengirim keputusan manual.' });
     }
+  });
+
+  app.post('/api/test/gift', (req, res) => {
+    const body = req.body ?? {};
+    const diamondCount = Math.floor(Number(body.diamondCount));
+    const repeatCount = Math.floor(Number(body.repeatCount ?? 1));
+    if (!Number.isFinite(diamondCount) || diamondCount < 1 || diamondCount > 10000000) {
+      res.status(400).json({ error: 'diamondCount gift harus angka 1–10.000.000.' });
+      return;
+    }
+    if (!Number.isFinite(repeatCount) || repeatCount < 1 || repeatCount > 9999) {
+      res.status(400).json({ error: 'repeatCount gift harus angka 1–9999.' });
+      return;
+    }
+    const result = handleGift({
+      username: sanitizeUsername(body.username),
+      displayName: sanitizeUsername(body.displayName || body.username),
+      giftId: String(body.giftId ?? '').trim().slice(0, 48) || 'test-gift',
+      giftName: normalizeComment(body.giftName, 32) || 'Tes Gift',
+      diamondCount,
+      repeatCount,
+    });
+    if (!result) {
+      res.status(400).json({ error: 'Username pengirim gift tidak valid.' });
+      return;
+    }
+    res.json({ ok: true, ...result });
   });
 
   app.post('/api/reset', (req, res) => {

@@ -284,6 +284,86 @@ test('API & WebSocket Kota Receh', async (t) => {
     assert.equal(message.state.revision, 7);
   });
 
+  await t.test('gift TikTok: VIP 15 menit + Pesta Joget ≥50rb & Pesta Raya ≥100rb', async () => {
+    const status = await (await fetch(`${base}/api/status`)).json();
+    assert.equal(status.party.enabled, true);
+    assert.equal(status.party.diamondRateIdr, 200);
+    assert.equal(status.party.tier1Idr, 50000);
+    assert.equal(status.party.tier2Idr, 100000);
+    assert.equal(status.party.tier1Ms, 9000);
+    assert.equal(status.party.tier2Ms, 14000);
+
+    // Gift kecil (5 diamond = Rp 1.000): tidak memicu pesta, tapi tetap memberi VIP.
+    const small = await postJson(base, '/api/test/gift', {
+      username: 'pemberi_kecil',
+      giftName: 'Mawar',
+      diamondCount: 5,
+      repeatCount: 1,
+    });
+    assert.equal(small.response.status, 200);
+    assert.equal(small.data.gift.diamonds, 5);
+    assert.equal(small.data.gift.amountIdr, 1000);
+    assert.equal(small.data.party, null);
+    assert.equal(overlay.messages.some((m) => m.type === 'party' && m.party?.username === 'pemberi_kecil'), false);
+
+    const vipCheck = await postJson(base, '/api/test/judge', {
+      username: 'pemberi_kecil',
+      comment: 'Saya bawa kopi gratis buat warga kota tiap pagi',
+    });
+    assert.equal(vipCheck.data.decision.decision, 'allow');
+    assert.equal(vipCheck.data.decision.vip, true);
+
+    // 300 diamond × Rp 200 = Rp 60.000 → Pesta Joget 9 detik.
+    const jogetWait = overlay.waitFor((m) => m.type === 'party' && m.party?.username === 'sultan_joget');
+    const joget = await postJson(base, '/api/test/gift', {
+      username: 'sultan_joget',
+      giftName: 'Mobil Sport',
+      diamondCount: 300,
+      repeatCount: 1,
+    });
+    assert.equal(joget.response.status, 200);
+    assert.equal(joget.data.gift.amountIdr, 60000);
+    assert.equal(joget.data.party.tier, 'joget');
+    assert.equal(joget.data.party.label, 'PESTA JOGET');
+    assert.equal(joget.data.party.durationMs, 9000);
+    assert.ok(joget.data.party.id);
+    const jogetMessage = await jogetWait;
+    assert.equal(jogetMessage.party.amountIdr, 60000);
+    assert.equal(jogetMessage.party.giftName, 'Mobil Sport');
+
+    // 600 diamond × 2 = 1.200 diamond = Rp 240.000 → Pesta Raya 14 detik.
+    const pestaWait = overlay.waitFor((m) => m.type === 'party' && m.party?.username === 'raja_pesta');
+    const pesta = await postJson(base, '/api/test/gift', {
+      username: 'raja_pesta',
+      giftName: 'TikTok Universe',
+      diamondCount: 600,
+      repeatCount: 2,
+    });
+    assert.equal(pesta.response.status, 200);
+    assert.equal(pesta.data.gift.diamonds, 1200);
+    assert.equal(pesta.data.gift.amountIdr, 240000);
+    assert.equal(pesta.data.party.tier, 'pesta');
+    assert.equal(pesta.data.party.label, 'PESTA RAYA');
+    assert.equal(pesta.data.party.durationMs, 14000);
+    const pestaMessage = await pestaWait;
+    assert.equal(pestaMessage.party.tier, 'pesta');
+
+    // Validasi input gift.
+    const noDiamonds = await postJson(base, '/api/test/gift', { username: 'x', giftName: 'Mawar', diamondCount: 0 });
+    assert.equal(noDiamonds.response.status, 400);
+    const badRepeat = await postJson(base, '/api/test/gift', { username: 'x', diamondCount: 10, repeatCount: 0 });
+    assert.equal(badRepeat.response.status, 400);
+
+    // Reset membersihkan daftar VIP sementara.
+    await postJson(base, '/api/reset', {});
+    const afterReset = await postJson(base, '/api/test/judge', {
+      username: 'pemberi_kecil',
+      comment: 'Saya bawa kopi gratis buat warga kota tiap pagi',
+    });
+    assert.equal(afterReset.data.decision.decision, 'allow');
+    assert.equal(afterReset.data.decision.vip, false);
+  });
+
   await t.test('halaman statis tersedia', async () => {
     const control = await fetch(`${base}/`);
     assert.equal(control.status, 200);

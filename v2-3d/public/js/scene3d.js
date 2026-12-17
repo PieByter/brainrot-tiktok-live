@@ -2249,6 +2249,79 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     }
   }
 
+  // ── Perlengkapan pesta (disco ball + orb warna) — hanya tampil saat pesta ──
+  const partyRig = new THREE.Group();
+  partyRig.position.set(2.85, 5.95, -3.1);
+  partyRig.visible = false;
+  scene.add(partyRig);
+  const discoBallMat = new THREE.MeshStandardMaterial({
+    color: 0xdde7ff,
+    metalness: 0.88,
+    roughness: 0.22,
+    emissive: 0x4a5bd6,
+    emissiveIntensity: 0.5,
+  });
+  const discoBall = new THREE.Mesh(sphereGeo(0.38, 22, 16), discoBallMat);
+  partyRig.add(discoBall);
+  const discoGlowMat = new THREE.SpriteMaterial({
+    map: glowTex,
+    color: 0xcdd9ff,
+    transparent: true,
+    opacity: 0.7,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const discoGlow = new THREE.Sprite(discoGlowMat);
+  discoGlow.scale.set(2.4, 2.4, 1);
+  partyRig.add(discoGlow);
+  const PARTY_ORB_COLORS = [0xff5c8a, 0xffd166, 0x5ce1ff, 0x6bffb1, 0xc39bff, 0xffa64d, 0xffffff, 0xff7ad9];
+  const partyOrbs = PARTY_ORB_COLORS.map((hex) => {
+    const material = new THREE.SpriteMaterial({
+      map: glowTex,
+      color: hex,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const sprite = new THREE.Sprite(material);
+    sprite.scale.set(0.55, 0.55, 1);
+    partyRig.add(sprite);
+    return sprite;
+  });
+  const PARTY_PAPER_COLORS = [0xff5c8a, 0xffd166, 0x5ce1ff, 0x6bffb1, 0xc39bff, 0xffffff, 0xffa64d, 0xff7ad9];
+
+  function spawnPartyBurst(intensity = 1) {
+    const count = Math.round(22 * intensity);
+    for (let i = 0; i < count; i += 1) {
+      const color = PARTY_PAPER_COLORS[i % PARTY_PAPER_COLORS.length];
+      const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 1 });
+      const mesh = new THREE.Mesh(confettiGeo, material);
+      mesh.position.set(rand(-1.8, 3.0), rand(5.8, 7.4), rand(-2.2, 2.8));
+      mesh.rotation.set(rand(0, TAU), rand(0, TAU), rand(0, TAU));
+      const scale = rand(0.8, 1.5) * (0.85 + intensity * 0.2);
+      mesh.scale.set(scale, scale, scale);
+      spawnFxMesh(mesh, {
+        kind: 'confetti',
+        vel: new THREE.Vector3(rand(-2.4, 2.6), rand(-1.0, 1.6), rand(-0.6, 2.2)),
+        spin: new THREE.Vector3(rand(-6, 6), rand(-7, 7), rand(-8, 8)),
+        gravity: -2.3,
+        drag: 0.75,
+        age: 0,
+        life: rand(2.4, 3.6),
+        material,
+        fade: true,
+      });
+    }
+    if (intensity >= 0.9) {
+      const glowColor = PARTY_PAPER_COLORS[Math.floor(rand(0, PARTY_PAPER_COLORS.length))];
+      spawnGlowBurst(new THREE.Vector3(0.65, 5.2, 1.7), glowColor, Math.round(7 * intensity), 3.2, 0.62, 1.0, 0.25);
+      if (intensity >= 1.2) {
+        spawnGlowBurst(new THREE.Vector3(0.5, 4.8, -4.2), 0xffd166, 6, 3.8, 0.72, 1.05, 0.2);
+      }
+    }
+  }
+
   // ── State animasi & interaksi ─────────────────────────────────────────────
 
   const state = {
@@ -2266,6 +2339,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     siren: false,
     sirenT: 0,
     gateFlash: 0,
+    party: null,
     lastCitizens: [],
     residents: new Map(),
     entrant: null,
@@ -2404,6 +2478,64 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       spin: new THREE.Vector3(),
       opacityMaterials: [],
     };
+  }
+
+  // ── Pesta Joget (dipicu gift TikTok ≥ ambang) ──────────────────────────────
+
+  /**
+   * Mulai pesta: warga & Pak Mayor joget, lampu disco berputar, konfeti terus meledak, musik lewat audio.js.
+   * Pesta berjalan independen dari fase keputusan (tetap lanjut walau ada komentar masuk).
+   */
+  function startParty(party) {
+    const tier = party?.tier === 'pesta' ? 'pesta' : 'joget';
+    const fallbackMs = tier === 'pesta' ? 14000 : 9000;
+    const durationMs = Math.min(60000, Math.max(2000, Number(party?.durationMs) || fallbackMs));
+    state.party = {
+      id: party?.id || null,
+      tier,
+      elapsed: 0,
+      duration: durationMs / 1000,
+      burstTimer: 0.9,
+      bursts: 0,
+    };
+    partyRig.visible = true;
+    partyRig.scale.setScalar(tier === 'pesta' ? 1.16 : 1);
+    spawnPartyBurst(tier === 'pesta' ? 1.45 : 1.05);
+  }
+
+  function stopParty() {
+    if (!state.party) return;
+    state.party = null;
+    partyRig.visible = false;
+    resetPartyLightTints();
+  }
+
+  function updateParty(dt) {
+    const p = state.party;
+    if (!p) return;
+    p.elapsed += dt;
+    p.burstTimer -= dt;
+    const t = state.time;
+    const speed = p.tier === 'pesta' ? 1.55 : 1.15;
+    discoBall.rotation.y += dt * (p.tier === 'pesta' ? 3.1 : 2.3);
+    discoBall.rotation.z += dt * 0.9;
+    discoGlowMat.opacity = 0.55 + 0.22 * Math.sin(t * 9);
+    partyOrbs.forEach((orb, i) => {
+      const a = t * speed * 1.6 + (i / partyOrbs.length) * TAU;
+      const r = 1.15 + Math.sin(t * 2.7 + i * 1.3) * 0.18;
+      orb.position.set(Math.cos(a) * r, Math.sin(a * 1.4 + i) * 0.62, Math.sin(a) * r * 0.35 + 0.15);
+      const s = 0.46 + 0.22 * Math.sin(t * 6 + i * 1.1);
+      orb.scale.set(s, s, 1);
+    });
+    if (p.burstTimer <= 0) {
+      p.burstTimer = p.tier === 'pesta' ? 1.05 : 1.55;
+      p.bursts += 1;
+      spawnPartyBurst(p.tier === 'pesta' ? 0.95 : 0.65);
+    }
+    if (p.elapsed >= p.duration) {
+      spawnPartyBurst(p.tier === 'pesta' ? 1.2 : 0.85);
+      stopParty();
+    }
   }
 
   // ── Kontrol presentasi (dipanggil overlay.js) ─────────────────────────────
@@ -2566,6 +2698,48 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
   const lanternBaseEmissive = new THREE.Color(0xffb347);
   const lanternBaseBody = new THREE.Color(0xffd06f);
   const pureWhite = new THREE.Color(0xffffff);
+  const partyColor = new THREE.Color();
+  const partyColorB = new THREE.Color();
+  const TOWN_LAMP_GLOW = 0xffbf6a;
+  const DECOR_LAMP_GLOW = 0xffc16b;
+  const FOUNTAIN_GLOW = 0x8fe3ff;
+
+  /** Lampu warna-warni berputar selama pesta (lantern, lampu gerbang, lampu kota, air mancur). */
+  function applyPartyLights(t) {
+    const speed = 0.27;
+    lanterns.forEach((l, i) => {
+      partyColor.setHSL((t * speed + i * 0.22) % 1, 0.92, 0.62);
+      l.glowMat.color.copy(partyColor);
+      l.glowMat.opacity = 0.95;
+      l.bodyMat.emissive.copy(partyColor);
+      l.bodyMat.emissiveIntensity = 2.4;
+      l.bodyMat.color.copy(partyColor).lerp(pureWhite, 0.35);
+    });
+    partyColor.setHSL((t * speed) % 1, 0.95, 0.62);
+    gateLight.color.copy(partyColor);
+    gateLight.intensity = 40 + Math.sin(t * 8.5) * 8;
+    partyColorB.setHSL((t * speed + 0.5) % 1, 0.92, 0.6);
+    townLight.color.copy(partyColorB);
+    townLight.intensity = 46 + Math.sin(t * 7.4 + 0.8) * 9;
+    townLamps.forEach((item, i) => {
+      item.glow.material.color.setHSL((t * speed + i * 0.18 + 0.1) % 1, 0.92, 0.64);
+      item.glow.material.opacity = 0.76 + 0.15 * Math.sin(t * 7 + i);
+    });
+    if (fountainGlowMat) {
+      fountainGlowMat.color.setHSL((t * speed + 0.33) % 1, 0.92, 0.68);
+      fountainGlowMat.opacity = 0.62 + 0.16 * Math.sin(t * 6);
+    }
+    decorLampGlows.forEach((item, i) => {
+      item.material.color.setHSL((t * speed + i * 0.13) % 1, 0.9, 0.66);
+    });
+  }
+
+  /** Kembalikan warna lampu yang tidak di-reset otomatis oleh updateDayCycle. */
+  function resetPartyLightTints() {
+    townLamps.forEach((item) => item.glow.material.color.setHex(TOWN_LAMP_GLOW));
+    decorLampGlows.forEach((item) => item.material.color.setHex(DECOR_LAMP_GLOW));
+    if (fountainGlowMat) fountainGlowMat.color.setHex(FOUNTAIN_GLOW);
+  }
 
   function applyLanternBase() {
     const lamp = dayState.lamp;
@@ -2727,6 +2901,11 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     let steamTarget = 0;
     let bodySway = Math.sin(t * 1.1) * 0.012;
 
+    // Pesta Joget: Pak Mayor ikut joget saat tidak sedang menilai/bicara (fase bicara tetap prioritas).
+    const party = state.party;
+    const partyDancing = Boolean(party) && mood !== 'speaking' && mood !== 'review';
+    const partyBeatRate = party?.tier === 'pesta' ? 8.6 : 7.2;
+
     // Kedip alami saat idle/review
     if (mood === 'idle' || mood === 'review') {
       const cycle = (t + 1.2) % 4.6;
@@ -2811,15 +2990,35 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       steamTarget = 1;
     }
 
+    if (partyDancing) {
+      // Joget: lompat-lompat kecil, kedua tangan melambai ke atas, kepala & badan bergoyang mengikuti irama.
+      const beat = party.elapsed * partyBeatRate + 0.4;
+      happyEyes = true;
+      mouth = 'happy';
+      headX = Math.sin(beat * 0.5) * 0.09;
+      headY = Math.sin(beat * 0.25) * 0.2;
+      headZ = Math.sin(beat * 0.5) * 0.2;
+      browLY = 0.07;
+      browRY = 0.07;
+      browLZ = -0.14;
+      browRZ = 0.14;
+      leftZ = -2.02 - Math.sin(beat + 0.6) * 0.44;
+      leftX = -0.12;
+      rightZ = 2.12 + Math.sin(beat) * 0.44;
+      rightX = -0.16;
+      bodySway = Math.abs(Math.sin(beat * 0.5)) * (party.tier === 'pesta' ? 0.2 : 0.16);
+      steamTarget = 0;
+    }
+
     // Terapkan ke objek dengan redaman halus
     const f = (cur, target, lambda = 12) => damp(cur, target, lambda, dt);
     m.head.rotation.x = f(m.head.rotation.x, headX);
     m.head.rotation.y = f(m.head.rotation.y, headY);
     m.head.rotation.z = f(m.head.rotation.z, headZ);
-    m.leftArm.rotation.z = f(m.leftArm.rotation.z, leftZ, mood === 'happy' ? 20 : 12);
-    m.leftArm.rotation.x = f(m.leftArm.rotation.x, leftX, mood === 'happy' ? 20 : 12);
-    m.rightArm.rotation.z = f(m.rightArm.rotation.z, rightZ, mood === 'happy' || mood === 'angry' ? 22 : 12);
-    m.rightArm.rotation.x = f(m.rightArm.rotation.x, rightX, 14);
+    m.leftArm.rotation.z = f(m.leftArm.rotation.z, leftZ, partyDancing ? 24 : mood === 'happy' ? 20 : 12);
+    m.leftArm.rotation.x = f(m.leftArm.rotation.x, leftX, partyDancing ? 20 : mood === 'happy' ? 20 : 12);
+    m.rightArm.rotation.z = f(m.rightArm.rotation.z, rightZ, partyDancing ? 24 : mood === 'happy' || mood === 'angry' ? 22 : 12);
+    m.rightArm.rotation.x = f(m.rightArm.rotation.x, rightX, partyDancing ? 20 : 14);
 
     m.browL.position.y = f(m.browL.position.y, 1.1 + browLY, 16);
     m.browR.position.y = f(m.browR.position.y, 1.1 + browRY, 16);
@@ -2874,9 +3073,18 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     m.steam.visible = anySteam;
 
     // Napas & lompatan tubuh
+    const danceBeat = partyDancing ? party.elapsed * partyBeatRate + 0.4 : 0;
     mayorRoot.position.y = Math.sin(t * 1.65) * 0.035 + bodySway;
-    mayorRoot.rotation.z = f(mayorRoot.rotation.z, mood === 'angry' ? Math.sin(t * 22) * 0.018 : 0, 14);
-    mayorRoot.rotation.y = f(mayorRoot.rotation.y, 0.16 + (mood === 'review' ? 0.05 : 0), 6);
+    mayorRoot.rotation.z = f(
+      mayorRoot.rotation.z,
+      partyDancing ? Math.sin(danceBeat * 0.5) * 0.085 : mood === 'angry' ? Math.sin(t * 22) * 0.018 : 0,
+      partyDancing ? 18 : 14,
+    );
+    mayorRoot.rotation.y = f(
+      mayorRoot.rotation.y,
+      0.16 + (mood === 'review' ? 0.05 : 0) + (partyDancing ? Math.sin(danceBeat * 0.5 + 0.8) * 0.34 : 0),
+      partyDancing ? 16 : 6,
+    );
     m.head.position.y = 2.78 + Math.sin(t * 1.65 + 0.4) * 0.015;
   }
 
@@ -2894,17 +3102,65 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     bodyGroup.position.y += bob;
   }
 
+  function resetChibiPose(parts, dt, lambda = 12) {
+    parts.armL.rotation.z = damp(parts.armL.rotation.z, -0.28, lambda, dt);
+    parts.armR.rotation.z = damp(parts.armR.rotation.z, 0.28, lambda, dt);
+    parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, 0, lambda, dt);
+    parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, 0, lambda, dt);
+    parts.head.rotation.x = damp(parts.head.rotation.x, 0, lambda, dt);
+    parts.head.rotation.y = damp(parts.head.rotation.y, 0, lambda, dt);
+    parts.head.rotation.z = damp(parts.head.rotation.z, 0, lambda, dt);
+    parts.legL.rotation.z = damp(parts.legL.rotation.z || 0, 0, lambda, dt);
+    parts.legR.rotation.z = damp(parts.legR.rotation.z || 0, 0, lambda, dt);
+  }
+
+  /** Pose joget chibi: tangan ke atas melambai, badan bergoyang, kepala mengangguk. */
+  function danceChibiParts(parts, beat, dt, energy = 1) {
+    const { legL, legR, armL, armR, bodyGroup, head } = parts;
+    const raise = 1.45 + 0.62 * energy + Math.sin(beat) * 0.36;
+    armL.rotation.z = damp(armL.rotation.z, -(raise + 0.35), 18, dt);
+    armR.rotation.z = damp(armR.rotation.z, raise + 0.35, 18, dt);
+    armL.rotation.x = damp(armL.rotation.x, 0, 18, dt);
+    armR.rotation.x = damp(armR.rotation.x, 0, 18, dt);
+    legL.rotation.x = Math.sin(beat) * 0.55 * energy;
+    legR.rotation.x = -Math.sin(beat) * 0.55 * energy;
+    legL.rotation.z = Math.sin(beat) * 0.06;
+    legR.rotation.z = -Math.sin(beat) * 0.06;
+    bodyGroup.position.y = 0;
+    bodyGroup.rotation.z = Math.sin(beat * 0.5 + 0.5) * 0.17 * energy;
+    bodyGroup.rotation.x = 0;
+    bodyGroup.rotation.y = Math.sin(beat) * 0.22;
+    head.rotation.x = -0.07 + Math.sin(beat * 2) * 0.05;
+    head.rotation.y = 0;
+    head.rotation.z = Math.sin(beat + 0.7) * 0.15;
+  }
+
   function updateResidents(dt) {
+    const party = state.party;
+    const partyBeat = party ? state.time * (party.tier === 'pesta' ? 8.6 : 7.2) : 0;
+    const partyEnergy = party?.tier === 'pesta' ? 1.18 : 1;
     for (const res of state.residents.values()) {
-      res.t += res.speed * dt;
-      const x = LOOP.cx + res.rx * Math.cos(res.t);
-      const z = LOOP.cz + res.rz * Math.sin(res.t);
-      const dx = -res.rx * Math.sin(res.t);
-      const dz = res.rz * Math.cos(res.t);
       const g = res.chibi.group;
-      g.position.set(x, 0, z);
-      g.rotation.y = Math.atan2(dx, dz);
-      animateChibiParts(res.chibi, res.t * 5.2 + res.bob, 0.9, 0);
+      if (party) {
+        // Warga berhenti jalan dan joget di tempat menghadap kamera.
+        const x = LOOP.cx + res.rx * Math.cos(res.t);
+        const z = LOOP.cz + res.rz * Math.sin(res.t);
+        const beat = partyBeat + res.bob * 0.8;
+        g.position.set(x, Math.abs(Math.sin(beat * 0.5)) * 0.26 * partyEnergy, z);
+        g.rotation.y = damp(g.rotation.y, Math.sin(beat * 0.25 + res.bob) * 0.5, 7, dt);
+        danceChibiParts(res.chibi.parts, beat, dt, partyEnergy);
+      } else {
+        res.t += res.speed * dt;
+        const x = LOOP.cx + res.rx * Math.cos(res.t);
+        const z = LOOP.cz + res.rz * Math.sin(res.t);
+        const dx = -res.rx * Math.sin(res.t);
+        const dz = res.rz * Math.cos(res.t);
+        g.position.set(x, 0, z);
+        g.rotation.y = Math.atan2(dx, dz);
+        resetChibiPose(res.chibi.parts, dt, 10);
+        animateChibiParts(res.chibi, res.t * 5.2 + res.bob, 0.9, 0);
+      }
+      const z = g.position.z;
       if (res.fadeIn < 1) {
         res.fadeIn = Math.min(1, res.fadeIn + dt * 3.5);
       }
@@ -2930,6 +3186,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       const tan = e.curve.getTangentAt(eased);
       g.position.set(p.x, Math.abs(Math.sin(u * Math.PI * 4)) * 0.05, p.z);
       g.rotation.y = Math.atan2(tan.x, tan.z);
+      resetChibiPose(parts, dt, 10);
       animateChibiParts(e.chibi, e.t * 15, 1);
       if (u >= 1) {
         e.state = 'atGate';
@@ -2939,9 +3196,20 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       }
     } else if (e.state === 'atGate') {
       e.t += dt;
-      // menunggu, sedikit bergoyang
-      animateChibiParts(e.chibi, 0, 0);
-      parts.bodyGroup.position.y = Math.sin(state.time * 3.2) * 0.025;
+      const party = state.party;
+      if (party) {
+        // Ikut joget di depan gerbang selama pesta.
+        const beat = state.time * (party.tier === 'pesta' ? 8.6 : 7.2) + 1.7;
+        g.position.y = Math.abs(Math.sin(beat * 0.5)) * 0.26;
+        g.rotation.z = 0;
+        danceChibiParts(parts, beat, dt, party.tier === 'pesta' ? 1.18 : 0.95);
+      } else {
+        // menunggu, sedikit bergoyang
+        g.position.y = 0;
+        resetChibiPose(parts, dt, 10);
+        animateChibiParts(e.chibi, 0, 0);
+        parts.bodyGroup.position.y = Math.sin(state.time * 3.2) * 0.025;
+      }
     } else if (e.state === 'walkIn') {
       e.t += dt;
       const u = clamp(e.t / e.dur, 0, 1);
@@ -2950,6 +3218,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       const tan = e.curveIn.getTangentAt(eased);
       g.position.set(p.x, 0, p.z);
       g.rotation.y = Math.atan2(tan.x, tan.z);
+      resetChibiPose(parts, dt, 10);
       animateChibiParts(e.chibi, e.t * 14, 0.95);
       // Mengecil sedikit saat masuk supaya terasa masuk ke kota
       const sc = lerp(1, 0.92, u);
@@ -2961,6 +3230,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     } else if (e.state === 'turningAway') {
       e.t += dt;
       const u = clamp(e.t / e.dur, 0, 1);
+      resetChibiPose(parts, dt, 10);
       if (u < 0.24) {
         // kaget & menunduk
         g.rotation.z = Math.sin(u * 40) * 0.05;
@@ -3058,10 +3328,12 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     // Suasana mengikuti jam lokal (atau override ?time=HH:MM)
     updateDayCycle(state.time);
 
-    // Siren (menimpa warna lampu setelah siklus waktu)
+    // Siren / lampu pesta (menimpa warna lampu setelah siklus waktu)
     if (state.siren) {
       state.sirenT += dt;
       applySiren(true, state.sirenT);
+    } else if (state.party) {
+      applyPartyLights(state.time);
     }
     // Getaran kamera
     if (state.shake > 0) {
@@ -3073,6 +3345,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     updateMayor(dt);
     updateResidents(dt);
     updateEntrant(dt);
+    updateParty(dt);
     updateFx(dt);
 
     // Kincir angin & balon & awan & lampu kota
@@ -3106,7 +3379,10 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     const wideZ = CAM_BASE.z + (preview ? 0 : (1 - easeOutCubic(intro)) * 0.9);
     const swayX = Math.sin(state.time * 0.22) * 0.16 * (1 - camB * 0.8);
     const swayY = Math.sin(state.time * 0.33) * 0.06 * (1 - camB * 0.8);
-    wideCamPos.set(CAM_BASE.x + swayX, CAM_BASE.y + swayY, wideZ);
+    const partyBounce = state.party
+      ? Math.sin(state.time * (state.party.tier === 'pesta' ? 8.6 : 7.2)) * 0.024 * (1 - camB)
+      : 0;
+    wideCamPos.set(CAM_BASE.x + swayX, CAM_BASE.y + swayY + partyBounce, wideZ);
     wideCamTarget.set(CAM_TARGET.x + swayX * 0.18, CAM_TARGET.y, CAM_TARGET.z);
 
     closeCamPos.set(
@@ -3139,6 +3415,8 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     beginSpeaking,
     reveal,
     goIdle,
+    startParty,
+    stopParty,
     syncCitizens,
     setCitizens(citizens, opts = {}) {
       syncCitizens(citizens, opts);
@@ -3161,6 +3439,16 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
         talking: state.talking,
         camMode: state.camMode,
         camBlend: Number(state.camBlend.toFixed(3)),
+        mayorPosY: Number(mayorRoot.position.y.toFixed(3)),
+        mayorRightArmZ: Number(mayor.rightArm.rotation.z.toFixed(2)),
+        party: state.party
+          ? {
+              tier: state.party.tier,
+              elapsed: Number(state.party.elapsed.toFixed(2)),
+              duration: state.party.duration,
+              bursts: state.party.bursts,
+            }
+          : null,
         entrant: state.entrant
           ? {
               username: state.entrant.decision?.username,
@@ -3176,8 +3464,10 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
           username: res.username,
           vip: Boolean(res.vip),
           x: Number(res.chibi.group.position.x.toFixed(3)),
+          y: Number(res.chibi.group.position.y.toFixed(3)),
           z: Number(res.chibi.group.position.z.toFixed(3)),
           t: Number(res.t.toFixed(3)),
+          armZ: Number(res.chibi.parts.armL.rotation.z.toFixed(2)),
         })),
       };
     },

@@ -17,8 +17,16 @@ const audio = createAudioKit({
 const OUTCOME_LABELS = { allow: 'DITERIMA!', reject: 'DITOLAK!', ban: 'DIBANNED!' };
 const GATE_STAMP_LABELS = { allow: 'DITERIMA!', reject: 'DITOLAK!', ban: 'DIBANNED!' };
 const OUTCOME_SUBS = { allow: 'selamat datang, warga!', reject: 'coba lagi nanti, ya', ban: 'diusir dari gerbang' };
+const PARTY_TITLES = { joget: 'PESTA JOGET!', pesta: 'PESTA RAYA!' };
+const PARTY_QUEUE_MAX = 3;
+const PARTY_GAP_MS = 380;
 const REVIEW_MS = 750;
 const HOLD_MS = { allow: 3200, reject: 2700, ban: 2900 };
+const rupiahFormatter = new Intl.NumberFormat('id-ID');
+
+function formatRupiah(value) {
+  return `Rp ${rupiahFormatter.format(Math.max(0, Math.round(Number(value) || 0)))}`;
+}
 const SVG_CHECK =
   '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -49,6 +57,9 @@ const cardReply = $('cardReply');
 const outcomeLabel = $('outcomeLabel');
 const outcomeSub = $('outcomeSub');
 const offlineNote = $('offlineNote');
+const partyBanner = $('partyBanner');
+const partyTitle = $('partyTitle');
+const partySub = $('partySub');
 
 // ── Skala panggung 1920×1080 ────────────────────────────────────────────────
 
@@ -399,6 +410,107 @@ function enqueuePresentation(rawDecision, state) {
   drainPresentations();
 }
 
+// ── Pesta Joget (gift TikTok ≥ ambang) ─────────────────────────────────────
+
+const partyQueue = [];
+let activeParty = null;
+let partyHideTimer = null;
+let partyGapTimer = null;
+
+function normalizeParty(raw) {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  const tier = data.tier === 'pesta' ? 'pesta' : 'joget';
+  const fallbackMs = tier === 'pesta' ? 14000 : 9000;
+  const durationMs = Math.min(60000, Math.max(2000, Number(data.durationMs) || fallbackMs));
+  return {
+    id: String(data.id || `party-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`),
+    tier,
+    username: String(data.username || 'tamu').slice(0, 24),
+    giftName: String(data.giftName || 'hadiah').slice(0, 32),
+    amountIdr: Math.max(0, Math.round(Number(data.amountIdr) || 0)),
+    diamonds: Math.max(0, Math.round(Number(data.diamonds) || 0)),
+    durationMs,
+    ts: Number(data.ts) || Date.now(),
+  };
+}
+
+function clearPartyTimers() {
+  if (partyHideTimer) {
+    clearTimeout(partyHideTimer);
+    partyHideTimer = null;
+  }
+  if (partyGapTimer) {
+    clearTimeout(partyGapTimer);
+    partyGapTimer = null;
+  }
+}
+
+function hidePartyBanner() {
+  stage.dataset.party = '';
+  partyBanner.classList.remove('is-playing');
+  delete partyBanner.dataset.tier;
+}
+
+function startNextParty() {
+  if (activeParty || partyQueue.length === 0) return;
+  const party = partyQueue.shift();
+  activeParty = party;
+
+  partyTitle.textContent = PARTY_TITLES[party.tier];
+  partySub.textContent = `★ @${party.username} • ${party.giftName} • ${formatRupiah(party.amountIdr)}`;
+  partyBanner.style.setProperty('--party-ms', `${party.durationMs}ms`);
+  partyBanner.dataset.tier = party.tier;
+  stage.dataset.party = party.tier;
+  partyBanner.classList.remove('is-playing');
+  void partyBanner.offsetWidth;
+  partyBanner.classList.add('is-playing');
+
+  scene?.startParty?.(party);
+  audio.playParty(party.tier, party.durationMs);
+  // Control room dengan Suara: On memutar musik pesta lewat pesan ini.
+  postToParent({
+    type: 'kota-receh:party',
+    partyId: party.id,
+    tier: party.tier,
+    durationMs: party.durationMs,
+  });
+
+  partyHideTimer = setTimeout(finishParty, party.durationMs);
+}
+
+function finishParty() {
+  if (partyHideTimer) {
+    clearTimeout(partyHideTimer);
+    partyHideTimer = null;
+  }
+  if (!activeParty) return;
+  activeParty = null;
+  hidePartyBanner();
+  scene?.stopParty?.();
+  if (partyQueue.length > 0) {
+    if (partyGapTimer) clearTimeout(partyGapTimer);
+    partyGapTimer = setTimeout(() => {
+      partyGapTimer = null;
+      startNextParty();
+    }, PARTY_GAP_MS);
+  }
+}
+
+function enqueueParty(rawParty) {
+  const party = normalizeParty(rawParty);
+  if (partyQueue.length >= PARTY_QUEUE_MAX) partyQueue.shift();
+  partyQueue.push(party);
+  if (!activeParty && !partyGapTimer) startNextParty();
+}
+
+function cancelParties() {
+  partyQueue.length = 0;
+  clearPartyTimers();
+  activeParty = null;
+  hidePartyBanner();
+  scene?.stopParty?.();
+}
+
 // ── WebSocket ──────────────────────────────────────────────────────────────
 
 let socket = null;
@@ -433,6 +545,7 @@ function handleMessage(message) {
     if (message.type === 'state' && applied) {
       if (message.state?.updatedAt === null || message.state?.updatedAt === undefined) {
         presentationQueue.length = 0;
+        cancelParties();
       }
     }
     return;
@@ -440,6 +553,11 @@ function handleMessage(message) {
 
   if (message.type === 'decision') {
     enqueuePresentation(message.decision, message.state);
+    return;
+  }
+
+  if (message.type === 'party') {
+    enqueueParty(message.party);
   }
 }
 

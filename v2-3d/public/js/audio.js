@@ -349,5 +349,62 @@ export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serv
     return speakBrowser(text, decision);
   }
 
-  return { unlock, setServerTts, whoosh, playDecision, playAllow, playReject, playBan, speakSpeech, cancelSpeech, prefetch, estimateSpeechMs };
+  /**
+   * Musik pesta sintetis (Web Audio): drum, bass, dan melodi ceria selama durasi pesta.
+   * Dipanggil saat event `party` tiba (Pesta Joget / Pesta Raya).
+   */
+  function playParty(tier = 'joget', durationMs = 9000) {
+    if (!sfx) return false;
+    const c = ensureContext();
+    if (!c) return false;
+    const total = Math.min(20000, Math.max(2000, Number(durationMs) || 9000)) / 1000;
+    const isMega = tier === 'pesta';
+    const beat = isMega ? 0.36 : 0.4;
+    const intro = isMega ? [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98] : [523.25, 659.25, 783.99, 1046.5];
+    intro.forEach((freq, i) => {
+      tone(freq, i * 0.07, 0.22, { type: 'triangle', gain: 0.13 });
+      tone(freq * 2, i * 0.07, 0.14, { type: 'sine', gain: 0.035 });
+    });
+    const melody = isMega
+      ? [523.25, 659.25, 783.99, 1046.5, 880, 783.99, 659.25, 783.99, 1046.5, 1318.51, 1174.66, 1046.5, 880, 783.99, 659.25, 783.99]
+      : [523.25, 659.25, 783.99, 880, 783.99, 659.25, 523.25, 659.25];
+    const bass = isMega ? [130.81, 146.83, 164.81, 196] : [130.81, 164.81, 196, 164.81];
+    const startAt = 0.36;
+    const steps = Math.floor((total - startAt) / beat);
+    for (let i = 0; i < steps; i += 1) {
+      const t = startAt + i * beat;
+      // Kick di ketukan, snare di ketukan 2 & 4, hi-hat di off-beat.
+      if (i % 2 === 0) tone(125, t, 0.16, { type: 'sine', gain: 0.28, slideTo: 48 });
+      if (i % 4 === 1 || i % 4 === 3) noise(t, 0.07, { gain: 0.09, freq: 1900, freqTo: 1100, q: 0.7, type: 'highpass' });
+      noise(t + beat * 0.5, 0.035, { gain: 0.04, freq: 6500, q: 0.9, type: 'highpass' });
+      if (i % 2 === 0) {
+        const bassFreq = bass[Math.floor(i / 2) % bass.length];
+        tone(bassFreq, t, beat * 0.86, { type: 'triangle', gain: 0.15, filterFreq: 520 });
+      }
+      const note = melody[i % melody.length];
+      tone(note, t, beat * 0.6, { type: 'square', gain: 0.04, filterFreq: 1650 });
+      tone(note * 2, t + beat * 0.5, beat * 0.3, { type: 'triangle', gain: 0.03 });
+    }
+    // Akor penutup ceria.
+    const endAt = startAt + steps * beat;
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      tone(freq, endAt + i * 0.035, 0.55, { type: 'triangle', gain: 0.09 });
+    });
+    return true;
+  }
+
+  return {
+    unlock,
+    setServerTts,
+    whoosh,
+    playDecision,
+    playAllow,
+    playReject,
+    playBan,
+    playParty,
+    speakSpeech,
+    cancelSpeech,
+    prefetch,
+    estimateSpeechMs,
+  };
 }

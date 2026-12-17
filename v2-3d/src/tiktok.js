@@ -28,6 +28,71 @@ function formatError(error, username) {
   return raw.replace(/\s+/g, ' ').slice(0, 220);
 }
 
+function firstPositive(...values) {
+  for (const value of values) {
+    const number = Number(value);
+    if (Number.isFinite(number) && number > 0) return number;
+  }
+  return 0;
+}
+
+/**
+ * Normalisasi event gift TikTok Live. Mengembalikan null untuk event tanpa user / gift dari streamer sendiri.
+ * `repeatEnd === false` menandai update antara dalam combo (belum final); event final membawa repeatCount total.
+ */
+export function parseGiftEvent(data, streamerUsername = '') {
+  const user = data?.user ?? {};
+  const uniqueId = String(user.uniqueId || data?.uniqueId || '').trim();
+  if (!uniqueId) return null;
+  if (streamerUsername && uniqueId.toLowerCase() === String(streamerUsername).toLowerCase()) return null;
+
+  const gift = data?.gift ?? {};
+  const extended = data?.extendedGiftInfo ?? {};
+  const details = data?.giftDetails ?? {};
+  const giftName =
+    String(
+      data?.giftName ||
+        gift?.name ||
+        extended?.name ||
+        details?.name ||
+        extended?.giftName ||
+        details?.giftName ||
+        'hadiah',
+    )
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 32) || 'hadiah';
+  const giftId = String(data?.giftId ?? gift?.id ?? extended?.id ?? details?.id ?? '')
+    .trim()
+    .slice(0, 48);
+  const repeatRaw = Math.floor(firstPositive(data?.repeatCount, 1));
+  const repeatCount = Math.min(9999, Math.max(1, repeatRaw));
+  const repeatEnd = data?.repeatEnd !== false && data?.repeat_end !== false;
+  const diamondCount = Math.floor(
+    firstPositive(
+      data?.diamondCount,
+      data?.diamond_count,
+      gift?.diamondCount,
+      gift?.diamond_count,
+      extended?.diamondCount,
+      extended?.diamond_count,
+      details?.diamondCount,
+      details?.diamond_count,
+    ),
+  );
+
+  return {
+    username: uniqueId,
+    displayName: String(user.nickname || data?.nickname || uniqueId).trim().slice(0, 48),
+    userId: String(user.userId || data?.userId || ''),
+    giftId,
+    giftName,
+    repeatCount,
+    repeatEnd,
+    diamondCount,
+  };
+}
+
 export function createTikTokService({ config, onChat, onGift, onStatusChange, logger = console }) {
   const status = {
     enabled: Boolean(config.tiktokUsername),
@@ -127,6 +192,8 @@ export function createTikTokService({ config, onChat, onGift, onStatusChange, lo
     try {
       connection = new TikTokLiveConnection(config.tiktokUsername, {
         processInitialData: false,
+        // Supaya event gift membawa extendedGiftInfo (nama + diamond_count) untuk hitung nilai pesta.
+        enableExtendedGiftInfo: true,
       });
 
       connection.on(ChatEventName, (data) => {
@@ -156,27 +223,15 @@ export function createTikTokService({ config, onChat, onGift, onStatusChange, lo
         }
       });
 
-      // Gift dari penonton → diteruskan ke server untuk memberi status VIP sementara.
+      // Gift dari penonton → VIP 15 menit + hitung nilai untuk Pesta Joget/Pesta Raya.
       connection.on(GiftEventName, (data) => {
         try {
-          const user = data?.user ?? {};
-          const uniqueId = String(user.uniqueId || data?.uniqueId || '').trim();
-          if (!uniqueId) return;
-          if (uniqueId.toLowerCase() === config.tiktokUsername.toLowerCase()) return;
-          const giftName =
-            data?.giftName ||
-            data?.gift?.name ||
-            data?.extendedGiftInfo?.name ||
-            data?.giftDetails?.giftName ||
-            'hadiah';
+          const gift = parseGiftEvent(data, config.tiktokUsername);
+          if (!gift) return;
           status.lastEventAt = Date.now();
-          onGift?.({
-            username: uniqueId,
-            displayName: String(user.nickname || data?.nickname || uniqueId).trim(),
-            giftName: String(giftName).slice(0, 32),
-            repeatCount: Number(data?.repeatCount ?? 1) || 1,
-            diamondCount: Number(data?.diamondCount ?? data?.extendedGiftInfo?.diamondCount ?? 0) || 0,
-          });
+          // Update antara combo (repeatEnd=false) diabaikan; event final membawa total repeatCount.
+          if (!gift.repeatEnd) return;
+          onGift?.(gift);
         } catch (error) {
           logger.warn(`[tiktok] Gagal membaca event gift: ${error.message}`);
         }
