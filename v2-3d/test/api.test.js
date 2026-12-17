@@ -327,6 +327,8 @@ test('API & WebSocket Kota Receh', async (t) => {
     assert.equal(joget.data.party.label, 'PESTA JOGET');
     assert.equal(joget.data.party.durationMs, 9000);
     assert.ok(joget.data.party.id);
+    assert.match(joget.data.party.color, /^#[0-9a-f]{6}$/i);
+    assert.equal(joget.data.party.initial, 'S');
     const jogetMessage = await jogetWait;
     assert.equal(jogetMessage.party.amountIdr, 60000);
     assert.equal(jogetMessage.party.giftName, 'Mobil Sport');
@@ -362,6 +364,40 @@ test('API & WebSocket Kota Receh', async (t) => {
     });
     assert.equal(afterReset.data.decision.decision, 'allow');
     assert.equal(afterReset.data.decision.vip, false);
+  });
+
+  await t.test('gift dari warga yang sudah masuk kota memberinya crown VIP tersimpan', async () => {
+    await postJson(base, '/api/reset', {});
+    const joined = await postJson(base, '/api/test/manual', {
+      username: 'warga_gift',
+      comment: 'Saya bantu jaga taman kota',
+      reply: 'Masuk!',
+      decision: 'allow',
+    });
+    assert.equal(joined.data.state.citizens[0].username, 'warga_gift');
+    assert.equal(joined.data.state.citizens[0].vip, false);
+    const revBefore = joined.data.state.revision;
+
+    const pendingState = overlay.waitFor(
+      (message) => message.type === 'state' && message.state?.citizens?.[0]?.vip === true,
+    );
+    const gift = await postJson(base, '/api/test/gift', {
+      username: 'warga_gift',
+      giftName: 'Mawar',
+      diamondCount: 5,
+      repeatCount: 1,
+    });
+    assert.equal(gift.response.status, 200);
+    assert.equal(gift.data.gift.amountIdr, 1000);
+    assert.equal(gift.data.party, null);
+    assert.equal(gift.data.state.citizens[0].vip, true);
+    assert.equal(gift.data.state.citizens.length, 1);
+    assert.equal(gift.data.state.recent.find((item) => item.username === 'warga_gift').vip, true);
+    assert.equal(gift.data.state.revision, revBefore + 1);
+    const wsState = await pendingState;
+    assert.equal(wsState.state.citizens[0].username, 'warga_gift');
+    assert.equal(wsState.state.citizens[0].vip, true);
+    await postJson(base, '/api/reset', {});
   });
 
   await t.test('halaman statis tersedia', async () => {

@@ -19,7 +19,7 @@ import {
   createJudge,
   manualDecisionReply,
 } from './judge.js';
-import { normalizeComment, sanitizeUsername } from './text.js';
+import { avatarColorFor, initialOf, normalizeComment, sanitizeUsername } from './text.js';
 import { evaluateGiftParty, getPartyInfo, normalizePartyConfig } from './party.js';
 
 const HEARTBEAT_MS = 25000;
@@ -129,6 +129,9 @@ export function createKotaRecehApp(options = {}) {
     const displayName = normalizeComment(rawGift?.displayName, 48) || username;
     const giftId = String(rawGift?.giftId ?? '').trim().slice(0, 48);
     grantVip(username, giftName);
+    // Kalau pengirim gift sudah jadi warga kota, mahkota VIP-nya langsung aktif & tersimpan.
+    const updatedState = store.markCitizenVip(username, true);
+    if (updatedState) broadcast({ type: 'state', state: updatedState });
 
     const evaluated = evaluateGiftParty(
       { diamondCount: rawGift?.diamondCount, repeatCount: rawGift?.repeatCount },
@@ -155,6 +158,8 @@ export function createKotaRecehApp(options = {}) {
         username,
         displayName,
         giftName,
+        initial: initialOf(username),
+        color: avatarColorFor(username),
         diamonds: evaluated.diamonds,
         amountIdr: evaluated.amountIdr,
         ts: Date.now(),
@@ -165,7 +170,7 @@ export function createKotaRecehApp(options = {}) {
       );
     }
     logger.log(`[vip] @${username} menjadi VIP 15 menit (gift: ${giftName}).`);
-    return { gift, party };
+    return { gift, party, ...(updatedState ? { state: updatedState } : {}) };
   }
 
   const tiktok = createTikTokService({
@@ -361,7 +366,7 @@ export function createKotaRecehApp(options = {}) {
       res.status(400).json({ error: 'Username pengirim gift tidak valid.' });
       return;
     }
-    res.json({ ok: true, ...result });
+    res.json({ ok: true, ...result, state: store.getState() });
   });
 
   app.post('/api/reset', (req, res) => {

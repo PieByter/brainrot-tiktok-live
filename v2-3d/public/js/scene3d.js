@@ -16,6 +16,9 @@ const easeInOutCubic = (t) => {
 };
 const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 const damp = (current, target, lambda, dt) => lerp(current, target, 1 - Math.exp(-lambda * dt));
+const angleDelta = (from, to) => ((to - from + Math.PI) % TAU + TAU) % TAU - Math.PI;
+const lerpAngle = (from, to, t) => from + angleDelta(from, to) * t;
+const dampAngle = (current, target, lambda, dt) => current + angleDelta(current, target) * (1 - Math.exp(-lambda * dt));
 const rand = (a, b) => a + Math.random() * (b - a);
 
 function hashString(value) {
@@ -665,6 +668,16 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
   const closeCamTarget = new THREE.Vector3();
   const mixCamPos = new THREE.Vector3();
   const mixCamTarget = new THREE.Vector3();
+  // Panggung Pesta Raya + kamera khususnya.
+  const STAGE_CENTER = new THREE.Vector3(-1.8, 0, 5.2);
+  const STAGE_TOP = 1.15;
+  const STAGE_MAYOR_POS = new THREE.Vector3(STAGE_CENTER.x, STAGE_TOP, STAGE_CENTER.z + 0.15);
+  const STAGE_CAM_POS = new THREE.Vector3(-1.8, 6.35, 20.2);
+  const STAGE_CAM_TARGET = new THREE.Vector3(-1.8, 3.35, 5.2);
+  const PARTY_RING = { rx: 2.95, rz: 1.75, zOffset: 0.25, speed: 0.6 };
+  const STAGE_FADE_SEC = 1.0;
+  const stageCamPos = new THREE.Vector3();
+  const stageCamTarget = new THREE.Vector3();
   const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.2, 140);
   camera.position.copy(CAM_BASE);
   camera.lookAt(CAM_TARGET);
@@ -1850,14 +1863,16 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
 
   // ── Pak Mayor 3D ──────────────────────────────────────────────────────────
 
+  const MAYOR_HOME = { x: -4.55, y: 0, z: 2.08, rotY: 0.16, scale: 1.06 };
+  const MAYOR_SHADOW_HOME = { x: -4.6, y: 0.03, z: 2.3 };
   const mayorRoot = new THREE.Group();
-  mayorRoot.position.set(-4.55, 0, 2.08);
-  mayorRoot.rotation.y = 0.16;
-  mayorRoot.scale.setScalar(1.06);
+  mayorRoot.position.set(MAYOR_HOME.x, MAYOR_HOME.y, MAYOR_HOME.z);
+  mayorRoot.rotation.y = MAYOR_HOME.rotY;
+  mayorRoot.scale.setScalar(MAYOR_HOME.scale);
   scene.add(mayorRoot);
 
   const mayorShadow = makeBlobShadow(1.5, 1.05, 0.38);
-  mayorShadow.position.set(-4.6, 0.03, 2.3);
+  mayorShadow.position.set(MAYOR_SHADOW_HOME.x, MAYOR_SHADOW_HOME.y, MAYOR_SHADOW_HOME.z);
   scene.add(mayorShadow);
 
   const mouthGroups = {};
@@ -2042,6 +2057,23 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     addMesh(capGroup, cylGeo(0.14, 0.14, 0.09, 22), mat(0x1c2b5e, { roughness: 0.5 }), 0, 1.6, 0.885, { cast: false, rx: Math.PI / 2 });
     const capStar = addMesh(capGroup, makeStarGeometry(0.1, 0.045, 0.04), gold, 0, 1.6, 0.915, { cast: false });
 
+    // Kacamata hitam keren untuk Pesta Raya (hanya tampil saat naik panggung).
+    const sunglasses = new THREE.Group();
+    sunglasses.position.set(0, 0.86, 0);
+    sunglasses.visible = false;
+    head.add(sunglasses);
+    const lensMat = new THREE.MeshStandardMaterial({ color: 0x0b0c15, roughness: 0.14, metalness: 0.6, emissive: 0x0a1024, emissiveIntensity: 0.4 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x05060b, roughness: 0.35, metalness: 0.65 });
+    for (const side of [-1, 1]) {
+      addMesh(sunglasses, sphereGeo(0.24, 18, 12), lensMat, side * 0.33, 0, 0.95, { cast: false, scale: [1.16, 0.76, 0.32] });
+      addMesh(sunglasses, boxGeo(0.04, 0.09, 0.07), frameMat, side * 0.655, 0.02, 0.92, { cast: false });
+      addMesh(sunglasses, boxGeo(0.04, 0.055, 0.5), frameMat, side * 0.68, 0.045, 0.68, { cast: false });
+      addMesh(sunglasses, boxGeo(0.5, 0.035, 0.045), frameMat, side * 0.33, 0.185, 0.97, { cast: false });
+      // Kilau kaca.
+      addMesh(sunglasses, boxGeo(0.05, 0.21, 0.015), basic(0xbfe9ff, { transparent: true, opacity: 0.5 }), side * 0.33 - 0.07, 0.03, 1.033, { cast: false, rz: -0.55 });
+    }
+    addMesh(sunglasses, boxGeo(0.19, 0.055, 0.08), frameMat, 0, 0.03, 0.98, { cast: false });
+
     // Uap marah
     const steam = new THREE.Group();
     root.add(steam);
@@ -2097,6 +2129,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       mouthOpenHappy,
       mouthOpenAngry,
       mouthTalk,
+      sunglasses,
       capGroup,
       leftArm,
       rightArm,
@@ -2114,6 +2147,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
   // ── Warga kota (chibi 3D) ─────────────────────────────────────────────────
 
   const SKIN_TONES = [0xffd2a8, 0xf3ba8c, 0xdc9f70, 0xb87a52, 0xffe0bd, 0xe8ad80];
+  const CROWN_GEM_MAT = new THREE.MeshBasicMaterial({ color: 0xff5c6c });
 
   function disposeChibi(chibi) {
     if (!chibi) return;
@@ -2203,18 +2237,16 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     const smile = addMesh(head, new THREE.TorusGeometry(0.06, 0.02, 6, 14, Math.PI), eyeMat, 0, -0.09, 0.35, { cast: false, rz: Math.PI });
     smile.rotation.x = -0.08;
 
-    // Mahkota emas untuk warga VIP.
-    if (vip) {
-      const crownMat = mat(0xffd166, { metalness: 0.55, roughness: 0.35, emissive: 0x6b4200, emissiveIntensity: 0.55 });
-      addMesh(head, new THREE.TorusGeometry(0.2, 0.045, 8, 20), crownMat, 0, 0.5, -0.04, { cast: false, rx: Math.PI / 2 });
-      for (let i = 0; i < 5; i += 1) {
-        const a = (i / 5) * TAU;
-        addMesh(head, coneGeo(0.062, 0.16, 6), crownMat, Math.cos(a) * 0.17, 0.6, Math.sin(a) * 0.17 - 0.04, { cast: false });
-      }
-      const gemMat = new THREE.MeshBasicMaterial({ color: 0xff5c6c });
-      disposables.push(gemMat);
-      addMesh(head, sphereGeo(0.045, 8, 6), gemMat, 0, 0.55, 0.145, { cast: false });
+    // Mahkota emas VIP — selalu dibuat, hanya ditampilkan untuk chibi VIP (termasuk pengirim gift/pesta).
+    const crown = new THREE.Group();
+    addMesh(crown, new THREE.TorusGeometry(0.2, 0.045, 8, 20), goldMat, 0, 0.5, -0.04, { cast: false, rx: Math.PI / 2 });
+    for (let i = 0; i < 5; i += 1) {
+      const a = (i / 5) * TAU;
+      addMesh(crown, coneGeo(0.062, 0.16, 6), goldMat, Math.cos(a) * 0.17, 0.6, Math.sin(a) * 0.17 - 0.04, { cast: false });
     }
+    addMesh(crown, sphereGeo(0.045, 8, 6), CROWN_GEM_MAT, 0, 0.55, 0.145, { cast: false });
+    crown.visible = Boolean(vip);
+    head.add(crown);
 
     // Label nama (tekstur dibuat per warga dan dibuang saat warga keluar, supaya memori tidak bocor)
     const labelTex = createLabelTexture(username, safe, { vip });
@@ -2226,7 +2258,31 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     group.add(label);
 
     group.scale.setScalar(heightScale);
-    return { group, parts: { bodyGroup, armL, armR, legL, legR, head, label, shadow }, seed, disposables };
+    return {
+      group,
+      parts: { bodyGroup, armL, armR, legL, legR, head, label, shadow, crown },
+      vip: Boolean(vip),
+      seed,
+      disposables,
+    };
+  }
+
+  /** Aktifkan mahkota + name tag VIP pada chibi yang sudah ada (mis. warga kota yang mengirim gift). */
+  function makeChibiVip(chibi, { username, color, initial } = {}) {
+    if (!chibi?.parts?.crown) return;
+    chibi.parts.crown.visible = true;
+    if (chibi.vip) return;
+    chibi.vip = true;
+    if (chibi.parts.label && username) {
+      const newTex = createLabelTexture(username, safeColor(color), { vip: true });
+      const oldTex = chibi.parts.label.material.map;
+      chibi.parts.label.material.map = newTex;
+      chibi.parts.label.material.needsUpdate = true;
+      const oldIndex = chibi.disposables.indexOf(oldTex);
+      if (oldIndex >= 0) chibi.disposables.splice(oldIndex, 1);
+      oldTex?.dispose?.();
+      chibi.disposables.push(newTex);
+    }
   }
 
   // ── Efek partikel 3D ──────────────────────────────────────────────────────
@@ -2370,7 +2426,8 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
 
   // ── Perlengkapan pesta (disco ball + orb warna) — hanya tampil saat pesta ──
   const partyRig = new THREE.Group();
-  partyRig.position.set(2.85, 5.95, -3.1);
+  // Disco ball menggantung di samping kanan panggung Pesta Raya.
+  partyRig.position.set(STAGE_CENTER.x + 2.75, 5.55, STAGE_CENTER.z - 1.6);
   partyRig.visible = false;
   scene.add(partyRig);
   const discoBallMat = new THREE.MeshStandardMaterial({
@@ -2410,34 +2467,278 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
   });
   const PARTY_PAPER_COLORS = [0xff5c8a, 0xffd166, 0x5ce1ff, 0x6bffb1, 0xc39bff, 0xffffff, 0xffa64d, 0xff7ad9];
 
+  // ── Panggung Pesta Raya (scene khusus: panggung + backdrop + lampu) ──────
+
+  function createDanceFloorTexture() {
+    const canvas = makeCanvas(512, 512);
+    const ctx = canvas.getContext('2d');
+    const base = ctx.createRadialGradient(256, 256, 8, 256, 256, 256);
+    base.addColorStop(0, '#fff2c0');
+    base.addColorStop(0.16, '#ff7ac8');
+    base.addColorStop(0.42, '#6a3cff');
+    base.addColorStop(0.74, '#17205e');
+    base.addColorStop(1, '#0a0e34');
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.save();
+    ctx.translate(256, 256);
+    const tileColors = ['#ff4d8d', '#ffb84d', '#ffe45c', '#4ee6a8', '#4db8ff', '#b07cff'];
+    for (let ring = 0; ring < 4; ring += 1) {
+      const r0 = 42 + ring * 50;
+      const r1 = r0 + 46;
+      const tiles = 8 + ring * 4;
+      for (let k = 0; k < tiles; k += 1) {
+        const a0 = (k / tiles) * TAU + ring * 0.19;
+        const a1 = ((k + 1) / tiles) * TAU + ring * 0.19;
+        ctx.beginPath();
+        ctx.arc(0, 0, r1, a0, a1);
+        ctx.arc(0, 0, r0, a1, a0, true);
+        ctx.closePath();
+        ctx.globalAlpha = 0.38 + (ring % 2) * 0.12;
+        ctx.fillStyle = tileColors[(k + ring) % tileColors.length];
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(255, 224, 138, 0.85)';
+    ctx.lineWidth = 6;
+    for (const r of [94, 196, 244]) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(256, 256, 34, 0, TAU);
+    ctx.fillStyle = '#1a1350';
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#ffe08a';
+    ctx.stroke();
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  function createPartyBackdropTexture() {
+    const canvas = makeCanvas(1280, 656);
+    const ctx = canvas.getContext('2d');
+    const bg = ctx.createLinearGradient(0, 0, 0, 656);
+    bg.addColorStop(0, '#0c0835');
+    bg.addColorStop(0.48, '#351268');
+    bg.addColorStop(0.82, '#7a1c6d');
+    bg.addColorStop(1, '#3d125e');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 1280, 656);
+
+    // Sinar lampu panggung dari tengah belakang Pak Mayor.
+    ctx.save();
+    ctx.translate(640, 420);
+    for (let i = 0; i < 22; i += 1) {
+      const a0 = (i / 22) * TAU;
+      const a1 = a0 + TAU / 44;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, 980, a0, a1);
+      ctx.closePath();
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 208, 102, 0.11)' : 'rgba(255, 107, 200, 0.10)';
+      ctx.fill();
+    }
+    const center = ctx.createRadialGradient(0, 0, 10, 0, 0, 330);
+    center.addColorStop(0, 'rgba(255, 244, 200, 0.5)');
+    center.addColorStop(0.35, 'rgba(255, 150, 220, 0.25)');
+    center.addColorStop(1, 'rgba(80, 30, 160, 0)');
+    ctx.fillStyle = center;
+    ctx.beginPath();
+    ctx.arc(0, 0, 330, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+
+    // Bintang / bokeh.
+    let seed = 9173;
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < 150; i += 1) {
+      const x = rnd() * 1280;
+      const y = rnd() * 540;
+      const r = 1.2 + rnd() * 4.6;
+      const colors = ['255, 224, 138', '255, 150, 220', '130, 220, 255', '255, 255, 255'];
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, TAU);
+      ctx.fillStyle = `rgba(${colors[Math.floor(rnd() * colors.length)]}, ${0.25 + rnd() * 0.55})`;
+      ctx.fill();
+    }
+    for (let i = 0; i < 12; i += 1) {
+      const x = rnd() * 1280;
+      const y = 40 + rnd() * 520;
+      const r = 18 + rnd() * 40;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(255, 190, 245, 0.22)');
+      g.addColorStop(1, 'rgba(255, 190, 245, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, TAU);
+      ctx.fill();
+    }
+
+    // Tirai beludru di kiri & kanan.
+    const drawCurtain = (side) => {
+      const w = 190;
+      const x0 = side < 0 ? 0 : 1280 - w;
+      const stripes = ['#3a0f62', '#57177f', '#6d1e8d', '#47126f'];
+      for (let i = 0; i < 8; i += 1) {
+        const sx = x0 + (i / 8) * w;
+        const sw = w / 8 + 1;
+        ctx.fillStyle = stripes[i % stripes.length];
+        ctx.beginPath();
+        ctx.moveTo(sx, 0);
+        ctx.lineTo(sx + sw, 0);
+        ctx.lineTo(sx + sw + (side < 0 ? 8 : -8), 560);
+        ctx.quadraticCurveTo(sx + sw * 0.5, 610, sx + (side < 0 ? 14 : -14), 552);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(255, 208, 102, 0.5)';
+      ctx.fillRect(side < 0 ? 0 : 1280 - 20, 0, 20, 656);
+    };
+    drawCurtain(-1);
+    drawCurtain(1);
+
+    // Lantai panggung di dasar backdrop.
+    const floorGlow = ctx.createLinearGradient(0, 520, 0, 656);
+    floorGlow.addColorStop(0, 'rgba(10, 6, 40, 0)');
+    floorGlow.addColorStop(0.45, 'rgba(255, 110, 200, 0.16)');
+    floorGlow.addColorStop(1, 'rgba(8, 5, 32, 0.78)');
+    ctx.fillStyle = floorGlow;
+    ctx.fillRect(0, 500, 1280, 156);
+
+    // Bingkai emas.
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(26, 26, 1228, 604);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255, 224, 138, 0.55)';
+    ctx.strokeRect(44, 44, 1192, 568);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  const stageRoot = new THREE.Group();
+  stageRoot.position.copy(STAGE_CENTER);
+  stageRoot.visible = false;
+  scene.add(stageRoot);
+  const stageMaterials = [];
+  function stageMat(material, baseOpacity = 1) {
+    material.transparent = true;
+    material.opacity = 0;
+    stageMaterials.push({ m: material, baseOpacity });
+    return material;
+  }
+
+  const stageBackdrop = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 9.2),
+    stageMat(new THREE.MeshBasicMaterial({ map: createPartyBackdropTexture(), side: THREE.DoubleSide, fog: false })),
+  );
+  stageBackdrop.position.set(0, 4.45, -3.2);
+  stageRoot.add(stageBackdrop);
+
+  const stageFloorMat = stageMat(new THREE.MeshBasicMaterial({ map: createDanceFloorTexture(), fog: false }));
+  const stageFloor = new THREE.Mesh(new THREE.CircleGeometry(4.02, 56), stageFloorMat);
+  stageFloor.rotation.x = -Math.PI / 2;
+  stageFloor.position.y = STAGE_TOP + 0.01;
+  stageRoot.add(stageFloor);
+
+  const stageBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(4.04, 4.22, STAGE_TOP, 56),
+    stageMat(new THREE.MeshStandardMaterial({ color: 0x1d1148, roughness: 0.55, metalness: 0.35 })),
+  );
+  stageBody.position.y = STAGE_TOP / 2;
+  stageRoot.add(stageBody);
+
+  const stageRim = new THREE.Mesh(
+    new THREE.TorusGeometry(4.06, 0.1, 10, 64),
+    stageMat(new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.28, metalness: 0.65, emissive: 0xffa31a, emissiveIntensity: 0.7 })),
+  );
+  stageRim.rotation.x = Math.PI / 2;
+  stageRim.position.y = STAGE_TOP - 0.02;
+  stageRoot.add(stageRim);
+
+  const stageNeonMat = stageMat(new THREE.MeshBasicMaterial({ color: 0xff58b8 }));
+  const stageNeon = new THREE.Mesh(new THREE.TorusGeometry(4.12, 0.05, 8, 64), stageNeonMat);
+  stageNeon.rotation.x = Math.PI / 2;
+  stageNeon.position.y = 0.12;
+  stageRoot.add(stageNeon);
+
+  // Pengeras suara di kiri-kanan panggung.
+  const stageSpeakerMat = stageMat(new THREE.MeshStandardMaterial({ color: 0x10132e, roughness: 0.6, metalness: 0.25 }));
+  const stageConeMatA = stageMat(new THREE.MeshBasicMaterial({ color: 0x5ce1ff }));
+  const stageConeMatB = stageMat(new THREE.MeshBasicMaterial({ color: 0xff7ad9 }));
+  for (const side of [-1, 1]) {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.12, 2.7, 1.0), stageSpeakerMat);
+    box.position.set(side * 4.55, 1.55, -1.8);
+    stageRoot.add(box);
+    for (let j = 0; j < 2; j += 1) {
+      const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.33 - j * 0.07, 0.33 - j * 0.07, 0.08, 24), j === 0 ? stageConeMatA : stageConeMatB);
+      cone.rotation.x = Math.PI / 2;
+      cone.position.set(side * 4.55, 2.02 - j * 0.86, -1.27);
+      stageRoot.add(cone);
+    }
+  }
+
+  // Bohlam warna-warni di atas backdrop.
+  const stageBulbMats = [];
+  for (let i = 0; i < 7; i += 1) {
+    const bulbMat = stageMat(new THREE.MeshBasicMaterial({ color: 0xffd166 }));
+    stageBulbMats.push(bulbMat);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), bulbMat);
+    bulb.position.set(-4.5 + i * 1.5, 7.9 - Math.abs(i - 3) * 0.16, -2.75);
+    stageRoot.add(bulb);
+  }
+
+  // Aura lembut di belakang Pak Mayor.
+  const stageAuraMat = stageMat(
+    new THREE.SpriteMaterial({ map: glowTex, color: 0xff8ad9, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }),
+    0.55,
+  );
+  const stageAura = new THREE.Sprite(stageAuraMat);
+  stageAura.position.set(0, 3.8, -2.75);
+  stageAura.scale.set(9, 9, 1);
+  stageRoot.add(stageAura);
+
+  function stageRingPose(index, total, baseAngle = state.time * PARTY_RING.speed + 0.6) {
+    const angle = baseAngle + (index / Math.max(1, total)) * TAU;
+    const x = STAGE_CENTER.x + Math.cos(angle) * PARTY_RING.rx;
+    const z = STAGE_CENTER.z + PARTY_RING.zOffset + Math.sin(angle) * PARTY_RING.rz;
+    const dx = -Math.sin(angle) * PARTY_RING.rx;
+    const dz = Math.cos(angle) * PARTY_RING.rz;
+    return { angle, x, y: STAGE_TOP, z, yaw: Math.atan2(dx, dz) };
+  }
+
   function spawnPartyBurst(intensity = 1) {
-    const count = Math.round(22 * intensity);
+    const count = Math.round(24 * intensity);
     for (let i = 0; i < count; i += 1) {
       const color = PARTY_PAPER_COLORS[i % PARTY_PAPER_COLORS.length];
       const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 1 });
       const mesh = new THREE.Mesh(confettiGeo, material);
-      mesh.position.set(rand(-1.8, 3.0), rand(5.8, 7.4), rand(-2.2, 2.8));
+      mesh.position.set(STAGE_CENTER.x + rand(-4.4, 4.4), STAGE_TOP + rand(4.8, 7.2), STAGE_CENTER.z + rand(-2.4, 2.6));
       mesh.rotation.set(rand(0, TAU), rand(0, TAU), rand(0, TAU));
-      const scale = rand(0.8, 1.5) * (0.85 + intensity * 0.2);
+      const scale = rand(0.75, 1.4) * (0.82 + intensity * 0.22);
       mesh.scale.set(scale, scale, scale);
       spawnFxMesh(mesh, {
         kind: 'confetti',
-        vel: new THREE.Vector3(rand(-2.4, 2.6), rand(-1.0, 1.6), rand(-0.6, 2.2)),
+        vel: new THREE.Vector3(rand(-2.2, 2.2), rand(-1.0, 1.4), rand(-0.8, 1.6)),
         spin: new THREE.Vector3(rand(-6, 6), rand(-7, 7), rand(-8, 8)),
-        gravity: -2.3,
-        drag: 0.75,
+        gravity: -2.2,
+        drag: 0.72,
         age: 0,
-        life: rand(2.4, 3.6),
+        life: rand(2.6, 3.8),
         material,
         fade: true,
       });
-    }
-    if (intensity >= 0.9) {
-      const glowColor = PARTY_PAPER_COLORS[Math.floor(rand(0, PARTY_PAPER_COLORS.length))];
-      spawnGlowBurst(new THREE.Vector3(0.65, 5.2, 1.7), glowColor, Math.round(7 * intensity), 3.2, 0.62, 1.0, 0.25);
-      if (intensity >= 1.2) {
-        spawnGlowBurst(new THREE.Vector3(0.5, 4.8, -4.2), 0xffd166, 6, 3.8, 0.72, 1.05, 0.2);
-      }
     }
   }
 
@@ -2459,6 +2760,9 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     sirenT: 0,
     gateFlash: 0,
     party: null,
+    partyGuest: null,
+    stageParty: { blend: 0, target: 0 },
+    partyGiverResidentId: null,
     lastCitizens: [],
     residents: new Map(),
     entrant: null,
@@ -2532,11 +2836,17 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
         state.residents.delete(id);
       }
     }
-    // Tambah warga baru
+    // Tambah warga baru; warga lama yang baru jadi VIP langsung dapat mahkota.
     list.forEach((citizen, index) => {
       if (skipId && citizen.id === skipId) return;
-      if (!state.residents.has(citizen.id)) {
+      const existing = state.residents.get(citizen.id);
+      if (!existing) {
         addResident(citizen, { phaseIndex: index });
+        return;
+      }
+      if (citizen.vip && !existing.vip) {
+        makeChibiVip(existing.chibi, { username: existing.username, color: existing.color, initial: existing.initial });
+        existing.vip = true;
       }
     });
   }
@@ -2599,61 +2909,234 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     };
   }
 
-  // ── Pesta Joget (dipicu gift TikTok ≥ ambang) ──────────────────────────────
+  // ── Pesta: Joget (cukup joget) & Pesta Raya (panggung khusus) ─────────────
+
+  const JOGET_GUEST_POS = { x: 1.15, z: 4.05 };
+
+  function removePartyGuest(immediate = false) {
+    const guest = state.partyGuest;
+    if (!guest || !immediate) return;
+    if (guest.chibi?.group?.parent) guest.chibi.group.parent.remove(guest.chibi.group);
+    disposeChibi(guest.chibi);
+    state.partyGuest = null;
+  }
+
+  function findResidentByUsername(username) {
+    const key = String(username ?? '').trim().replace(/^@+/, '').toLowerCase();
+    if (!key) return null;
+    for (const res of state.residents.values()) {
+      if (String(res.username || '').toLowerCase() === key) return res;
+    }
+    return null;
+  }
+
+  /** Pemberi pesta = VIP: kalau sudah jadi warga, mahkotanya diaktifkan; kalau belum, muncul sebagai tamu bermahkota. */
+  function setupPartyGiver(party) {
+    const resident = findResidentByUsername(party.username);
+    if (resident) {
+      makeChibiVip(resident.chibi, { username: resident.username, color: resident.color, initial: resident.initial });
+      resident.vip = true;
+      state.partyGiverResidentId = resident.id;
+      return;
+    }
+    state.partyGiverResidentId = null;
+    removePartyGuest(true);
+    const chibi = createChibi({
+      username: party.username || 'tamu_vip',
+      color: safeColor(party.color),
+      initial: party.initial || '★',
+      heightScale: 1.02,
+      vip: true,
+    });
+    scene.add(chibi.group);
+    state.partyGuest = {
+      chibi,
+      username: party.username || 'tamu_vip',
+      color: safeColor(party.color),
+      initial: party.initial || '★',
+      kind: party.tier === 'pesta' ? 'stage' : 'joget',
+      leaving: false,
+      leaveT: 0,
+    };
+  }
+
+  function cleanupPartyNow() {
+    state.party = null;
+    state.stageParty.target = 0;
+    state.stageParty.blend = 0;
+    stageRoot.visible = false;
+    for (const item of stageMaterials) item.m.opacity = 0;
+    partyRig.visible = false;
+    if (mayor?.sunglasses) mayor.sunglasses.visible = false;
+    state.partyGiverResidentId = null;
+    removePartyGuest(true);
+    resetPartyLightTints();
+    // Kembalikan Pak Mayor ke posisi aslinya (biasanya sudah di-blend oleh updateMayor).
+    mayorRoot.position.set(MAYOR_HOME.x, MAYOR_HOME.y, MAYOR_HOME.z);
+    mayorRoot.rotation.y = MAYOR_HOME.rotY;
+    mayorShadow.position.set(MAYOR_SHADOW_HOME.x, MAYOR_SHADOW_HOME.y, MAYOR_SHADOW_HOME.z);
+  }
 
   /**
-   * Mulai pesta: warga & Pak Mayor joget, lampu disco berputar, konfeti terus meledak, musik lewat audio.js.
-   * Pesta berjalan independen dari fase keputusan (tetap lanjut walau ada komentar masuk).
+   * Mulai pesta.
+   * - joget: hanya Pak Mayor + warga (dan tamu VIP) joget di tempat; tanpa panggung, disco ball, lampu pelangi, atau konfeti.
+   * - pesta: panggung khusus muncul, Pak Mayor ke tengah panggung pakai kacamata hitam, warga kota joget memutar mengelilinginya.
    */
   function startParty(party) {
     const tier = party?.tier === 'pesta' ? 'pesta' : 'joget';
     const fallbackMs = tier === 'pesta' ? 14000 : 9000;
     const durationMs = Math.min(60000, Math.max(2000, Number(party?.durationMs) || fallbackMs));
+    if (state.party) cleanupPartyNow();
     state.party = {
       id: party?.id || null,
       tier,
       elapsed: 0,
       duration: durationMs / 1000,
-      burstTimer: 0.9,
+      ending: false,
+      burstTimer: 0.85,
       bursts: 0,
     };
-    partyRig.visible = true;
-    partyRig.scale.setScalar(tier === 'pesta' ? 1.16 : 1);
-    spawnPartyBurst(tier === 'pesta' ? 1.45 : 1.05);
+    setupPartyGiver({ ...party, tier });
+    if (tier === 'pesta') {
+      state.stageParty.target = 1;
+      partyRig.scale.setScalar(1.16);
+      partyRig.visible = true;
+      spawnPartyBurst(1.35);
+    } else {
+      state.stageParty.target = 0;
+      partyRig.visible = false;
+      if (state.partyGuest) {
+        state.partyGuest.chibi.group.position.set(JOGET_GUEST_POS.x, 0, JOGET_GUEST_POS.z);
+        state.partyGuest.chibi.group.rotation.y = -0.12;
+        state.partyGuest.chibi.group.scale.setScalar(1.02);
+      }
+    }
   }
 
-  function stopParty() {
-    if (!state.party) return;
+  function stopParty(immediate = false) {
+    const p = state.party;
+    if (!p) {
+      if (immediate) cleanupPartyNow();
+      return;
+    }
+    if (p.tier === 'pesta') {
+      if (immediate) {
+        cleanupPartyNow();
+        return;
+      }
+      // Keluar halus: panggung memudar/turun, karakter & kamera kembali perlahan.
+      if (!p.ending) {
+        p.ending = true;
+        state.stageParty.target = 0;
+        spawnPartyBurst(1.1);
+      }
+      return;
+    }
+    // Pesta Joget selesai: semua berhenti joget dan kembali halus (tamu VIP mengecil lalu hilang).
+    if (!immediate && state.partyGuest && state.partyGuest.kind === 'joget') {
+      state.partyGuest.leaving = true;
+      state.partyGuest.leaveT = 0.3;
+    }
+    const keepLeavingGuest = Boolean(state.partyGuest?.leaving);
     state.party = null;
-    partyRig.visible = false;
-    resetPartyLightTints();
+    state.partyGiverResidentId = null;
+    if (immediate) cleanupPartyNow();
+    else if (!keepLeavingGuest) removePartyGuest(true);
   }
 
   function updateParty(dt) {
-    const p = state.party;
-    if (!p) return;
-    p.elapsed += dt;
-    p.burstTimer -= dt;
     const t = state.time;
-    const speed = p.tier === 'pesta' ? 1.55 : 1.15;
-    discoBall.rotation.y += dt * (p.tier === 'pesta' ? 3.1 : 2.3);
-    discoBall.rotation.z += dt * 0.9;
-    discoGlowMat.opacity = 0.55 + 0.22 * Math.sin(t * 9);
-    partyOrbs.forEach((orb, i) => {
-      const a = t * speed * 1.6 + (i / partyOrbs.length) * TAU;
-      const r = 1.15 + Math.sin(t * 2.7 + i * 1.3) * 0.18;
-      orb.position.set(Math.cos(a) * r, Math.sin(a * 1.4 + i) * 0.62, Math.sin(a) * r * 0.35 + 0.15);
-      const s = 0.46 + 0.22 * Math.sin(t * 6 + i * 1.1);
-      orb.scale.set(s, s, 1);
-    });
-    if (p.burstTimer <= 0) {
-      p.burstTimer = p.tier === 'pesta' ? 1.05 : 1.55;
-      p.bursts += 1;
-      spawnPartyBurst(p.tier === 'pesta' ? 0.95 : 0.65);
+    const sp = state.stageParty;
+    if (sp.blend !== sp.target) {
+      const step = dt / STAGE_FADE_SEC;
+      sp.blend = sp.target > sp.blend ? Math.min(sp.target, sp.blend + step) : Math.max(sp.target, sp.blend - step);
     }
-    if (p.elapsed >= p.duration) {
-      spawnPartyBurst(p.tier === 'pesta' ? 1.2 : 0.85);
-      stopParty();
+    const ease = smoothstep(clamp(sp.blend, 0, 1));
+    const stageVisible = sp.blend > 0.001;
+    if (stageRoot.visible !== stageVisible) stageRoot.visible = stageVisible;
+    if (stageVisible) {
+      for (const item of stageMaterials) item.m.opacity = item.baseOpacity * ease;
+      const hue = (t * 0.2) % 1;
+      for (let i = 0; i < stageBulbMats.length; i += 1) {
+        stageBulbMats[i].color.setHSL((hue + i / stageBulbMats.length) % 1, 0.9, 0.65);
+      }
+      stageNeonMat.color.setHSL((hue + 0.08) % 1, 0.95, 0.62);
+      stageConeMatA.color.setHSL((hue + 0.42) % 1, 0.85, 0.6);
+      stageConeMatB.color.setHSL((hue + 0.72) % 1, 0.85, 0.62);
+      stageAuraMat.color.setHSL((hue + 0.28) % 1, 0.85, 0.66);
+      stageAuraMat.opacity = (0.42 + 0.14 * Math.sin(t * 4.6)) * ease;
+      stageFloorMat.color.setScalar(0.84 + 0.16 * Math.sin(t * 6.1));
+    }
+
+    const p = state.party;
+    const stagePartyOn = p?.tier === 'pesta' && (sp.target === 1 || sp.blend > 0.001);
+    partyRig.visible = stagePartyOn && sp.blend > 0.03;
+    if (partyRig.visible) {
+      discoBall.rotation.y += dt * 3.1;
+      discoBall.rotation.z += dt * 0.9;
+      discoGlowMat.opacity = (0.55 + 0.22 * Math.sin(t * 9)) * ease;
+      partyOrbs.forEach((orb, i) => {
+        const a = t * 2.48 + (i / partyOrbs.length) * TAU;
+        const r = 1.15 + Math.sin(t * 2.7 + i * 1.3) * 0.18;
+        orb.position.set(Math.cos(a) * r, Math.sin(a * 1.4 + i) * 0.62, Math.sin(a) * r * 0.35 + 0.15);
+        const s = 0.46 + 0.22 * Math.sin(t * 6 + i * 1.1);
+        orb.scale.set(s, s, 1);
+        orb.material.opacity = 0.95 * ease;
+      });
+    }
+
+    if (p) {
+      if (!p.ending) {
+        p.elapsed += dt;
+        if (p.tier === 'pesta') {
+          p.burstTimer -= dt;
+          if (p.burstTimer <= 0) {
+            p.burstTimer = 1.05;
+            p.bursts += 1;
+            spawnPartyBurst(0.95);
+          }
+        }
+        if (p.elapsed >= p.duration) {
+          if (p.tier === 'pesta') {
+            p.ending = true;
+            sp.target = 0;
+            spawnPartyBurst(1.15);
+          } else {
+            stopParty(false);
+          }
+        }
+      } else if (p.tier === 'pesta' && sp.blend <= 0.001) {
+        cleanupPartyNow();
+      }
+    }
+
+    // Tamu VIP pengirim pesta (mahkota emas).
+    const guest = state.partyGuest;
+    if (guest) {
+      const g = guest.chibi.group;
+      if (guest.leaving) {
+        guest.leaveT -= dt;
+        const k = clamp(guest.leaveT / 0.3, 0, 1);
+        g.scale.setScalar(1.02 * k);
+        resetChibiPose(guest.chibi.parts, dt, 12);
+        if (guest.leaveT <= 0) removePartyGuest(true);
+      } else if (guest.kind === 'joget' && state.party?.tier === 'joget') {
+        const beat = t * 7.2 + 0.9;
+        g.position.set(JOGET_GUEST_POS.x, Math.abs(Math.sin(beat * 0.5)) * 0.22, JOGET_GUEST_POS.z);
+        g.rotation.y = -0.12 + Math.sin(beat * 0.25) * 0.3;
+        g.scale.setScalar(1.02);
+        danceChibiParts(guest.chibi.parts, beat, dt, 1.0);
+      } else if (guest.kind === 'stage' && p?.tier === 'pesta' && sp.blend > 0.001) {
+        const total = state.residents.size + 1;
+        const pose = stageRingPose(state.residents.size, total);
+        const beat = t * 8.6 + 1.4;
+        const k = ease;
+        g.visible = true;
+        g.scale.setScalar(Math.max(0.01, 1.02 * k));
+        g.position.set(pose.x, STAGE_TOP * k + Math.abs(Math.sin(beat * 0.5)) * 0.24 * k, pose.z);
+        g.rotation.y = pose.yaw + Math.sin(beat * 0.25) * 0.22;
+        danceChibiParts(guest.chibi.parts, beat, dt, 1.12);
+      }
     }
   }
 
@@ -3026,6 +3509,8 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     const party = state.party;
     const partyDancing = Boolean(party) && mood !== 'speaking' && mood !== 'review';
     const partyBeatRate = party?.tier === 'pesta' ? 8.6 : 7.2;
+    const stageEase = smoothstep(clamp(state.stageParty.blend, 0, 1));
+    const onStage = stageEase > 0.001;
 
     // Kedip alami saat idle/review
     if (mood === 'idle' || mood === 'review') {
@@ -3178,6 +3663,15 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       m.mouthTalk.position.z = 0.83 + talkOpen * 0.04;
     }
 
+    // Kacamata hitam muncul saat Pak Mayor naik ke panggung Pesta Raya.
+    if (m.sunglasses) {
+      const wearing = onStage && party?.tier === 'pesta';
+      m.sunglasses.visible = wearing && stageEase > 0.04;
+      if (m.sunglasses.visible) {
+        m.sunglasses.scale.setScalar(clamp((stageEase - 0.04) / 0.45, 0.01, 1));
+      }
+    }
+
     // Uap marah
     let anySteam = false;
     m.steamPuffs.forEach((puff, i) => {
@@ -3193,19 +3687,29 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     });
     m.steam.visible = anySteam;
 
-    // Napas & lompatan tubuh
+    // Napas, lompatan, & pindah ke tengah panggung (Pesta Raya) dengan mulus.
     const danceBeat = partyDancing ? party.elapsed * partyBeatRate + 0.4 : 0;
-    mayorRoot.position.y = Math.sin(t * 1.65) * 0.035 + bodySway;
+    const stageLift = STAGE_TOP * stageEase;
+    mayorRoot.position.x = lerp(MAYOR_HOME.x, STAGE_MAYOR_POS.x, stageEase);
+    mayorRoot.position.z = lerp(MAYOR_HOME.z, STAGE_MAYOR_POS.z, stageEase);
+    mayorRoot.position.y = stageLift + Math.sin(t * 1.65) * 0.035 + bodySway;
+    mayorRoot.scale.setScalar(lerp(MAYOR_HOME.scale, 1.0, stageEase));
+    const stageSwayScale = party?.tier === 'pesta' ? 1.35 : 1;
     mayorRoot.rotation.z = f(
       mayorRoot.rotation.z,
-      partyDancing ? Math.sin(danceBeat * 0.5) * 0.085 : mood === 'angry' ? Math.sin(t * 22) * 0.018 : 0,
+      partyDancing ? Math.sin(danceBeat * 0.5) * 0.085 * stageSwayScale : mood === 'angry' ? Math.sin(t * 22) * 0.018 : 0,
       partyDancing ? 18 : 14,
     );
     mayorRoot.rotation.y = f(
       mayorRoot.rotation.y,
-      0.16 + (mood === 'review' ? 0.05 : 0) + (partyDancing ? Math.sin(danceBeat * 0.5 + 0.8) * 0.34 : 0),
+      lerp(MAYOR_HOME.rotY, 0, stageEase) +
+        (mood === 'review' ? 0.05 : 0) +
+        (partyDancing ? Math.sin(danceBeat * 0.5 + 0.8) * (onStage ? 0.42 : 0.34) : 0),
       partyDancing ? 16 : 6,
     );
+    mayorShadow.position.x = lerp(MAYOR_SHADOW_HOME.x, STAGE_MAYOR_POS.x, stageEase);
+    mayorShadow.position.z = lerp(MAYOR_SHADOW_HOME.z, STAGE_MAYOR_POS.z, stageEase);
+    mayorShadow.position.y = MAYOR_SHADOW_HOME.y + (STAGE_TOP - 0.01) * stageEase;
     m.head.position.y = 2.78 + Math.sin(t * 1.65 + 0.4) * 0.015;
   }
 
@@ -3257,38 +3761,59 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
   }
 
   function updateResidents(dt) {
+    const stageEase = smoothstep(clamp(state.stageParty.blend, 0, 1));
+    const stageOn = state.stageParty.blend > 0.001;
     const party = state.party;
-    const partyBeat = party ? state.time * (party.tier === 'pesta' ? 8.6 : 7.2) : 0;
-    const partyEnergy = party?.tier === 'pesta' ? 1.18 : 1;
+    const jogetMode = Boolean(party) && party.tier === 'joget';
+    const partyBeat = state.time * 7.2;
+    const baseAngle = state.time * PARTY_RING.speed + 0.6;
+    const stageGuest = state.partyGuest && state.partyGuest.kind === 'stage' && !state.partyGuest.leaving ? state.partyGuest : null;
+    const ringTotal = state.residents.size + (stageGuest ? 1 : 0);
+    let index = 0;
     for (const res of state.residents.values()) {
       const g = res.chibi.group;
-      if (party) {
-        // Warga berhenti jalan dan joget di tempat menghadap kamera.
-        const x = LOOP.cx + res.rx * Math.cos(res.t);
-        const z = LOOP.cz + res.rz * Math.sin(res.t);
+      const townX = LOOP.cx + res.rx * Math.cos(res.t);
+      const townZ = LOOP.cz + res.rz * Math.sin(res.t);
+      const townDx = -res.rx * Math.sin(res.t);
+      const townDz = res.rz * Math.cos(res.t);
+      const townYaw = Math.atan2(townDx, townDz);
+      if (stageOn) {
+        // Pesta Raya: warga kota naik ke panggung, joget memutar mengelilingi Pak Mayor.
+        const pose = stageRingPose(index, ringTotal, baseAngle);
+        const beat = state.time * 8.6 + res.bob * 0.7 + index * 0.42;
+        const bounce = Math.abs(Math.sin(beat * 0.5)) * 0.24 * stageEase;
+        g.position.set(lerp(townX, pose.x, stageEase), STAGE_TOP * stageEase + bounce, lerp(townZ, pose.z, stageEase));
+        g.rotation.y = lerpAngle(townYaw, pose.yaw + Math.sin(beat * 0.25) * 0.3, stageEase);
+        danceChibiParts(res.chibi.parts, beat, dt, 1.12);
+      } else if (jogetMode) {
+        // Pesta Joget: cukup joget di tempat menghadap kamera.
         const beat = partyBeat + res.bob * 0.8;
-        g.position.set(x, Math.abs(Math.sin(beat * 0.5)) * 0.26 * partyEnergy, z);
+        g.position.set(townX, Math.abs(Math.sin(beat * 0.5)) * 0.26, townZ);
         g.rotation.y = damp(g.rotation.y, Math.sin(beat * 0.25 + res.bob) * 0.5, 7, dt);
-        danceChibiParts(res.chibi.parts, beat, dt, partyEnergy);
+        danceChibiParts(res.chibi.parts, beat, dt, 1.0);
       } else {
+        // Aktivitas normal: jalan mengelilingi air mancur; kembali halus setelah pesta.
         res.t += res.speed * dt;
         const x = LOOP.cx + res.rx * Math.cos(res.t);
         const z = LOOP.cz + res.rz * Math.sin(res.t);
         const dx = -res.rx * Math.sin(res.t);
         const dz = res.rz * Math.cos(res.t);
-        g.position.set(x, 0, z);
-        g.rotation.y = Math.atan2(dx, dz);
+        g.position.x = x;
+        g.position.z = z;
+        g.position.y = damp(g.position.y, 0, 10, dt);
+        g.rotation.y = dampAngle(g.rotation.y, Math.atan2(dx, dz), 8, dt);
         resetChibiPose(res.chibi.parts, dt, 10);
         animateChibiParts(res.chibi, res.t * 5.2 + res.bob, 0.9, 0);
       }
+      index += 1;
       const z = g.position.z;
       if (res.fadeIn < 1) {
         res.fadeIn = Math.min(1, res.fadeIn + dt * 3.5);
       }
-      // Label menghadap kamera secara otomatis (Sprite), sedikit lebih kecil saat jauh
+      // Label menghadap kamera secara otomatis (Sprite), sedikit lebih kecil saat jauh / di panggung.
       const label = res.chibi.parts.label;
       const depth = clamp((z + 10.5) / 7.5, 0, 1);
-      const sc = 0.62 + depth * 0.27;
+      const sc = (0.62 + depth * 0.27) * lerp(1, 0.88, stageEase);
       label.scale.set(1.76 * sc, 0.44 * sc, 1);
     }
   }
@@ -3453,7 +3978,10 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     if (state.siren) {
       state.sirenT += dt;
       applySiren(true, state.sirenT);
-    } else if (state.party) {
+    } else if (
+      state.party?.tier === 'pesta' &&
+      (state.stageParty.target === 1 || state.stageParty.blend > 0.02)
+    ) {
       applyPartyLights(state.time);
     }
     // Getaran kamera
@@ -3462,11 +3990,11 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     }
     if (state.gateFlash > 0) state.gateFlash = Math.max(0, state.gateFlash - dt * 1.2);
 
+    updateParty(dt);
     updateGate(dt);
     updateMayor(dt);
     updateResidents(dt);
     updateEntrant(dt);
-    updateParty(dt);
     updateFx(dt);
 
     // Kincir angin & balon & awan & lampu kota
@@ -3516,6 +4044,20 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     mixCamPos.lerpVectors(wideCamPos, closeCamPos, camB);
     mixCamTarget.lerpVectors(wideCamTarget, closeCamTarget, camB);
 
+    // Kamera khusus Pesta Raya: pindah mulus ke panggung lalu kembali ke gerbang.
+    const stageE = smoothstep(clamp(state.stageParty.blend, 0, 1));
+    if (stageE > 0.0001) {
+      const pestaBeat = state.time * 8.6;
+      stageCamPos.set(
+        STAGE_CAM_POS.x + Math.sin(state.time * 0.5) * 0.05,
+        STAGE_CAM_POS.y + Math.sin(state.time * 0.8) * 0.04 + Math.sin(pestaBeat) * 0.035,
+        STAGE_CAM_POS.z,
+      );
+      stageCamTarget.set(STAGE_CAM_TARGET.x, STAGE_CAM_TARGET.y + Math.sin(state.time * 1.3) * 0.03, STAGE_CAM_TARGET.z);
+      mixCamPos.lerp(stageCamPos, stageE);
+      mixCamTarget.lerp(stageCamTarget, stageE);
+    }
+
     const shakeAmt = state.shake;
     const sx = (Math.random() - 0.5) * shakeAmt * 0.9;
     const sy = (Math.random() - 0.5) * shakeAmt * 0.65;
@@ -3538,6 +4080,12 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     goIdle,
     startParty,
     stopParty,
+    isPartyStageActive() {
+      return state.stageParty.target === 1 || state.stageParty.blend > 0.001;
+    },
+    isPartyActive() {
+      return Boolean(state.party);
+    },
     syncCitizens,
     setCitizens(citizens, opts = {}) {
       syncCitizens(citizens, opts);
@@ -3561,7 +4109,28 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
         camMode: state.camMode,
         camBlend: Number(state.camBlend.toFixed(3)),
         mayorPosY: Number(mayorRoot.position.y.toFixed(3)),
+        mayorX: Number(mayorRoot.position.x.toFixed(3)),
+        mayorZ: Number(mayorRoot.position.z.toFixed(3)),
         mayorRightArmZ: Number(mayor.rightArm.rotation.z.toFixed(2)),
+        sunglasses: Boolean(mayor.sunglasses.visible),
+        stageParty: {
+          blend: Number(state.stageParty.blend.toFixed(3)),
+          target: state.stageParty.target,
+          visible: stageRoot.visible,
+        },
+        partyGuest: state.partyGuest
+          ? {
+              username: state.partyGuest.username,
+              kind: state.partyGuest.kind,
+              leaving: Boolean(state.partyGuest.leaving),
+              crown: Boolean(state.partyGuest.chibi.parts.crown.visible),
+              vip: Boolean(state.partyGuest.chibi.vip),
+              x: Number(state.partyGuest.chibi.group.position.x.toFixed(3)),
+              y: Number(state.partyGuest.chibi.group.position.y.toFixed(3)),
+              z: Number(state.partyGuest.chibi.group.position.z.toFixed(3)),
+              scale: Number(state.partyGuest.chibi.group.scale.x.toFixed(3)),
+            }
+          : null,
         stars: {
           count: STAR_COUNT,
           sparkles: STAR_SPARKLE_COUNT,
@@ -3571,10 +4140,12 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
         },
         party: state.party
           ? {
+              id: state.party.id,
               tier: state.party.tier,
               elapsed: Number(state.party.elapsed.toFixed(2)),
               duration: state.party.duration,
               bursts: state.party.bursts,
+              ending: Boolean(state.party.ending),
             }
           : null,
         entrant: state.entrant
@@ -3591,6 +4162,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
           id: res.id,
           username: res.username,
           vip: Boolean(res.vip),
+          crown: Boolean(res.chibi.parts.crown.visible),
           x: Number(res.chibi.group.position.x.toFixed(3)),
           y: Number(res.chibi.group.position.y.toFixed(3)),
           z: Number(res.chibi.group.position.z.toFixed(3)),

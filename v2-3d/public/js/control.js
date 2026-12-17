@@ -787,12 +787,25 @@ el.btnPartyPesta?.addEventListener('click', () => handlePartyTest('pesta'));
 // - kota-receh:speak  → Pak Mayor mulai membaca komentar + balasan (TTS)
 // - kota-receh:reveal → putusan diumumkan, mainkan efek stempel/fanfare/sirine saja
 // - kota-receh:party  → pesta joget dimulai, mainkan musik pesta
+// - kota-receh:cut    → presentasi/ucapan dipotong karena pesta prioritas datang
 window.addEventListener('message', (event) => {
   if (event.origin !== window.location.origin) return;
   const data = event.data;
   if (!data || typeof data !== 'object') return;
-  if (data.type !== 'kota-receh:speak' && data.type !== 'kota-receh:reveal' && data.type !== 'kota-receh:party') return;
+  if (
+    data.type !== 'kota-receh:speak' &&
+    data.type !== 'kota-receh:reveal' &&
+    data.type !== 'kota-receh:party' &&
+    data.type !== 'kota-receh:cut'
+  ) {
+    return;
+  }
   if (!state.audioEnabled) return;
+
+  if (data.type === 'kota-receh:cut') {
+    controlAudio.cancelSpeech();
+    return;
+  }
 
   if (data.type === 'kota-receh:party') {
     const partyId = String(data.partyId || '');

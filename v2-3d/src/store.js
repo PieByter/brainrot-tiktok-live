@@ -117,6 +117,26 @@ export function createStore({ dataDir, limits = DEFAULT_LIMITS, logger = console
     return getState();
   }
 
+  /** Tandai warga/riwayat yang sudah ada sebagai VIP (mis. pengirim gift yang kebetulan sudah masuk kota). */
+  function markCitizenVip(username, vip = true) {
+    const key = String(username ?? '').trim().replace(/^@+/, '').toLowerCase();
+    if (!key) return null;
+    let changed = false;
+    for (const list of [state.citizens, state.recent]) {
+      for (const item of list) {
+        if (item.username.toLowerCase() !== key) continue;
+        if (Boolean(item.vip) === Boolean(vip)) continue;
+        item.vip = Boolean(vip);
+        changed = true;
+      }
+    }
+    if (!changed) return null;
+    state.updatedAt = Date.now();
+    state.revision = (state.revision ?? 0) + 1;
+    save();
+    return getState();
+  }
+
   function reset() {
     // Revision terus naik (tidak kembali ke 0) supaya overlay bisa mengabaikan snapshot lama.
     const nextRevision = (state.revision ?? 0) + 1;
@@ -127,5 +147,5 @@ export function createStore({ dataDir, limits = DEFAULT_LIMITS, logger = console
   }
 
   load();
-  return { getState, record, reset, filePath, limits: effectiveLimits };
+  return { getState, record, markCitizenVip, reset, filePath, limits: effectiveLimits };
 }

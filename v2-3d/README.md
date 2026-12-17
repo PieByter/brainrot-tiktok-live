@@ -1,6 +1,6 @@
 # 🏙️ Kota Receh 3D — Overlay TikTok Live dengan Kota Hidup di Balik Gerbang
 
-> Versi **3D** dari Kota Receh. Pak Mayor tetap galak di depan gerbang — tapi sekarang gerbangnya benar-benar 3D, dan di baliknya ada **kota yang hidup**: jalan berbatu, air mancur, rumah-rumah beratap warna-warni, menara jam, umbul-umbul, lampu jalan… plus **warga yang sudah diterima berjalan-jalan di dalam kota**. Sebelum gerbang dibuka, **Pak Mayor bicara dulu** — ia membacakan komentar penonton lalu balasannya sampai selesai dengan kamera zoom ke wajahnya dan mulut bergerak; baru setelah itu putusan diumumkan dan pintu terbuka. Ada juga **sistem VIP** (balasan khusus, mahkota emas, badge) dan **Pesta Joget**: gift TikTok bernilai ≥ Rp 50.000 / ≥ Rp 100.000 (tergantung item & jumlahnya) membuat Pak Mayor dan seluruh warga **joget bersama** dengan lampu disco, disco ball, konfeti, musik, dan banner pesta. Langit dan suasananya **mengikuti jam asli komputer**: matahari terbit oranye saat subuh, terbenam saat senja, dan saat malam langit dipenuhi **bintang yang kelap-kelip** bersama bulan.
+> Versi **3D** dari Kota Receh. Pak Mayor tetap galak di depan gerbang — tapi sekarang gerbangnya benar-benar 3D, dan di baliknya ada **kota yang hidup**: jalan berbatu, air mancur, rumah-rumah beratap warna-warni, menara jam, umbul-umbul, lampu jalan… plus **warga yang sudah diterima berjalan-jalan di dalam kota**. Sebelum gerbang dibuka, **Pak Mayor bicara dulu** — ia membacakan komentar penonton lalu balasannya sampai selesai dengan kamera zoom ke wajahnya dan mulut bergerak; baru setelah itu putusan diumumkan dan pintu terbuka. Ada juga **sistem VIP** (balasan khusus, mahkota emas di chibi — termasuk pengirim gift/pesta — dan badge) serta **dua pesta gift yang berbeda**: **Pesta Joget** (gift ≥ Rp 50.000 — cukup joget di tempat) dan **Pesta Raya** (gift ≥ Rp 100.000 — panggung khusus dengan Pak Mayor berkacamata hitam di tengah, dikelilingi warga kota yang joget memutar). Pesta selalu prioritas: kalau Pak Mayor sedang bicara, ucapannya langsung dipotong, lalu setelah pesta selesai semuanya kembali halus ke gerbang. Langit dan suasananya **mengikuti jam asli komputer**: matahari terbit oranye saat subuh, terbenam saat senja, dan saat malam langit dipenuhi **bintang yang kelap-kelip** bersama bulan.
 
 Folder ini (`tiktok-live/v2-3d/`) adalah versi baru yang **terpisah** dari versi pertama di [`../v1-2d/`](../v1-2d/). Versi pertama tidak diubah. Keduanya bisa jalan bersamaan: versi 2D di port `3000`, versi 3D di port `3100`. Lihat [`../README.md`](../README.md) untuk daftar versi.
 
@@ -8,9 +8,9 @@ Folder ini (`tiktok-live/v2-3d/`) adalah versi baru yang **terpisah** dari versi
 
 ![Fase bicara: kamera zoom ke wajah Pak Mayor, mulut bergerak, pintu masih tertutup](docs/overlay-speaking.png)
 
-![Pesta Joget: gift TikTok ≥ Rp 50.000 membuat Pak Mayor & warga joget dengan lampu disco dan konfeti](docs/overlay-party-joget.png)
+![Pesta Joget: Pak Mayor, warga, dan tamu VIP bermahkota joget di tempat (tanpa panggung)](docs/overlay-party-joget.png)
 
-![Pesta Raya: gift TikTok ≥ Rp 100.000 — joget lebih lama, konfeti lebih banyak, bingkai emas](docs/overlay-party-pesta.png)
+![Pesta Raya: panggung khusus — Pak Mayor berkacamata hitam di tengah, warga kota joget memutar mengelilinginya](docs/overlay-party-pesta.png)
 
 ![Warga yang sudah masuk berjalan-jalan di kota 3D — dua di antaranya VIP bermahkota](docs/overlay-town.png)
 
@@ -32,8 +32,8 @@ Folder ini (`tiktok-live/v2-3d/`) adalah versi baru yang **terpisah** dari versi
 | Pengunjung | Paper-doll 2D | **Chibi 3D** berlari ke gerbang, menunggu selama Pak Mayor bicara, masuk kota saat allow, pulang saat reject, ditendang melayang saat ban |
 | Efek | Konfeti DOM | Konfeti & koin 3D, kilau emas, asap, percikan, lampu sirine merah-biru, kamera bergetar, **zoom sinematik ke wajah Pak Mayor saat bicara** |
 | Suara | TTS balasan saja | **Pak Mayor mengucapkan komentar penonton + balasannya** (`speech`) sampai selesai sebelum putusan muncul; pintu baru terbuka setelah suara selesai |
-| VIP | — | **Sistem VIP**: toggle Mode VIP di control room, gift TikTok → VIP 15 menit, balasan khusus VIP, **mahkota emas + name tag `★`** di chibi 3D, chip/badge VIP di HUD, papan warga, dan riwayat |
-| Pesta Joget | — | **Gift TikTok ≥ Rp 50.000 → Pesta Joget, ≥ Rp 100.000 → Pesta Raya** (nilai = diamond item × jumlah kirim × kurs): Pak Mayor & seluruh warga **joget**, lampu disco berputar, disco ball + orb warna, konfeti berkala, musik pesta, banner HUD + progress bar |
+| VIP | — | **Sistem VIP**: toggle Mode VIP di control room, gift TikTok → VIP 15 menit, balasan khusus VIP, **mahkota emas + name tag `★`** di chibi 3D (termasuk pengirim gift/pesta yang sudah jadi warga), chip/badge VIP di HUD, papan warga, dan riwayat |
+| Pesta Joget & Raya | — | **Gift TikTok ≥ Rp 50.000 → Pesta Joget** (cukup joget di tempat), **≥ Rp 100.000 → Pesta Raya** (panggung khusus: Pak Mayor berkacamata hitam di tengah, warga kota joget memutar mengelilinginya). Pesta selalu prioritas: langsung memotong ucapan Pak Mayor, lalu kembali halus setelah selesai |
 | Waktu & langit | Latar malam statis | **Real-time 24 jam**: matahari terbit/terbenam oranye, bulan, **620 bintang kelap-kelip** (30 bintang kilau 4 sirip) memudar pagi, lampu kota & jendela terang malam, langit/kabut/cahaya berubah mulus mengikuti jam komputer |
 | Performa | Ringan | Static batching antar material, bayangan statis, resolusi internal 3D 0.85× (HUD tetap tajam), blob shadow untuk karakter |
 
@@ -84,6 +84,7 @@ Tanpa `.env`, semuanya langsung jalan: AI memakai aturan lokal, TikTok nonaktif,
 - **REJECT (`DITOLAK!`)** — setelah bicara selesai: Pak Mayor menggeleng lesu, **pintu tetap tertutup** (bergetar sedikit), pengunjung berbalik dan pulang ke kanan depan; debu beterbangan. Pintu baru terbuka lagi saat idle. Papan tidak berubah.
 - **BAN (`DIBANNED!`)** — setelah bicara selesai: Pak Mayor marah (alis menukik, mulut menganga, uap keluar dari topi, tangan mengepal), lampu gerbang berkedip **merah-biru**, layar bergetar, pengunjung **terlempar berputar ke udara** di depan gerbang yang tetap tertutup, percikan & asap meledak. Nama masuk **Hall of Shame**.
 - **Idle** — pintu gerbang terbuka kembali, Pak Mayor bernapas santai dan berkedip; warga yang sudah diterima terus berjalan mengelilingi air mancur; balon udara melayang, kincir angin berputar, umbul-umbul bergoyang, air mancur memercik.
+- **Prioritas pesta** — kalau gift pesta datang saat Pak Mayor sedang **menilai / bicara / menampilkan hasil**, presentasi & TTS langsung **dipotong seketika** (pesan `kota-receh:cut` dikirim ke control room agar suara induk juga berhenti), HUD/scene di-reset ke idle, lalu pesta langsung dimulai. Keputusan yang dipotong tidak akan reveal belakangan. Keputusan baru yang masuk selama pesta berlangsung **diantrekan** dan baru dipresentasikan setelah pesta (dan panggung Pesta Raya) selesai kembali.
 
 Warga yang sudah masuk **disimpan di state** (`data/state.json`), jadi kalau overlay/OBS di-reload, mereka otomatis muncul lagi di kota. Kalau nanti ada warga yang di-ban atau tergusur dari 7 kursi Warga Kota, avatarnya hilang dari kota. Klik **Reset data** untuk mengosongkan kota.
 
@@ -101,7 +102,7 @@ VIP adalah **status tambahan untuk pengunjung yang diterima (`allow`)** — buka
 **Yang didapat VIP:**
 
 - **Balasan khusus** — aturan lokal memilih dari kumpulan balasan VIP yang menyebut tamu VIP; prompt Claude juga meminta menyambut tamu VIP dengan kata "VIP". Balasan tetap dibersihkan & maksimal 15 kata.
-- **Di panggung 3D** — chibi pengunjung (sejak berlari ke gerbang) dan warga VIP memakai **mahkota emas** berpermata serta **name tag emas `★ @username`**; warga VIP tetap bermahkota setelah reload.
+- **Di panggung 3D** — chibi pengunjung (sejak berlari ke gerbang) dan warga VIP memakai **mahkota emas** berpermata serta **name tag emas `★ @username`**; warga VIP tetap bermahkota setelah reload. **Pengirim gift/pesta** yang sudah menjadi warga kota langsung mendapat mahkota VIP di karakternya (tersimpan di state); kalau belum jadi warga, ia muncul sebagai **tamu VIP bermahkota emas** selama pesta.
 - **Di HUD** — chip `★ VIP` di samping sumber keputusan, bingkai avatar emas di kartu, badge `VIP` di papan **Warga Kota**, dan badge `★ VIP` di **Riwayat Keputusan** control room.
 - **Tersimpan** — flag `vip` ikut tersimpan di `state.json` bersama warga/riwayat (hilang saat Reset data).
 
@@ -123,23 +124,24 @@ nilai gift (Rp) = diamondCount item × repeatCount (jumlah kirim) × GIFT_DIAMON
 - Konektor TikTok dijalankan dengan `enableExtendedGiftInfo: true`, sehingga nama item & `diamond_count` ikut di event `extendedGiftInfo` (ada fallback ke `giftName`/`diamondCount`/`giftDetails`).
 - Kurs default **`GIFT_DIAMOND_RATE_IDR=200`** (1 diamond ≈ Rp 200) adalah perkiraan yang bisa diubah di `.env` sesuai harga koin/diamond di live-mu. Dengan kurs default: **250 diamond = Rp 50.000**, **500 diamond = Rp 100.000**.
 
-**Dua tier pesta (default, bisa diatur di `.env`)**
+**Dua tier pesta yang benar-benar berbeda (default, bisa diatur di `.env`)**
 
 | Tier | Syarat nilai gift | Durasi | Yang terjadi |
 | --- | --- | --- | --- |
-| **Pesta Joget** (`joget`) | ≥ `PARTY_TIER1_IDR` = **Rp 50.000** | `PARTY_TIER1_MS` = **9 dtk** | Pak Mayor & semua warga joget, lampu warna-warni, disco ball, konfeti, musik, banner `PESTA JOGET!` |
-| **Pesta Raya** (`pesta`) | ≥ `PARTY_TIER2_IDR` = **Rp 100.000** | `PARTY_TIER2_MS` = **14 dtk** | Semua efek Pesta Joget dengan tempo lebih cepat, konfeti lebih banyak, bingkai & kilau emas, banner `PESTA RAYA!` |
+| **Pesta Joget** (`joget`) | ≥ `PARTY_TIER1_IDR` = **Rp 50.000** | `PARTY_TIER1_MS` = **9 dtk** | **Cukup joget di tempat**: Pak Mayor, semua warga kota, dan tamu VIP pengirim pesta (bermahkota) joget di lokasi masing-masing. **Tanpa panggung, tanpa kacamata hitam, tanpa disco ball, tanpa lampu pelangi, tanpa konfeti**; tetap ada musik pesta & banner `PESTA JOGET!` |
+| **Pesta Raya** (`pesta`) | ≥ `PARTY_TIER2_IDR` = **Rp 100.000** | `PARTY_TIER2_MS` = **14 dtk** | **Scene panggung khusus**: panggung bundar dengan lantai dansa, backdrop bintang/tirai, pengeras suara, bohlam warna, disco ball, konfeti, dan lampu pesta. **Pak Mayor berdiri di tengah panggung memakai kacamata hitam**, dikelilingi **warga yang sudah masuk kota yang joget memutar**; pengirim pesta tampil sebagai tamu VIP bermahkota di lingkaran (atau crown-nya aktif di karakternya bila sudah jadi warga). Kamera pindah ke panggung, lalu kembali halus setelah selesai |
 
-**Yang terjadi saat pesta dipicu**
+**Hal penting yang terjadi saat pesta dipicu**
 
-- **Pak Mayor joget** — kedua tangan melambai ke atas (sambil tetap memegang stempel), lompat-lompat kecil, kepala & badan bergoyang, mata senang, mulut terbuka gembira. Kalau sedang **fase menilai/bicara**, ia tetap fokus menilai/berbicara dulu (bibir & TTS tidak terganggu); setelah selesai, ia langsung ikut joget bila pesta masih berlangsung.
-- **Warga kota joget di tempat** — berhenti berjalan sebentar, menghadap kamera, tangan ke atas, melompat dan bergoyang; pengunjung yang menunggu di depan gerbang juga ikut joget. Setelah pesta selesai, warga kembali berjalan mengelilingi air mancur.
-- **Lampu disco & disco ball** — lentera gerbang, lampu gerbang, lampu jalan kota, air mancur, dan lampu hias berubah warna pelangi berputar; bola disco berputar dengan orb warna di atas gerbang (kanan atas panggung).
-- **Konfeti & efek** — ledakan konfeti warna-warni saat mulai, burst berkala selama pesta, dan ledakan finale saat selesai.
-- **Musik pesta** — musik sintetis Web Audio (kick, snare, hi-hat, bass, melodi ceria) diputar selama durasi pesta di overlay OBS; di control room dengan **Suara: On**, musik dipicu lewat pesan `kota-receh:party`.
-- **Banner HUD** — banner besar `PESTA JOGET!` / `PESTA RAYA!` berisi `★ @pengirim • nama item • Rp nilai`, latar pelangi bergerak, emoji, dan progress bar durasi pesta.
-- **VIP tetap jalan** — pengirim gift tetap otomatis VIP 15 menit; gift di bawah Rp 50.000 tidak memicu pesta tetapi tetap memberi VIP.
-- **Antrean & Reset** — kalau beberapa gift besar masuk berdekatan, pesta diantrekan (maks. 3, jeda ±0,38 dtk) dan dimainkan bergantian; **Reset data** membatalkan pesta yang sedang berjalan. Pesta berjalan independen dari fase keputusan (tetap lanjut walau ada komentar yang sedang dinilai/dibacakan).
+- **Pesta selalu prioritas (cut langsung)** — kalau Pak Mayor sedang menilai, **sedang bicara (zoom wajah + TTS)**, atau sedang menampilkan hasil, begitu event pesta masuk presentasi langsung dipotong: timer dibatalkan, TTS lokal dihentikan, pesan `kota-receh:cut` dikirim ke control room agar TTS di halaman induk juga berhenti, HUD/stempel dibersihkan, lalu pesta **langsung mulai** (biasanya < 0,3 dtk). Keputusan yang terpotong tidak akan reveal belakangan.
+- **Keputusan saat pesta = antre** — komentar/keputusan baru yang masuk selama pesta (atau saat panggung Pesta Raya sedang kembali) disimpan di antrean dan baru dipresentasikan setelah pesta selesai dan animasi kembali ke gerbang selesai. Kalau ada beberapa gift pesta beruntun, pesta berikutnya mengambil giliran lebih dulu.
+- **Pesta Joget = hanya joget** — Pak Mayor & warga berhenti jalan lalu joget di tempat (tangan melambai ke atas, lompat-lompat, badan bergoyang). Pengirim pesta yang belum jadi warga muncul sebagai tamu VIP bermahkota emas di depan gerbang dan ikut joget. Tidak ada panggung, lampu pelangi, disco ball, atau konfeti.
+- **Pesta Raya = panggung baru** — seluruh scene berganti halus ke panggung: backdrop bercahaya, lantai dansa warna-warni, speaker, bohlam, disco ball, konfeti berkala. **Pak Mayor di tengah atas panggung dengan kacamata hitam**. Semua warga di `state.citizens` naik ke panggung dan **berputar mengelilingi Pak Mayor sambil joget** (lingkaran elips). Pengirim pesta (VIP) bermahkota emas di lingkaran itu; kalau ia sudah menjadi warga, crown-nya diaktifkan di dirinya (tanpa chibi duplikat) dan ikut tersimpan sebagai VIP.
+- **Kembali halus** — setelah durasi habis, Pesta Raya tidak berhenti mendadak: panggung & backdrop memudar, kamera bergeser mulus kembali ke gerbang, Pak Mayor turun dari panggung ke posisi semula (kacamata hitam lepas), warga meluncur kembali ke lintasan kota, tamu VIP mengecil lalu hilang. Setelah panggung benar-benar kembali, antrean keputusan/pesta berikutnya baru dilanjutkan. Pesta Joget juga kembali halus (tangan turun, warga berputar arah ke lintasan dan melanjutkan jalan).
+- **Pamflet/banner langsung hilang** — banner `PESTA JOGET!` / `PESTA RAYA!` (beserta progress bar) dihapus seketika saat pesta selesai (`hidden` + atribut `data-party` dilepas), dan kartu keputusan idle muncul lagi dengan transisi halus. Tidak ada banner yang tertinggal di layar.
+- **Musik pesta** — musik sintetis Web Audio (kick, snare, hi-hat, bass, melodi ceria) diputar selama durasi pesta di overlay OBS; di control room dengan **Suara: On**, musik dipicu lewat pesan `kota-receh:party` dan TTS yang terpotong dibatalkan lewat `kota-receh:cut`.
+- **VIP tetap jalan** — setiap pengirim gift otomatis VIP 15 menit; kalau dia sudah jadi warga kota, mahkota VIP-nya langsung aktif dan tersimpan di state. Gift di bawah Rp 50.000 tidak memicu pesta tetapi tetap memberi VIP (dan crown jika sudah jadi warga).
+- **Antrean & Reset** — beberapa gift besar berdekatan diantrekan (maks. 3; jeda ±0,42 dtk untuk Joget, ±1,28 dtk + waktu panggung kembali untuk Pesta Raya). **Reset data** membatalkan pesta & presentasi seketika (banner, panggung, kacamata, tamuVIP langsung dibersihkan).
 - **Nonaktif** — set `PARTY_ENABLED=false` untuk mematikan pesta otomatis (tombol tes di control room ikut nonaktif).
 
 **Coba tanpa TikTok Live**
@@ -224,15 +226,19 @@ Overlay 3D: review (pintu menutup) → speaking (zoom wajah, TTS sampai selesai)
 
 Gift TikTok Live ─► parseGiftEvent (event final repeatEnd, extendedGiftInfo)
         │
-        ├─► VIP 15 menit (broadcast {type:"vip"} ke control room)
+        ├─► VIP 15 menit (broadcast {type:"vip"} ke control room; warga existing langsung crown VIP)
         ▼
 Nilai gift = diamondCount × repeatCount × GIFT_DIAMOND_RATE_IDR (party.js)
-        │ ≥ Rp 50.000 → joget 9 dtk   │ ≥ Rp 100.000 → pesta 14 dtk
+        │ ≥ Rp 50.000 → Joget 9 dtk        │ ≥ Rp 100.000 → Pesta Raya 14 dtk
         ▼
-broadcast {type:"party"} ─► Overlay: antrean pesta → Pak Mayor & warga joget, lampu disco, konfeti, musik, banner HUD
+broadcast {type:"party"} ─► Overlay: potong presentasi/TTS bila ada (kota-receh:cut)
+        │                        → Pesta Joget: joget di tempat
+        │                        → Pesta Raya: panggung baru (Mayor kacamata hitam + warga joget memutar)
+        ▼
+Selesai → banner langsung hilang → animasi kembali halus → antrean keputusan dilanjutkan
 ```
 
-Tombol manual & form uji melewati AI dan antrean live, tetapi tetap memakai jalur TTS, state, dan WebSocket yang sama. Di control room, iframe preview mengirim pesan `kota-receh:speak` (mulai TTS), `kota-receh:reveal` (efek suara putusan), dan `kota-receh:party` (musik pesta) ke halaman induk supaya audio tetap sinkron dengan animasi.
+Tombol manual & form uji melewati AI dan antrean live, tetapi tetap memakai jalur TTS, state, dan WebSocket yang sama. Di control room, iframe preview mengirim pesan `kota-receh:speak` (mulai TTS), `kota-receh:cut` (batalkan TTS karena pesta memotong presentasi), `kota-receh:reveal` (efek suara putusan), dan `kota-receh:party` (musik pesta) ke halaman induk supaya audio tetap sinkron dengan animasi.
 
 ---
 
@@ -253,13 +259,13 @@ v2-3d/
 │  ├─ overlay.html          # canvas WebGL + HUD overlay (termasuk banner pesta)
 │  ├─ css/                  # overlay.css (HUD 3D), control.css, fonts.css
 │  ├─ js/
-│  │  ├─ scene3d.js         # ⭐ seluruh panggung Three.js: gerbang, kota, Pak Mayor, warga, efek, pesta
-│  │  ├─ overlay.js         # WebSocket + HUD + orkestrasi fase review → speaking → reveal → idle + antrean pesta
-│  │  ├─ control.js         # form uji, Mode VIP, Pesta Joget, preview, riwayat, reset, salin URL
+│  │  ├─ scene3d.js         # ⭐ seluruh panggung Three.js: gerbang, kota, Pak Mayor, warga, efek, pesta, panggung Pesta Raya
+│  │  ├─ overlay.js         # WebSocket + HUD + orkestrasi review → speaking → reveal → idle, prioritas pesta (cut), antrean
+│  │  ├─ control.js         # form uji, Mode VIP, Pesta Joget, preview, riwayat, reset, salin URL, pesan cut
 │  │  └─ audio.js           # SFX Web Audio + TTS speech (server/browser) + musik pesta + estimasi durasi
 │  ├─ assets/               # font lokal (Bungee, Nunito) + favicon
 │  └─ vendor/               # three.module.js, three.core.js, lisensi MIT Three.js
-├─ test/                    # 45 tes backend (node --test)
+├─ test/                    # 47 tes backend (node --test)
 ├─ docs/                    # screenshot untuk README
 ├─ data/                    # dibuat otomatis: state.json + tts-cache/
 ├─ .env.example
@@ -272,18 +278,19 @@ v2-3d/
 
 Semua dibangun prosedural dengan geometri Three.js + tekstur canvas — **tanpa file model 3D atau aset gambar eksternal** (kecuali font).
 
-- **Kamera**: perspektif FOV 35°, sedikit di kiri gerbang supaya Pak Mayor di kiri, gerbang di tengah-kanan, kota terlihat di balik lengkungan. Dua rig — **wide** (default) dan **close-up wajah Pak Mayor** — diblend mulus dengan `damp`; close-up aktif selama fase `speaking` (sedikit mendorong maju selama bicara). Ada napas kamera halus dan getaran saat reject/ban.
+- **Kamera**: perspektif FOV 35°, sedikit di kiri gerbang supaya Pak Mayor di kiri, gerbang di tengah-kanan, kota terlihat di balik lengkungan. Tiga rig — **wide** (default), **close-up wajah Pak Mayor** saat fase `speaking`, dan **kamera panggung Pesta Raya** — diblend mulus mengikuti `camBlend` / `stageParty.blend`. Ada napas kamera halus, goyangan kecil mengikuti irama pesta, dan getaran saat reject/ban.
 - **Gerbang**: blok batu berlubang lengkung (`ExtrudeGeometry`), trim batu, aksen emas, pilar, papan nama `KOTA RECEH` (tekstur canvas), dua menara sudut, tembok dengan battlement, dua lentera gantung yang bergoyang. Pintu kiri-kanan berengsel nyata: **menutup rapat saat fase menilai & bicara**, membuka keluar ~77° saat `allow` di fase reveal dan saat idle, tetap tertutup (bergetar sedikit) saat reject/ban, lalu terbuka lagi saat idle.
 - **Kota di balik gerbang**:
   - Jalan berbatu + plaza bundar dengan **air mancur** (pancuran partikel + cahaya).
   - Deretan rumah 2 lantai di kiri-kanan jalan (atap pelana/limas, cerobong, jendela menyala, pintu, kanopi belang), rumah-rumah jauh di ujung jalan, dan **menara jam** yang mengintip di atas gerbang.
   - 4 lampu jalan, 3 baris umbul-umbul bergoyang, kerlip lampu kota, rumah-rumah di luar tembok kiri, pohon, **kincir angin berputar**, **balon udara** melayang, bulan, **matahari yang terbit/terbenam**, awan, perbukitan, dan titik cahaya kota jauh — semuanya mengikuti siklus waktu 24 jam.
+- **Panggung Pesta Raya**: scene panggung khusus di depan gerbang yang muncul/memudar mulus (`stageRoot` + `stageMaterials`, `stageParty.blend` 0→1→0 dalam ~1 dtk). Isinya: dek bundar dengan **lantai dansa** (tekstur canvas), rim emas & neon, **backdrop 18×9,2** bergambar sinar sorot/tirai/bintang/bokeh, pengeras suara kiri-kanan dengan cone menyala, 7 bohlam warna-warni, aura lembut, lampu pelangi berputar, konfeti berkala, dan **disco ball + 8 orb** di samping panggung. Semua material panggung di-fade lewat `opacity` sehingga tidak ada pop mendadak.
 - **Bintang kelap-kelip**: `THREE.Points` berisi **620 bintang** (30 bintang kilau 4 sirip) dengan `ShaderMaterial` khusus. Vertex shader menghitung kedip tiap bintang dari `uTime`, `aPhase`, `aSpeed`, `aDepth`, dan `aSparkle` (campuran dua gelombang sinus + flare `pow` untuk bintang kilau), lalu mengatur `gl_PointSize`; fragment shader menggambar inti bercahaya + halo + salib 4 sirip untuk bintang istimewa dengan blending aditif. `uFade` mengikuti faktor `star` siklus waktu (senja/malam/fajar) sehingga bintang muncul & memudar otomatis tanpa mengubah posisi.
 - **Siklus waktu real-time**: keyframe 13 titik (malam, fajar, subuh, sunrise, pagi, siang, sore, golden hour, senja, dusk, malam) diinterpolasi dengan `smoothstep`; matahari bergerak di busur langit, bulan/bintang memudar, lampu mengikuti faktor `lamp`. Gradien langit hanya digambar ulang saat warna berubah, jadi hampir tanpa biaya GPU tambahan. Override lewat `?time=HH:MM` (dibaca di `overlay.js` → `scene3d.js`).
-- **Pak Mayor 3D**: tubuh bulat, seragam navy, selempang merah bertulisan `MAYOR`, dasi kupu-kupu, lencana, topi dengan emblem bintang, kumis besar, stempel di tangan kiri. Mood: `idle`, `review`, `speaking`, `happy`, `bored`, `angry` — masing-masing menggerakkan kepala, alis, kelopak mata, mulut, lengan, lompatan, dan uap marah. Saat `speaking`, mulut khusus (`mouthTalk`) buka-tutup dengan tiga frekuensi campuran supaya terasa seperti suku kata, ditemani anggukan kepala, alis naik-turun, dan tangan bergestur. Saat **pesta** aktif dan ia tidak sedang menilai/bicara, seluruh tubuhnya joget: kedua tangan melambai ke atas (tetap memegang stempel), lompat-lompat, pinggul/badan bergoyang, mata senang & mulut terbuka.
-- **Chibi 3D (pengunjung & warga)**: badan & topi kupluk sesuai warna avatar, wajah lucu, kaki-tangan berayun saat berjalan, label `@username` sebagai sprite. Chibi **VIP** memakai mahkota emas (torus + 5 ujung + permata) dan name tag berbingkai emas `★ @username`. Saat pesta, chibi punya pose joget khusus (tangan ke atas melambai, lompat, badan & kepala bergoyang) lalu kembali berjalan normal setelah pesta selesai.
-- **Warga kota**: setiap warga di `state.citizens` (maks. 7) punya avatar 3D sendiri yang berjalan mengelilingi air mancur dengan lintasan elips, kecepatan, dan fase sedikit berbeda. Saat pengunjung allow, ia berjalan masuk lewat lengkungan lalu dipromosikan menjadi warga di titik depan lintasan (`t = π/2`) sehingga transisinya mulus. Flag `vip` ikut dibawa ke warga (mahkota tetap ada setelah reload). Saat pesta, warga berhenti berjalan dan joget di tempat menghadap kamera.
-- **Efek**: konfeti & koin 3D (54 + 12 partikel), kilau emas, asap debu, percikan, sirine dua warna, flash gerbang, zoom kamera, getaran layar, pintu bergetar saat reject. **Pesta**: konfeti warna-warni berkala + finale, glow burst, lampu pelangi berputar (lentera, lampu gerbang, lampu kota, air mancur, lampu hias), bola disco berputar + 8 orb warna di kanan atas gerbang, kamera ikut bergoyang halus mengikuti irama — tanpa menambah PointLight baru (tetap 2 PointLight).
+- **Pak Mayor 3D**: tubuh bulat, seragam navy, selempang merah bertulisan `MAYOR`, dasi kupu-kupu, lencana, topi dengan emblem bintang, kumis besar, stempel di tangan kiri, plus **kacamata hitam** yang muncul khusus saat naik panggung Pesta Raya. Mood: `idle`, `review`, `speaking`, `happy`, `bored`, `angry` — masing-masing menggerakkan kepala, alis, kelopak mata, mulut, lengan, lompatan, dan uap marah. Saat `speaking`, mulut khusus (`mouthTalk`) buka-tutup dengan tiga frekuensi campuran supaya terasa seperti suku kata. Saat pesta (Joget atau Raya), tubuhnya joget: kedua tangan melambai ke atas (tetap memegang stempel), lompat-lompat, pinggul/badan bergoyang. Di Pesta Raya, `mayorRoot` di-blend mulus ke tengah panggung (`STAGE_MAYOR_POS`, y = `STAGE_TOP`), skala & bayangannya ikut pindah, lalu kembali ke posisi asal saat pesta selesai.
+- **Chibi 3D (pengunjung & warga)**: badan & topi kupluk sesuai warna avatar, wajah lucu, kaki-tangan berayun saat berjalan, label `@username` sebagai sprite. Setiap chibi selalu punya grup mahkota emas (torus + 5 ujung + permata) yang ditampilkan untuk VIP; helper `makeChibiVip()` menyalakan mahkota + mengganti name tag jadi `★ @username` emas untuk warga yang baru jadi VIP. Saat pesta, chibi punya pose joget khusus (tangan ke atas melambai, lompat, badan & kepala bergoyang) lalu kembali berjalan normal dengan redaman halus.
+- **Warga kota**: setiap warga di `state.citizens` (maks. 7) punya avatar 3D sendiri yang berjalan mengelilingi air mancur dengan lintasan elips, kecepatan, dan fase sedikit berbeda. Saat pengunjung allow, ia berjalan masuk lewat lengkungan lalu dipromosikan menjadi warga di titik depan lintasan (`t = π/2`) sehingga transisinya mulus. Flag `vip` ikut dibawa ke warga (mahkota tetap ada setelah reload). **Pesta Joget**: warga joget di tempat menghadap kamera. **Pesta Raya**: semua warga naik ke panggung dan berputar mengelilingi Pak Mayor pada lintasan elips (`stageRingPose`: rx 2,95, rz 1,75, kecepatan sudut 0,6 rad/dt) sambil joget; posisi di-blend `lerp` dari lintasan kota → ring panggung saat masuk dan sebaliknya saat keluar, dengan `lerpAngle`/`dampAngle` agar arah hadap berputar mulus.
+- **Efek**: konfeti & koin 3D (54 + 12 partikel), kilau emas, asap debu, percikan, sirine dua warna, flash gerbang, zoom kamera, getaran layar, pintu bergetar saat reject. **Pesta Joget**: tanpa efek tambahan (hanya joget + musik + banner). **Pesta Raya**: konfeti warna-warni berkala + finale, lampu pelangi berputar di panggung/karakter, lantai dansa berdenyut, bohlam & cone speaker berganti warna, disco ball berputar + orb warna — tetap tanpa menambah PointLight baru (2 PointLight).
 - **Optimisasi**:
   - Semua mesh statis digabung per material (*static batching*) → draw call turun dari ~1.370 menjadi ~360–420.
   - Bayangan directional dihitung sekali (`shadowMap.autoUpdate = false`), karakter memakai blob shadow murah.
@@ -363,7 +370,7 @@ Endpoint sama dengan versi pertama:
 | `GET` | `/api/tts?text=...&decision=allow\|reject\|ban` | Audio MP3 TTS (cached) |
 | `WS` | `/ws` | Overlay & control room |
 
-Perbedaan kecil: pesan `init` untuk overlay kini menyertakan `tts: { engine, voice, available }`, sehingga overlay tahu harus meminta `/api/tts` atau langsung memakai suara browser. `GET /api/status` juga menyertakan `party: { enabled, diamondRateIdr, tier1Idr, tier2Idr, tier1Ms, tier2Ms, labels }`. Overlay juga mengekspos `window.__kota3d.debug()` untuk memeriksa jumlah warga (termasuk `vip`, posisi `y`, `armZ` saat joget), status pintu (`doorsOpen`), mood & posisi/tangan Pak Mayor, fase bicara (`talking`, `camMode`, `camBlend`), status pesta (`party: { tier, elapsed, duration, bursts }`), bintang (`stars: { count, sparkles, visible, fade, time }`), waktu, dan draw call.
+Perbedaan kecil: pesan `init` untuk overlay kini menyertakan `tts: { engine, voice, available }`, sehingga overlay tahu harus meminta `/api/tts` atau langsung memakai suara browser. `GET /api/status` juga menyertakan `party: { enabled, diamondRateIdr, tier1Idr, tier2Idr, tier1Ms, tier2Ms, labels }`. Overlay juga mengekspos `window.__kota3d.debug()` untuk memeriksa jumlah warga (termasuk `vip`, `crown`, posisi `x/y/z`, `armZ` saat joget), status pintu (`doorsOpen`), mood & posisi/tangan Pak Mayor (`mayorX`, `mayorPosY`, `mayorZ`, `mayorRightArmZ`), kacamata hitam (`sunglasses`), fase bicara (`talking`, `camMode`, `camBlend`), pesta (`party: { id, tier, elapsed, duration, bursts, ending }`), panggung Pesta Raya (`stageParty: { blend, target, visible }`), tamu VIP pengirim pesta (`partyGuest: { username, kind, crown, vip, x, y, z, scale }`), bintang (`stars: { count, sparkles, visible, fade, time }`), waktu, dan draw call.
 
 Payload `decision` sama seperti versi pertama, ditambah:
 
@@ -373,7 +380,10 @@ Payload `decision` sama seperti versi pertama, ditambah:
 Pesan WebSocket tambahan:
 
 - `{ type: "vip", username, giftName, expiresAt }` — dikirim ke control room saat gift diterima (VIP 15 menit).
-- `{ type: "party", party: { id, tier, label, durationMs, username, displayName, giftName, diamonds, amountIdr, ts } }` — dibroadcast ke overlay & control room saat nilai gift mencapai ambang Pesta Joget (`tier: "joget"`) atau Pesta Raya (`tier: "pesta"`).
+- `{ type: "party", party: { id, tier, label, durationMs, username, displayName, giftName, initial, color, diamonds, amountIdr, ts } }` — dibroadcast ke overlay & control room saat nilai gift mencapai ambang Pesta Joget (`tier: "joget"`) atau Pesta Raya (`tier: "pesta"`).
+- `{ type: "state", state }` — dikirim ulang saat pengirim gift yang sudah menjadi warga kota langsung diubah jadi VIP (mahkota & badge `VIP` aktif).
+
+Pesan overlay → control room (iframe preview): `kota-receh:speak`, `kota-receh:cut` (batalkan TTS induk saat presentasi dipotong pesta), `kota-receh:reveal`, `kota-receh:party` (putar musik pesta).
 
 Untuk integrasi kustom, cukup sambung ke `/ws`, kirim `hello` role `overlay`, lalu gambar sendiri karakter/animasi 3D-mu.
 
@@ -385,7 +395,7 @@ Untuk integrasi kustom, cukup sambung ke `/ws`, kirim `hello` role `overlay`, la
 npm test
 ```
 
-45 tes backend (AI, prefilter, speech, VIP, nilai gift & tier pesta, parse gift, store, antrean, API/WebSocket, TTS) lulus. Alur 3D juga diuji di browser headless (Chrome + GPU):
+47 tes backend (AI, prefilter, speech, VIP, nilai gift & tier pesta, parse gift, `markCitizenVip`, store, antrean, API/WebSocket, TTS) lulus. Alur 3D juga diuji di browser headless (Chrome + GPU):
 
 - **fase bicara**: `review` → `speaking` → `reveal` → `idle` teramati; saat `speaking` kamera `closeup` (`camBlend` → 1), `talking: true`, `mayorMood: 'speaking'`, pintu `doorsOpen: 0`, stempel belum muncul, indikator *PAK MAYOR BERBICARA…* tampil;
 - **urutan gerbang**: reveal baru terjadi setelah durasi bicara selesai (selisih < 0,3 dtk dari estimasi); `allow` membuka gerbang di reveal, `reject`/`ban` tetap tertutup sampai idle;
@@ -395,9 +405,12 @@ npm test
 - **reset → warga 3D hilang**;
 - **VIP**: chip & bingkai emas di kartu, badge di papan warga, badge `★ VIP` di riwayat control room, mahkota 3D pada pengunjung & warga, status `vip` tersimpan setelah restart, dan `reject`/`ban` tidak pernah VIP walau diminta;
 - **control room**: toggle **Mode VIP** aktif lalu otomatis mati setelah kirim; dengan **Suara: On**, pesan `kota-receh:speak` dikirim sebelum `kota-receh:reveal` dengan jeda sesuai durasi bicara (±5 dtk);
-- **Pesta Joget**: gift 300 diamond (Rp 60.000) memicu `party.tier: "joget"` 9 dtk; banner `PESTA JOGET!` + nama/item/rupiah tampil, Pak Mayor & semua warga joget (tangan terangkat, lompat, warga berhenti berjalan), pesta tetap jalan saat Pak Mayor sedang bicara (bicara tetap prioritas), lalu berakhir otomatis dan warga kembali berjalan;
-- **Pesta Raya**: gift 600 diamond (Rp 120.000) memicu `party.tier: "pesta"` 14 dtk, masih aktif setelah ±8 dtk, banner `PESTA RAYA!`; beberapa gift beruntun diantrikan dan tampil bergantian; **Reset data** membatalkan pesta aktif;
-- **control room Pesta Joget**: panel menampilkan ambang dari server (`Rp 50.000` / `Rp 100.000` / `Rp 200 / diamond`), tombol **Tes Pesta Joget** & **Tes Pesta Raya** memicu pesta di preview + toast; dengan **Suara: On**, pesan `kota-receh:party` (tier + durasi) dikirim ke parent untuk memutar musik;
+- **prioritas pesta / cut ucapan**: saat Pak Mayor sedang `speaking` (close-up, `talking: true`), gift Pesta Joget maupun Pesta Raya langsung memotong presentasi dalam < 0,3 dtk → fase `idle`, TTS lokal dibatalkan, pesan `kota-receh:cut` dikirim ke control room sebelum `kota-receh:party`, stempel tersembunyi, dan keputusan yang dipotong tidak pernah reveal belakangan;
+- **pesta mengantrekan keputusan**: keputusan baru saat Pesta Joget/Pesta Raya aktif (atau saat panggung kembali) tidak menyerobot — baru dipresentasikan setelah banner hilang & panggung kembali;
+- **Pesta Joget = hanya joget**: gift 300 diamond (Rp 60.000) memicu `tier: "joget"` 9 dtk; Pak Mayor, warga, & tamu VIP pengirim (`partyGuest.kind: "joget"`, `crown: true`) joget di tempat; `stageParty.blend: 0` (tanpa panggung), `sunglasses: false`, `bursts: 0` (tanpa konfeti/lampu pelangi); banner/pamflet `PESTA JOGET!` tampil lalu `hidden` + `display: none` + atribut `data-party` terlepas setelah selesai; warga & kartu idle kembali normal;
+- **Pesta Raya = panggung khusus**: gift 600 diamond (Rp 120.000) memicu `tier: "pesta"` 14 dtk; `stageParty.blend` naik ke 1, `sunglasses: true`, Pak Mayor di tengah panggung (`mayorX ≈ -1,8`, `mayorZ ≈ 5,35`, `mayorPosY ≈ 1,15–1,4`), tamu VIP pengirim di ring dengan `crown: true`, warga kota bergerak memutar mengelilingi Mayor (jarak ring 1,6–3,6, `armZ < -1,3`); setelah selesai `stageParty.target: 0` & `party.ending: true` (panggung keluar perlahan, `blend` turun bertahap), lalu panggung/tamu hilang, kacamata lepas, Mayor & warga kembali ke posisi semula, dan keputusan tertunda baru diproses; **Reset** saat Pesta Raya membersihkan semuanya seketika;
+- **crown VIP pengirim gift/pesta**: warga yang sudah ada di kota dan mengirim gift (walau di bawah ambang pesta) langsung bermahkota (`crown: true`, `vip: true`, state tersimpan); kalau pengirim Pesta Raya sudah jadi warga, tidak ada tamu duplikat — dia ikut di ring panggung dengan mahkota;
+- **control room Pesta Joget**: panel menampilkan ambang dari server (`Rp 50.000` / `Rp 100.000` / `Rp 200 / diamond`), tombol **Tes Pesta Joget** & **Tes Pesta Raya** memicu pesta di preview + toast; dengan **Suara: On**, pesan `kota-receh:party` (tier + durasi) dikirim ke parent untuk memutar musik, dan `kota-receh:cut` membatalkan TTS;
 - **bintang kelap-kelip**: malam 21:00 menampilkan 620 bintang + 30 bintang kilau (`visible: true`, `fade: 1`), waktu shader terus berjalan, dan piksel area langit berubah jelas antar frame (bukti kedip); senja 18:45 mulai muncul dengan fade parsial (`0,764`); siang 12:00 bintang disembunyikan (`visible: false`, `fade: 0`); preview control room (resolusi internal 0,72×) juga jalan tanpa error shader;
 - **siklus waktu** → dicek pada 05:00 (subuh, matahari oranye), 05:45, 12:00 (siang), 17:30 (senja, matahari oranye), 18:15, dan 21:00 (malam); chip **Suasana kota** di control room mengganti preview, `Waktu asli` kembali ke jam komputer; allow/ban tetap berjalan normal saat subuh;
 - TTS server (prefetch audio untuk `speech`) diuji lewat API test dengan TTS palsu; fallback Web Speech & estimasi durasi diuji di browser;
@@ -420,6 +433,9 @@ npm test
 | Gift besar tidak memicu Pesta Joget/Raya | Kurs/ambang tidak cocok dengan nilai item, `PARTY_ENABLED=false`, atau event tidak membawa `diamondCount` | Cek nilai item di `extendedGiftInfo`; sesuaikan `GIFT_DIAMOND_RATE_IDR` / `PARTY_TIER1_IDR` / `PARTY_TIER2_IDR`; coba tombol **Tes Pesta Joget/Raya** di control room; pastikan `PARTY_ENABLED=true` |
 | Pesta jalan tapi musik tidak terdengar | `sfx=0`/`audio=0` di URL overlay, audio belum di-unlock, atau Suara control room Off | Di OBS centang **Control audio via OBS** (atau nyalakan **Suara: On** di control room); buka `/overlay` tanpa `sfx=0`; klik halaman sekali di tab biasa |
 | Pesta tidak muncul saat combo gift | Event antara (`repeatEnd=false`) belum final | Normal; combo dihitung sekali saat event terakhir (`repeatEnd=true`) dengan total `repeatCount` |
+| Gift pesta datang tapi Pak Mayor tetap bicara | Presentasi/ucapan belum terpotong | Pastikan memakai versi terbaru; event party memanggil `cutPresentation()` + `kota-receh:cut`. Cek `window.__kota3d.debug().party` dan `stage.dataset.party` |
+| Pesta Raya selesai tapi panggung/banner masih ada | Animasi keluar atau override CSS | Banner memakai atribut `hidden` + `data-party` dilepas; panggung butuh ±1 dtk animasi keluar. Pastikan tidak ada `data-party=""` tersisa; versi ini memakai `removeAttribute('data-party')` |
+| Crown VIP tidak muncul di pengirim gift | Pengirim belum/tidak muncul di scene atau state lama | Kalau sudah jadi warga, gift berikutnya memanggil `markCitizenVip` & broadcast state; kalau belum, saat pesta ia muncul sebagai tamu VIP bermahkota (`partyGuest`) |
 | Suasana tidak cocok dengan jam | Jam/zona waktu PC salah, atau URL overlay punya `?time=...` | Cek jam Windows, buka `/overlay` tanpa `time`, atau cek `window.__kota3d.debug().time` |
 | Preview di control room beda dengan OBS | Chip **Suasana kota** di preview sedang memilih waktu lain (mis. Senja 17:30) | Klik **Waktu asli** di control room; chip tidak memengaruhi overlay OBS |
 

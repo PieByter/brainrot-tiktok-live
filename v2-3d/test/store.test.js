@@ -113,6 +113,28 @@ test('store persisten setelah restart dan revision terus naik saat reset', () =>
   assert.equal(store3.getState().revision, 3);
 });
 
+test('store markCitizenVip: warga yang sudah ada jadi VIP tanpa duplikat & tersimpan', () => {
+  const dataDir = makeTempDir();
+  const store = createStore({ dataDir, logger: silentLogger });
+  store.record(fakeDecision('1', 'budi', 'allow'));
+  store.record(fakeDecision('2', 'budi', 'allow', { vip: false })); // refresh entry
+  const before = store.getState();
+  assert.equal(before.citizens[0].vip, false);
+
+  const updated = store.markCitizenVip('@BUDI', true);
+  assert.equal(updated.citizens.length, 1);
+  assert.equal(updated.citizens[0].vip, true);
+  assert.equal(updated.recent.find((item) => item.username === 'budi').vip, true);
+  assert.equal(updated.revision, before.revision + 1);
+
+  // Tidak ada perubahan kedua kalinya → tidak menaikkan revision.
+  assert.equal(store.markCitizenVip('budi', true), null);
+  assert.equal(store.markCitizenVip('tidak_ada', true), null);
+
+  const reloaded = createStore({ dataDir, logger: silentLogger }).getState();
+  assert.equal(reloaded.citizens[0].vip, true);
+});
+
 test('store tahan terhadap file state.json yang rusak', () => {
   const dataDir = makeTempDir();
   fs.writeFileSync(path.join(dataDir, 'state.json'), '{bukan json', 'utf8');

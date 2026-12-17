@@ -171,6 +171,7 @@ html, body {
   pointer-events: none;
   overflow: hidden;
 }
+.party-banner[hidden] { display: none !important; }
 .stage[data-party] .party-banner {
   opacity: 1;
   transform: translateY(0) scale(1) rotate(-1.25deg);
@@ -630,7 +631,16 @@ html, body {
   box-shadow: 0 22px 55px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.07);
   backdrop-filter: blur(12px);
   overflow: hidden;
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    opacity 0.25s ease,
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.stage[data-party] .decision-card {
+  opacity: 0;
+  transform: translateY(26px);
+  pointer-events: none;
 }
 .decision-card::before {
   content: '';

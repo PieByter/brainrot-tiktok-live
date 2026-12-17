@@ -19,7 +19,8 @@ const GATE_STAMP_LABELS = { allow: 'DITERIMA!', reject: 'DITOLAK!', ban: 'DIBANN
 const OUTCOME_SUBS = { allow: 'selamat datang, warga!', reject: 'coba lagi nanti, ya', ban: 'diusir dari gerbang' };
 const PARTY_TITLES = { joget: 'PESTA JOGET!', pesta: 'PESTA RAYA!' };
 const PARTY_QUEUE_MAX = 3;
-const PARTY_GAP_MS = 380;
+const PARTY_GAP_MS = 420;
+const PARTY_PESTA_RETURN_MS = 1280;
 const REVIEW_MS = 750;
 const HOLD_MS = { allow: 3200, reject: 2700, ban: 2900 };
 const rupiahFormatter = new Intl.NumberFormat('id-ID');
@@ -245,6 +246,61 @@ function postToParent(payload) {
 
 const presentationQueue = [];
 let presenting = false;
+let presentationRun = null;
+
+/** Sinyal pembatalan supaya presentasi/ucapan bisa dipotong seketika saat pesta prioritas datang. */
+function createPresentationRun() {
+  let cancelResolve = null;
+  const cancelPromise = new Promise((resolve) => {
+    cancelResolve = resolve;
+  });
+  const listeners = new Set();
+  return {
+    cancelled: false,
+    cancel() {
+      if (this.cancelled) return;
+      this.cancelled = true;
+      cancelResolve(false);
+      for (const fn of listeners) fn();
+      listeners.clear();
+    },
+    wait(ms) {
+      if (this.cancelled) return Promise.resolve(false);
+      return new Promise((resolve) => {
+        let done = false;
+        const finish = (ok) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          listeners.delete(onCancel);
+          resolve(ok);
+        };
+        const onCancel = () => finish(false);
+        const timer = setTimeout(() => finish(true), ms);
+        listeners.add(onCancel);
+      });
+    },
+    race(promise) {
+      if (this.cancelled) return Promise.resolve(false);
+      return new Promise((resolve) => {
+        let done = false;
+        const finish = (value) => {
+          if (done) return;
+          done = true;
+          listeners.delete(onCancel);
+          resolve(value);
+        };
+        const onCancel = () => finish(false);
+        listeners.add(onCancel);
+        Promise.resolve(promise).then(
+          (value) => finish(value),
+          () => finish(false),
+        );
+        cancelPromise.then(() => finish(false));
+      });
+    },
+  };
+}
 
 function setCardEntrant(decision) {
   cardAvatar.textContent = decision.initial;
@@ -306,21 +362,27 @@ function beginSpeaking(decision) {
  * Kalau audio lokal aktif (OBS / overlay standalone), tunggu audio benar-benar selesai.
  * Kalau audio dimatikan (iframe preview / tes visual), pakai estimasi durasi bicara.
  */
-async function performSpeech(decision) {
+async function performSpeech(decision, run) {
+  if (run.cancelled) return false;
   const estimated = estimateSpeechMs(decision.speech);
   const startedAt = performance.now();
   const localSpeech = audio.speakSpeech(decision.speech, decision.decision).catch(() => false);
   const guard = sleep(estimated * 2 + 4000).then(() => false);
   let played = false;
   try {
-    played = await Promise.race([localSpeech, guard]);
+    played = await run.race(Promise.race([localSpeech, guard]));
   } catch {
     played = false;
   }
+  if (run.cancelled) return false;
   if (!played) {
     const remaining = estimated - (performance.now() - startedAt);
-    if (remaining > 0) await sleep(remaining);
+    if (remaining > 0) {
+      const waited = await run.wait(remaining);
+      if (!waited) return false;
+    }
   }
+  return !run.cancelled;
 }
 
 function revealDecision(decision, stateSnapshot) {
@@ -366,37 +428,62 @@ function goIdle() {
   if (scene && hudState?.citizens) scene.setCitizens(hudState.citizens);
 }
 
-async function present(decision, stateSnapshot) {
+async function present(decision, stateSnapshot, run) {
+  if (run.cancelled) return;
   startReview(decision);
   audio.whoosh();
 
   // 1. Pengunjung berlari ke gerbang + pintu menutup + Pak Mayor bersiap.
-  await sleep(REVIEW_MS);
+  if (!(await run.wait(REVIEW_MS))) return;
+  if (run.cancelled) return;
 
   // 2. Pak Mayor berbicara (zoom ke wajah, mulut bergerak) membaca komentar lalu balasannya.
   beginSpeaking(decision);
-  await performSpeech(decision);
+  const spoke = await performSpeech(decision, run);
+  if (!spoke || run.cancelled) return;
 
   // 3. Baru setelah selesai bicara: putusan diumumkan & gerbang terbuka (jika allow).
   revealDecision(decision, stateSnapshot);
 
   // 4. Tahan adegan hasil putusan sebelum idle / keputusan berikutnya.
-  await sleep(HOLD_MS[decision.decision] ?? 2800);
+  await run.wait(HOLD_MS[decision.decision] ?? 2800);
+}
+
+/** Pesta selalu prioritas: selama pesta/antreannya ada, presentasi keputusan ditahan dulu. */
+function isPartyBlockingPresentations() {
+  return Boolean(activeParty || partyGapTimer || partyQueue.length > 0);
+}
+
+/** Potong presentasi & ucapan yang sedang berjalan seketika (dipakai saat pesta datang / reset). */
+function cutPresentation({ notifyParent = true } = {}) {
+  const run = presentationRun;
+  presentationRun = null;
+  presenting = false;
+  if (run) run.cancel();
+  presentationQueue.length = 0;
+  audio.cancelSpeech();
+  if (notifyParent) postToParent({ type: 'kota-receh:cut', reason: 'party' });
 }
 
 async function drainPresentations() {
   if (presenting) return;
+  if (isPartyBlockingPresentations()) return;
   presenting = true;
+  const run = createPresentationRun();
+  presentationRun = run;
   try {
-    while (presentationQueue.length > 0) {
+    while (!run.cancelled && presentationQueue.length > 0) {
       const next = presentationQueue.shift();
-      await present(next.decision, next.state);
+      await present(next.decision, next.state, run);
     }
   } catch (error) {
     console.error('[overlay] Gagal memutar animasi:', error);
   } finally {
-    presenting = false;
-    goIdle();
+    if (presentationRun === run) {
+      presentationRun = null;
+      presenting = false;
+      if (!run.cancelled) goIdle();
+    }
   }
 }
 
@@ -407,7 +494,7 @@ function enqueuePresentation(rawDecision, state) {
   // Kalau antrean terlalu panjang, buang yang paling lama supaya tetap relevan dengan live.
   if (presentationQueue.length >= 5) presentationQueue.shift();
   presentationQueue.push({ decision, state });
-  drainPresentations();
+  if (!isPartyBlockingPresentations()) drainPresentations();
 }
 
 // ── Pesta Joget (gift TikTok ≥ ambang) ─────────────────────────────────────
@@ -427,6 +514,8 @@ function normalizeParty(raw) {
     tier,
     username: String(data.username || 'tamu').slice(0, 24),
     giftName: String(data.giftName || 'hadiah').slice(0, 32),
+    color: /^#[0-9a-f]{6}$/i.test(String(data.color || '')) ? data.color : '#ffd166',
+    initial: Array.from(String(data.initial || data.username || '★'))[0] || '★',
     amountIdr: Math.max(0, Math.round(Number(data.amountIdr) || 0)),
     diamonds: Math.max(0, Math.round(Number(data.diamonds) || 0)),
     durationMs,
@@ -445,17 +534,28 @@ function clearPartyTimers() {
   }
 }
 
+/** Pamflet/banner pesta langsung dihilangkan setelah pesta selesai. */
 function hidePartyBanner() {
-  stage.dataset.party = '';
+  // Hapus atribut data-party sepenuhnya (bukan diisi '') supaya CSS .stage[data-party] tidak nyangkut.
+  stage.removeAttribute('data-party');
   partyBanner.classList.remove('is-playing');
   delete partyBanner.dataset.tier;
+  partyBanner.hidden = true;
+  partyBanner.setAttribute('aria-hidden', 'true');
 }
 
 function startNextParty() {
   if (activeParty || partyQueue.length === 0) return;
+  // Kalau masih ada presentasi berjalan, potong dulu — pesta selalu prioritas.
+  if (presenting || presentationRun || stage.dataset.phase !== 'idle') {
+    cutPresentation();
+    goIdle();
+  }
   const party = partyQueue.shift();
   activeParty = party;
 
+  partyBanner.hidden = false;
+  partyBanner.setAttribute('aria-hidden', 'false');
   partyTitle.textContent = PARTY_TITLES[party.tier];
   partySub.textContent = `★ @${party.username} • ${party.giftName} • ${formatRupiah(party.amountIdr)}`;
   partyBanner.style.setProperty('--party-ms', `${party.durationMs}ms`);
@@ -479,21 +579,40 @@ function startNextParty() {
 }
 
 function finishParty() {
+  const endedTier = activeParty?.tier || null;
   if (partyHideTimer) {
     clearTimeout(partyHideTimer);
     partyHideTimer = null;
   }
   if (!activeParty) return;
   activeParty = null;
+  // Banner/pamflet langsung hilang; scene pesta keluar perlahan (khusus Pesta Raya).
   hidePartyBanner();
-  scene?.stopParty?.();
-  if (partyQueue.length > 0) {
-    if (partyGapTimer) clearTimeout(partyGapTimer);
-    partyGapTimer = setTimeout(() => {
-      partyGapTimer = null;
-      startNextParty();
-    }, PARTY_GAP_MS);
-  }
+  scene?.stopParty?.(false);
+  const gap = endedTier === 'pesta' ? PARTY_PESTA_RETURN_MS : PARTY_GAP_MS;
+  if (partyGapTimer) clearTimeout(partyGapTimer);
+  partyGapTimer = setTimeout(() => {
+    partyGapTimer = null;
+    const proceed = () => {
+      if (partyQueue.length > 0) startNextParty();
+      else drainPresentations();
+    };
+    // Pastikan panggung Pesta Raya sudah benar-benar kembali ke gerbang (animasi kembali halus).
+    if (endedTier === 'pesta' && scene?.isPartyStageActive?.()) {
+      const startedAt = performance.now();
+      const tick = () => {
+        if (!scene?.isPartyStageActive?.() || performance.now() - startedAt > 4500) {
+          partyGapTimer = null;
+          proceed();
+          return;
+        }
+        partyGapTimer = setTimeout(tick, 80);
+      };
+      tick();
+    } else {
+      proceed();
+    }
+  }, gap);
 }
 
 function enqueueParty(rawParty) {
@@ -503,12 +622,26 @@ function enqueueParty(rawParty) {
   if (!activeParty && !partyGapTimer) startNextParty();
 }
 
+/** Dipanggil saat event party masuk: potong ucapan/presentasi yang sedang berjalan lalu mulai pesta. */
+function prioritizeParty(rawParty) {
+  const busyPresenting =
+    presenting ||
+    Boolean(presentationRun) ||
+    presentationQueue.length > 0 ||
+    stage.dataset.phase !== 'idle';
+  if (busyPresenting) {
+    cutPresentation();
+    goIdle();
+  }
+  enqueueParty(rawParty);
+}
+
 function cancelParties() {
   partyQueue.length = 0;
   clearPartyTimers();
   activeParty = null;
   hidePartyBanner();
-  scene?.stopParty?.();
+  scene?.stopParty?.(true);
 }
 
 // ── WebSocket ──────────────────────────────────────────────────────────────
@@ -544,8 +677,9 @@ function handleMessage(message) {
     const applied = applyState(message.state, { animate: message.type === 'state', syncScene: true });
     if (message.type === 'state' && applied) {
       if (message.state?.updatedAt === null || message.state?.updatedAt === undefined) {
-        presentationQueue.length = 0;
+        cutPresentation({ notifyParent: false });
         cancelParties();
+        goIdle();
       }
     }
     return;
@@ -557,7 +691,7 @@ function handleMessage(message) {
   }
 
   if (message.type === 'party') {
-    enqueueParty(message.party);
+    prioritizeParty(message.party);
   }
 }
 
