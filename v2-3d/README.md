@@ -1,6 +1,6 @@
 # 🏙️ Kota Receh 3D — Overlay TikTok Live dengan Kota Hidup di Balik Gerbang
 
-> Versi **3D** dari Kota Receh. Pak Mayor tetap galak di depan gerbang — tapi sekarang gerbangnya benar-benar 3D, dan di baliknya ada **kota yang hidup**: jalan berbatu, air mancur, rumah-rumah beratap warna-warni, menara jam, umbul-umbul, lampu jalan… plus **warga yang sudah diterima berjalan-jalan di dalam kota**. Sebelum gerbang dibuka, **Pak Mayor bicara dulu** — ia membacakan komentar penonton lalu balasannya sampai selesai dengan kamera zoom ke wajahnya dan mulut bergerak; baru setelah itu putusan diumumkan dan pintu terbuka. Ada juga **sistem VIP** (balasan khusus, mahkota emas, badge) dan **Pesta Joget**: gift TikTok bernilai ≥ Rp 50.000 / ≥ Rp 100.000 (tergantung item & jumlahnya) membuat Pak Mayor dan seluruh warga **joget bersama** dengan lampu disco, disco ball, konfeti, musik, dan banner pesta. Langit dan suasananya **mengikuti jam asli komputer**: matahari terbit oranye saat subuh, terbenam saat senja, bulan & bintang saat malam.
+> Versi **3D** dari Kota Receh. Pak Mayor tetap galak di depan gerbang — tapi sekarang gerbangnya benar-benar 3D, dan di baliknya ada **kota yang hidup**: jalan berbatu, air mancur, rumah-rumah beratap warna-warni, menara jam, umbul-umbul, lampu jalan… plus **warga yang sudah diterima berjalan-jalan di dalam kota**. Sebelum gerbang dibuka, **Pak Mayor bicara dulu** — ia membacakan komentar penonton lalu balasannya sampai selesai dengan kamera zoom ke wajahnya dan mulut bergerak; baru setelah itu putusan diumumkan dan pintu terbuka. Ada juga **sistem VIP** (balasan khusus, mahkota emas, badge) dan **Pesta Joget**: gift TikTok bernilai ≥ Rp 50.000 / ≥ Rp 100.000 (tergantung item & jumlahnya) membuat Pak Mayor dan seluruh warga **joget bersama** dengan lampu disco, disco ball, konfeti, musik, dan banner pesta. Langit dan suasananya **mengikuti jam asli komputer**: matahari terbit oranye saat subuh, terbenam saat senja, dan saat malam langit dipenuhi **bintang yang kelap-kelip** bersama bulan.
 
 Folder ini (`tiktok-live/v2-3d/`) adalah versi baru yang **terpisah** dari versi pertama di [`../v1-2d/`](../v1-2d/). Versi pertama tidak diubah. Keduanya bisa jalan bersamaan: versi 2D di port `3000`, versi 3D di port `3100`. Lihat [`../README.md`](../README.md) untuk daftar versi.
 
@@ -34,7 +34,7 @@ Folder ini (`tiktok-live/v2-3d/`) adalah versi baru yang **terpisah** dari versi
 | Suara | TTS balasan saja | **Pak Mayor mengucapkan komentar penonton + balasannya** (`speech`) sampai selesai sebelum putusan muncul; pintu baru terbuka setelah suara selesai |
 | VIP | — | **Sistem VIP**: toggle Mode VIP di control room, gift TikTok → VIP 15 menit, balasan khusus VIP, **mahkota emas + name tag `★`** di chibi 3D, chip/badge VIP di HUD, papan warga, dan riwayat |
 | Pesta Joget | — | **Gift TikTok ≥ Rp 50.000 → Pesta Joget, ≥ Rp 100.000 → Pesta Raya** (nilai = diamond item × jumlah kirim × kurs): Pak Mayor & seluruh warga **joget**, lampu disco berputar, disco ball + orb warna, konfeti berkala, musik pesta, banner HUD + progress bar |
-| Waktu & langit | Latar malam statis | **Real-time 24 jam**: matahari terbit/terbenam oranye, bulan & bintang memudar pagi, lampu kota & jendela terang malam, langit/kabut/cahaya berubah mulus mengikuti jam komputer |
+| Waktu & langit | Latar malam statis | **Real-time 24 jam**: matahari terbit/terbenam oranye, bulan, **620 bintang kelap-kelip** (30 bintang kilau 4 sirip) memudar pagi, lampu kota & jendela terang malam, langit/kabut/cahaya berubah mulus mengikuti jam komputer |
 | Performa | Ringan | Static batching antar material, bayangan statis, resolusi internal 3D 0.85× (HUD tetap tajam), blob shadow untuk karakter |
 
 Yang tetap sama: **control room**, **AI Claude + fallback aturan lokal**, **konektor TikTok Live**, **TTS Edge + fallback browser**, filter keamanan, antrean, penyimpanan state, dan format API/WebSocket.
@@ -169,15 +169,15 @@ Respons berisi `gift` (`diamonds`, `amountIdr`, `unitDiamonds`, `repeatCount`, �
 
 Tidak perlu API atau `.env`: panggung 3D membaca **jam lokal komputer** (`new Date()`) terus-menerus dan menginterpolasi suasana sepanjang 24 jam.
 
-| Subuh ±05:00 | Siang ±12:00 | Senja ±17:30 |
-| --- | --- | --- |
-| ![Subuh](docs/overlay-subuh.png) | ![Siang](docs/overlay-siang.png) | ![Senja](docs/overlay-senja.png) |
+| Subuh ±05:00 | Siang ±12:00 | Senja ±17:30 | Malam ±21:00 |
+| --- | --- | --- | --- |
+| ![Subuh](docs/overlay-subuh.png) | ![Siang](docs/overlay-siang.png) | ![Senja](docs/overlay-senja.png) | ![Malam berbintang kelap-kelip](docs/overlay-malam.png) |
 
 Yang berubah otomatis mengikuti jam:
 
 - **Langit** — gradien 4 lapis (atas, tengah, horizon, bawah) digambar ulang halus: biru gelap berbintang → ungu/oranye fajar → oranye keemasan saat matahari terbit → biru cerah siang → keemasan sore → oranye-merah senja → malam berbintang.
 - **Matahari** — piringan + inti + halo yang naik-terbenam di langit kiri. Warnanya **oranye menyala saat rendah** (subuh ±04:30–05:45 dan senja ±16:45–18:45), menguning terang saat tinggi di siang hari.
-- **Bulan & bintang** — muncul saat malam, memudar saat fajar, hilang saat siang; titik cahaya kota jauh dan lampu kelap-kelip kota ikut meredup.
+- **Bulan & bintang kelap-kelip** — **620 bintang** (30 di antaranya **bintang kilau** dengan pancaran 4 sirip) tersebar di pita langit malam. Tiap bintang punya fase, kecepatan kedip, ukuran, kedalaman redup, dan warna sendiri (putih hangat, emas, biru es, merah muda) yang dihitung di GPU lewat `ShaderMaterial` — hanya **1 draw call**, tanpa update buffer per frame. Bintang muncul bertahap saat senja, paling terang saat malam, lalu memudar saat fajar/siang. Titik cahaya kota jauh dan lampu kelap-kelip kota ikut meredup.
 - **Cahaya dunia** — warna & kekuatan hemisphere light, directional key light (matahari/malam), fill light, kabut (`near`/`far`), eksposur, warna awan, serta kecerahan lantai kota diinterpolasi mulus.
 - **Lampu buatan** — lampu gerbang, lentera, lampu jalan kota, lampu bollard, air mancur, aura gerbang, dan pijar jendela meredup siang dan menyala hangat saat malam/twilight. Saat ban, sirine merah-biru tetap menimpa warna lampu.
 
@@ -195,7 +195,7 @@ Fase yang dipakai di `debug().time.phase`: `subuh` (04:30–06:12), `pagi`, `sia
   - Desimal juga boleh: `?time=5.5`, atau `?time=auto` untuk kembali waktu asli.
 - Zona waktu mengikuti pengaturan **Windows／sistem operasi** (WIB/WITA/WIT jika itu zona waktu PC-mu). Kalau jam PC salah, matahari juga ikut salah — betulkan jam sistem.
 
-> Cek cepat: `window.__kota3d.debug().time` di console browser menampilkan `{ hours, clock, mode, phase, sunVisible, sunArc, lamp }`.
+> Cek cepat: `window.__kota3d.debug().time` menampilkan `{ hours, clock, mode, phase, sunVisible, sunArc, lamp }`, sedangkan `window.__kota3d.debug().stars` menampilkan `{ count, sparkles, visible, fade, time }` untuk bintang kelap-kelip.
 
 ---
 
@@ -277,7 +277,8 @@ Semua dibangun prosedural dengan geometri Three.js + tekstur canvas — **tanpa 
 - **Kota di balik gerbang**:
   - Jalan berbatu + plaza bundar dengan **air mancur** (pancuran partikel + cahaya).
   - Deretan rumah 2 lantai di kiri-kanan jalan (atap pelana/limas, cerobong, jendela menyala, pintu, kanopi belang), rumah-rumah jauh di ujung jalan, dan **menara jam** yang mengintip di atas gerbang.
-  - 4 lampu jalan, 3 baris umbul-umbul bergoyang, kerlip lampu kota, rumah-rumah di luar tembok kiri, pohon, **kincir angin berputar**, **balon udara** melayang, bulan, **matahari yang terbit/terbenam**, bintang, awan, perbukitan, dan titik cahaya kota jauh — semuanya mengikuti siklus waktu 24 jam.
+  - 4 lampu jalan, 3 baris umbul-umbul bergoyang, kerlip lampu kota, rumah-rumah di luar tembok kiri, pohon, **kincir angin berputar**, **balon udara** melayang, bulan, **matahari yang terbit/terbenam**, awan, perbukitan, dan titik cahaya kota jauh — semuanya mengikuti siklus waktu 24 jam.
+- **Bintang kelap-kelip**: `THREE.Points` berisi **620 bintang** (30 bintang kilau 4 sirip) dengan `ShaderMaterial` khusus. Vertex shader menghitung kedip tiap bintang dari `uTime`, `aPhase`, `aSpeed`, `aDepth`, dan `aSparkle` (campuran dua gelombang sinus + flare `pow` untuk bintang kilau), lalu mengatur `gl_PointSize`; fragment shader menggambar inti bercahaya + halo + salib 4 sirip untuk bintang istimewa dengan blending aditif. `uFade` mengikuti faktor `star` siklus waktu (senja/malam/fajar) sehingga bintang muncul & memudar otomatis tanpa mengubah posisi.
 - **Siklus waktu real-time**: keyframe 13 titik (malam, fajar, subuh, sunrise, pagi, siang, sore, golden hour, senja, dusk, malam) diinterpolasi dengan `smoothstep`; matahari bergerak di busur langit, bulan/bintang memudar, lampu mengikuti faktor `lamp`. Gradien langit hanya digambar ulang saat warna berubah, jadi hampir tanpa biaya GPU tambahan. Override lewat `?time=HH:MM` (dibaca di `overlay.js` → `scene3d.js`).
 - **Pak Mayor 3D**: tubuh bulat, seragam navy, selempang merah bertulisan `MAYOR`, dasi kupu-kupu, lencana, topi dengan emblem bintang, kumis besar, stempel di tangan kiri. Mood: `idle`, `review`, `speaking`, `happy`, `bored`, `angry` — masing-masing menggerakkan kepala, alis, kelopak mata, mulut, lengan, lompatan, dan uap marah. Saat `speaking`, mulut khusus (`mouthTalk`) buka-tutup dengan tiga frekuensi campuran supaya terasa seperti suku kata, ditemani anggukan kepala, alis naik-turun, dan tangan bergestur. Saat **pesta** aktif dan ia tidak sedang menilai/bicara, seluruh tubuhnya joget: kedua tangan melambai ke atas (tetap memegang stempel), lompat-lompat, pinggul/badan bergoyang, mata senang & mulut terbuka.
 - **Chibi 3D (pengunjung & warga)**: badan & topi kupluk sesuai warna avatar, wajah lucu, kaki-tangan berayun saat berjalan, label `@username` sebagai sprite. Chibi **VIP** memakai mahkota emas (torus + 5 ujung + permata) dan name tag berbingkai emas `★ @username`. Saat pesta, chibi punya pose joget khusus (tangan ke atas melambai, lompat, badan & kepala bergoyang) lalu kembali berjalan normal setelah pesta selesai.
@@ -362,7 +363,7 @@ Endpoint sama dengan versi pertama:
 | `GET` | `/api/tts?text=...&decision=allow\|reject\|ban` | Audio MP3 TTS (cached) |
 | `WS` | `/ws` | Overlay & control room |
 
-Perbedaan kecil: pesan `init` untuk overlay kini menyertakan `tts: { engine, voice, available }`, sehingga overlay tahu harus meminta `/api/tts` atau langsung memakai suara browser. `GET /api/status` juga menyertakan `party: { enabled, diamondRateIdr, tier1Idr, tier2Idr, tier1Ms, tier2Ms, labels }`. Overlay juga mengekspos `window.__kota3d.debug()` untuk memeriksa jumlah warga (termasuk `vip`, posisi `y`, `armZ` saat joget), status pintu (`doorsOpen`), mood & posisi/tangan Pak Mayor, fase bicara (`talking`, `camMode`, `camBlend`), status pesta (`party: { tier, elapsed, duration, bursts }`), waktu, dan draw call.
+Perbedaan kecil: pesan `init` untuk overlay kini menyertakan `tts: { engine, voice, available }`, sehingga overlay tahu harus meminta `/api/tts` atau langsung memakai suara browser. `GET /api/status` juga menyertakan `party: { enabled, diamondRateIdr, tier1Idr, tier2Idr, tier1Ms, tier2Ms, labels }`. Overlay juga mengekspos `window.__kota3d.debug()` untuk memeriksa jumlah warga (termasuk `vip`, posisi `y`, `armZ` saat joget), status pintu (`doorsOpen`), mood & posisi/tangan Pak Mayor, fase bicara (`talking`, `camMode`, `camBlend`), status pesta (`party: { tier, elapsed, duration, bursts }`), bintang (`stars: { count, sparkles, visible, fade, time }`), waktu, dan draw call.
 
 Payload `decision` sama seperti versi pertama, ditambah:
 
@@ -397,6 +398,7 @@ npm test
 - **Pesta Joget**: gift 300 diamond (Rp 60.000) memicu `party.tier: "joget"` 9 dtk; banner `PESTA JOGET!` + nama/item/rupiah tampil, Pak Mayor & semua warga joget (tangan terangkat, lompat, warga berhenti berjalan), pesta tetap jalan saat Pak Mayor sedang bicara (bicara tetap prioritas), lalu berakhir otomatis dan warga kembali berjalan;
 - **Pesta Raya**: gift 600 diamond (Rp 120.000) memicu `party.tier: "pesta"` 14 dtk, masih aktif setelah ±8 dtk, banner `PESTA RAYA!`; beberapa gift beruntun diantrikan dan tampil bergantian; **Reset data** membatalkan pesta aktif;
 - **control room Pesta Joget**: panel menampilkan ambang dari server (`Rp 50.000` / `Rp 100.000` / `Rp 200 / diamond`), tombol **Tes Pesta Joget** & **Tes Pesta Raya** memicu pesta di preview + toast; dengan **Suara: On**, pesan `kota-receh:party` (tier + durasi) dikirim ke parent untuk memutar musik;
+- **bintang kelap-kelip**: malam 21:00 menampilkan 620 bintang + 30 bintang kilau (`visible: true`, `fade: 1`), waktu shader terus berjalan, dan piksel area langit berubah jelas antar frame (bukti kedip); senja 18:45 mulai muncul dengan fade parsial (`0,764`); siang 12:00 bintang disembunyikan (`visible: false`, `fade: 0`); preview control room (resolusi internal 0,72×) juga jalan tanpa error shader;
 - **siklus waktu** → dicek pada 05:00 (subuh, matahari oranye), 05:45, 12:00 (siang), 17:30 (senja, matahari oranye), 18:15, dan 21:00 (malam); chip **Suasana kota** di control room mengganti preview, `Waktu asli` kembali ke jam komputer; allow/ban tetap berjalan normal saat subuh;
 - TTS server (prefetch audio untuk `speech`) diuji lewat API test dengan TTS palsu; fallback Web Speech & estimasi durasi diuji di browser;
 - tidak ada error di console.

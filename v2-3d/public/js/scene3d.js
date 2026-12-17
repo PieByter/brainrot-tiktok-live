@@ -650,6 +650,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     gateLightColor: new THREE.Color(0xffc575),
     sunVis: 0,
     sunArc: 0,
+    star: 1,
   };
 
   // Kamera: sedikit ke kiri supaya gerbang berada di kanan-tengah, Pak Mayor di kiri.
@@ -795,24 +796,142 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
 
   // ── Langit: bintang, bulan, bukit, balon udara ───────────────────────────
 
+  // ── Bintang malam dengan kelap-kelip (ShaderMaterial, 1 draw call) ───────
+  // Tiap bintang punya fase, kecepatan, ukuran, warna, dan kedalaman kedip sendiri;
+  // sebagian bintang istimewa punya kilau 4 sirip (sparkle) yang memancar saat puncak.
+
+  const STAR_COUNT = 620;
+  const STAR_SPARKLE_COUNT = 30;
+  const STAR_PIXEL_SCALE = 1080 * 0.5 * (preview ? 0.72 : 0.85);
   const starGeoPoints = new THREE.BufferGeometry();
+  const starUniforms = {
+    uTime: { value: 0 },
+    uFade: { value: 1 },
+    uScale: { value: STAR_PIXEL_SCALE },
+  };
   {
-    const count = 330;
-    const pos = new Float32Array(count * 3);
-    let seed = 4242;
+    const pos = new Float32Array(STAR_COUNT * 3);
+    const colors = new Float32Array(STAR_COUNT * 3);
+    const sizes = new Float32Array(STAR_COUNT);
+    const phases = new Float32Array(STAR_COUNT);
+    const speeds = new Float32Array(STAR_COUNT);
+    const depths = new Float32Array(STAR_COUNT);
+    const sparkles = new Float32Array(STAR_COUNT);
+    let seed = 20260317;
     const rnd = () => {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return seed / 4294967296;
     };
-    for (let i = 0; i < count; i += 1) {
-      pos[i * 3] = rand(-46, 46);
-      pos[i * 3 + 1] = rand(6, 34);
-      pos[i * 3 + 2] = -58 - rnd() * 20;
+    const palette = [
+      [1.0, 0.95, 0.84],
+      [1.0, 0.88, 0.7],
+      [0.82, 0.9, 1.0],
+      [1.0, 0.82, 0.92],
+      [0.92, 0.94, 1.0],
+      [0.76, 0.86, 1.0],
+    ];
+    const paletteWeights = [0, 0, 1, 1, 2, 2, 2, 3, 4, 4, 4, 5];
+    for (let i = 0; i < STAR_COUNT; i += 1) {
+      const isSparkle = i < STAR_SPARKLE_COUNT;
+      // Sebaran di pita langit yang terlihat kamera (di atas atap kota, di bawah HUD atas).
+      const x = isSparkle ? rnd() * 66 - 33 : rnd() * 92 - 46;
+      const y = isSparkle ? 7.2 + rnd() * 8.6 : 6.8 + Math.pow(rnd(), 0.95) * 9.4;
+      const z = isSparkle ? -60 - rnd() * 8 : -62 - rnd() * 19;
+      pos[i * 3] = x;
+      pos[i * 3 + 1] = y;
+      pos[i * 3 + 2] = z;
+      const color = palette[paletteWeights[Math.floor(rnd() * paletteWeights.length)]];
+      const brightness = isSparkle ? 0.96 + rnd() * 0.04 : 0.76 + rnd() * 0.24;
+      colors[i * 3] = color[0] * brightness;
+      colors[i * 3 + 1] = color[1] * brightness;
+      colors[i * 3 + 2] = color[2] * brightness;
+      sizes[i] = isSparkle ? 1.45 + rnd() * 0.85 : 0.42 + Math.pow(rnd(), 1.6) * 0.85;
+      phases[i] = rnd() * TAU;
+      speeds[i] = isSparkle ? 1.35 + rnd() * 1.65 : 1.0 + rnd() * 2.9;
+      depths[i] = isSparkle ? 0.9 : 0.55 + rnd() * 0.4;
+      sparkles[i] = isSparkle ? 1 : 0;
     }
     starGeoPoints.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    starGeoPoints.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+    starGeoPoints.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+    starGeoPoints.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+    starGeoPoints.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
+    starGeoPoints.setAttribute('aDepth', new THREE.BufferAttribute(depths, 1));
+    starGeoPoints.setAttribute('aSparkle', new THREE.BufferAttribute(sparkles, 1));
   }
-  const starMat = new THREE.PointsMaterial({ color: 0xfff2cf, size: 0.34, sizeAttenuation: true, transparent: true, opacity: 0.85, depthWrite: false, fog: false });
+  const starMat = new THREE.ShaderMaterial({
+    uniforms: starUniforms,
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `
+      uniform float uTime;
+      uniform float uFade;
+      uniform float uScale;
+      attribute vec3 aColor;
+      attribute float aSize;
+      attribute float aPhase;
+      attribute float aSpeed;
+      attribute float aDepth;
+      attribute float aSparkle;
+      varying vec3 vColor;
+      varying float vTwinkle;
+      varying float vSparkle;
+      void main() {
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        float wave = 0.5 + 0.5 * sin(uTime * aSpeed + aPhase);
+        float shimmer = 0.5 + 0.5 * sin(uTime * (aSpeed * 2.31 + 0.7) + aPhase * 1.73 + 1.1);
+        float twinkle;
+        float pulse;
+        if (aSparkle > 0.5) {
+          float flare = pow(wave, 2.4);
+          twinkle = 0.34 + 0.98 * flare + 0.14 * shimmer;
+          pulse = 0.68 + 0.78 * flare + 0.08 * shimmer;
+        } else {
+          float combined = wave * 0.72 + shimmer * 0.28;
+          twinkle = mix(1.0, 0.24 + 0.94 * combined, aDepth);
+          pulse = 0.88 + 0.3 * wave;
+        }
+        vColor = aColor;
+        vSparkle = aSparkle;
+        vTwinkle = twinkle * uFade;
+        gl_PointSize = aSize * pulse * uScale / max(1.0, -mvPosition.z) * (0.45 + 0.55 * uFade);
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vColor;
+      varying float vTwinkle;
+      varying float vSparkle;
+      void main() {
+        vec2 p = gl_PointCoord - vec2(0.5);
+        float d2 = dot(p, p);
+        if (d2 > 0.25) discard;
+        float d = sqrt(d2);
+        float halo = pow(1.0 - smoothstep(0.0, 0.5, d), 2.7);
+        float core = pow(1.0 - smoothstep(0.0, 0.16, d), 1.5);
+        float rays = 0.0;
+        if (vSparkle > 0.5) {
+          vec2 ap = abs(p);
+          float lineH = (1.0 - smoothstep(0.0, 0.058, ap.y)) * (1.0 - smoothstep(0.04, 0.48, ap.x));
+          float lineV = (1.0 - smoothstep(0.0, 0.058, ap.x)) * (1.0 - smoothstep(0.04, 0.48, ap.y));
+          float lineD = max(
+            (1.0 - smoothstep(0.0, 0.04, abs(p.x - p.y))) * (1.0 - smoothstep(0.08, 0.3, max(ap.x, ap.y))),
+            (1.0 - smoothstep(0.0, 0.04, abs(p.x + p.y))) * (1.0 - smoothstep(0.08, 0.3, max(ap.x, ap.y)))
+          );
+          rays = max(lineH, lineV) + lineD * 0.22;
+        }
+        float alpha = (halo * 0.85 + core * 0.95 + rays * 0.85) * vTwinkle;
+        if (alpha < 0.004) discard;
+        vec3 color = mix(vColor, vec3(1.0), clamp(core * 0.55 + rays * 0.45, 0.0, 1.0));
+        gl_FragColor = vec4(color * (0.92 + 0.35 * core), clamp(alpha, 0.0, 1.0));
+      }
+    `,
+  });
   const stars = new THREE.Points(starGeoPoints, starMat);
+  stars.frustumCulled = false;
+  stars.renderOrder = -1; // paling belakang; depthTest tetap menutup bintang di balik bangunan
   scene.add(stars);
 
   // Bulan (memudar otomatis saat pagi/siang)
@@ -2842,8 +2961,10 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       target.material.color.copy(target.base).multiplyScalar(day.ground);
     }
 
-    // 6. Bintang, bulan, awan.
-    stars.material.opacity = day.star * (0.72 + Math.sin(time * 0.8) * 0.12);
+    // 6. Bintang (kelap-kelip per bintang), bulan, awan.
+    dayState.star = day.star;
+    starUniforms.uTime.value = time;
+    starUniforms.uFade.value = day.star;
     stars.visible = day.star > 0.01;
     moonMat.opacity = day.moon;
     moonHalGlowMat.opacity = 0.55 * day.moon;
@@ -3441,6 +3562,13 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
         camBlend: Number(state.camBlend.toFixed(3)),
         mayorPosY: Number(mayorRoot.position.y.toFixed(3)),
         mayorRightArmZ: Number(mayor.rightArm.rotation.z.toFixed(2)),
+        stars: {
+          count: STAR_COUNT,
+          sparkles: STAR_SPARKLE_COUNT,
+          visible: stars.visible,
+          fade: Number(dayState.star.toFixed(3)),
+          time: Number(starUniforms.uTime.value.toFixed(2)),
+        },
         party: state.party
           ? {
               tier: state.party.tier,
