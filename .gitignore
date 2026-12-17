@@ -1,0 +1,10 @@
+# Dependencies & env untuk semua versi
+node_modules/
+.env
+.DS_Store
+npm-debug.log*
+
+# Data runtime tiap versi
+**/data/state.json
+**/data/tts-cache/
+**/data/*.tmp

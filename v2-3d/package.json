@@ -1,0 +1,25 @@
+{
+  "name": "kota-receh-3d",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Overlay TikTok Live 3D: Pak Mayor menjaga gerbang Kota Receh dengan kota hidup di belakangnya.",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "msedge-tts": "^2.1.1",
+    "three": "^0.187.0",
+    "ws": "^8.18.3"
+  },
+  "optionalDependencies": {
+    "tiktok-live-connector": "^2.6.0"
+  }
+}

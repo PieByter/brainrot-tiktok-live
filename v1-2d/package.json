@@ -1,0 +1,24 @@
+{
+  "name": "kota-receh-live",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Overlay interaktif TikTok Live: Pak Mayor menjaga gerbang Kota Receh.",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "msedge-tts": "^2.1.1",
+    "ws": "^8.18.3"
+  },
+  "optionalDependencies": {
+    "tiktok-live-connector": "^2.6.0"
+  }
+}

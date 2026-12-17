@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kota Receh 3D — Overlay Live</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/overlay.css">
+</head>
+<body>
+  <div class="viewport">
+    <div class="stage-scale" id="stageScale">
+      <main class="stage" id="stage" data-phase="idle" data-decision="">
+
+        <!-- Panggung 3D Kota Receh -->
+        <canvas id="scene3d" class="scene3d" width="1920" height="1080" aria-hidden="true"></canvas>
+        <div class="scene-vignette" aria-hidden="true"></div>
+        <div class="scene-loading" id="sceneLoading">
+          <span class="spinner"></span>
+          <span>Membangun Kota Receh…</span>
+        </div>
+
+        <!-- Stempel raksasa di gerbang -->
+        <div class="gate-stamp" id="gateStamp" aria-hidden="true">
+          <span class="gate-stamp-text" id="gateStampText">DITERIMA!</span>
+          <span class="gate-stamp-sub">PAK MAYOR • KOTA RECEH</span>
+        </div>
+
+        <!-- Kilat alarm ban -->
+        <div class="alarm-tint" aria-hidden="true"></div>
+
+        <!-- ══════════ UI atas ══════════ -->
+        <header class="brand">
+          <div class="brand-crest" aria-hidden="true">
+            <svg viewBox="0 0 64 74">
+              <path d="M32 4 L59 13 V37 C59 54 47 65 32 70 C17 65 5 54 5 37 V13 Z" fill="#1b2654" stroke="#ffc857" stroke-width="4.5" stroke-linejoin="round"/>
+              <path d="M32 10 L53 17 V37 C53 50 44 59 32 64 C20 59 11 50 11 37 V17 Z" fill="none" stroke="rgba(255,224,138,0.32)" stroke-width="2"/>
+              <path d="M21 47 V33 A11 11 0 0 1 43 33 V47 Z" fill="#ffc857"/>
+              <path d="M27 47 V35 A5 5 0 0 1 37 35 V47 Z" fill="#1b2654"/>
+              <path d="M32 15 l 3.1 6.3 7 1 -5.1 4.9 1.2 6.9 -6.2 -3.3 -6.2 3.3 1.2 -6.9 -5.1 -4.9 7 -1 z" fill="#ffe08a"/>
+              <path d="M14 48 Q 32 58 50 48" fill="none" stroke="#ffc857" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <div class="brand-title">KOTA RECEH <span class="brand-3d">3D</span></div>
+            <div class="brand-sub"><span class="live-dot"></span> PAK MAYOR <span class="dot-sep">•</span> PENJAGA GERBANG</div>
+          </div>
+        </header>
+
+        <div class="prompt-ribbon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2l4 4V5L7 9H5a1 1 0 0 0-1 1Zm11.5-2.2a5.5 5.5 0 0 1 0 8.4M18 5a9 9 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>TULIS ALASANMU DI KOMENTAR <span class="ribbon-sep">•</span> PAK MAYOR YANG PUTUSKAN!</span>
+        </div>
+
+        <div class="top-stats">
+          <div class="stat stat--allow">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="stat-text"><strong id="statAllow">0</strong><span class="stat-label">DITERIMA</span></div>
+          </div>
+          <div class="stat stat--reject">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>
+            </div>
+            <div class="stat-text"><strong id="statReject">0</strong><span class="stat-label">DITOLAK</span></div>
+          </div>
+          <div class="stat stat--ban">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6.4 17.6l11.2-11.2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+            </div>
+            <div class="stat-text"><strong id="statBan">0</strong><span class="stat-label">DIBANNED</span></div>
+          </div>
+        </div>
+
+        <!-- ══════════ Papan warga & hall of shame ══════════ -->
+        <aside class="board">
+          <div class="board-head board-head--citizens">
+            <div class="board-head-icon">
+              <svg viewBox="0 0 24 24"><path d="M12 3.2l2.5 5.1 5.6.8-4 4 .9 5.6-5-2.7-5 2.7.9-5.6-4-4 5.6-.8z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>
+            </div>
+            <div>
+              <div class="board-head-title">WARGA KOTA</div>
+              <div class="board-head-sub">Yang resmi mendapat cap Pak Mayor</div>
+            </div>
+            <div class="board-count" id="citizenCount">0/7</div>
+          </div>
+          <div class="board-list" id="citizenList"></div>
+
+          <div class="board-divider"></div>
+
+          <div class="board-head board-head--shame">
+            <div class="board-head-icon">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M6.4 17.6l11.2-11.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            </div>
+            <div>
+              <div class="board-head-title">HALL OF SHAME</div>
+              <div class="board-head-sub">Yang berani bikin ulah di gerbang</div>
+            </div>
+            <div class="board-count" id="shameCount">0/5</div>
+          </div>
+          <div class="board-list" id="shameList"></div>
+
+          <div class="board-footer">
+            <div class="board-footer-title">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm3 5h8M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              CARA MASUK KOTA
+            </div>
+            <ol>
+              <li><span class="step-num">1</span> Komentar alasan kreatifmu di live</li>
+              <li><span class="step-num">2</span> Pak Mayor menilai dengan galak</li>
+              <li><span class="step-num">3</span> Diterima? Jalan-jalan di kota 3D!</li>
+            </ol>
+          </div>
+        </aside>
+
+        <!-- ══════════ Kartu keputusan ══════════ -->
+        <section class="decision-card" id="decisionCard">
+          <div class="card-idle">
+            <div class="idle-icon">
+              <svg viewBox="0 0 24 24"><path d="M4 20V10l8-6 8 6v10h-5v-6H9v6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </div>
+            <div class="idle-copy">
+              <div class="idle-title">Kota Receh hidup di balik gerbang — siapa yang berani masuk?</div>
+              <div class="idle-sub">Tulis alasan terbaikmu di komentar. Yang diterima Pak Mayor bakal jalan-jalan di kota 3D!</div>
+            </div>
+            <div class="idle-badge"><span class="idle-pulse"></span> SIAP MENILAI</div>
+          </div>
+
+          <div class="card-active">
+            <div class="entrant-block">
+              <div class="card-avatar" id="cardAvatar">W</div>
+              <div class="card-person">
+                <div class="card-name" id="cardName">warga</div>
+                <div class="source-chip" id="sourceChip" data-kind="ai">UJI AI</div>
+                <div class="card-person-sub">mengajukan izin masuk</div>
+              </div>
+            </div>
+            <div class="card-divider"></div>
+            <div class="message-block">
+              <div class="message-group">
+                <div class="message-label">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+                  ALASAN
+                </div>
+                <div class="comment-text" id="cardComment">—</div>
+              </div>
+              <div class="message-group">
+                <div class="message-label message-label--reply">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.4 5.9.8-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.2 5.9-.8z" fill="currentColor"/></svg>
+                  KATA PAK MAYOR
+                </div>
+                <div class="reply-text is-pending" id="cardReply">Sedang menimbang alasanmu…</div>
+              </div>
+            </div>
+            <div class="outcome">
+              <div class="outcome-review">
+                <span class="spinner"></span>
+                <span>MENILAI…</span>
+                <span class="scan-bar"><i></i></span>
+              </div>
+              <div class="outcome-result">
+                <span class="outcome-kicker">PUTUSAN PAK MAYOR</span>
+                <strong class="outcome-label" id="outcomeLabel">DITERIMA!</strong>
+                <span class="outcome-sub" id="outcomeSub">oleh Pak Mayor</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+  <div class="offline-note" id="offlineNote">Menghubungkan ke server Kota Receh…</div>
+
+  <script type="module" src="/js/overlay.js"></script>
+</body>
+</html>

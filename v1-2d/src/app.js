@@ -1,0 +1,440 @@
+// Server Kota Receh: Express + WebSocket + antrean live + AI judge.
+
+import http from 'node:http';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import express from 'express';
+import { WebSocketServer, WebSocket } from 'ws';
+
+import { loadConfig } from './config.js';
+import { createStore } from './store.js';
+import { SequentialQueue } from './queue.js';
+import { createTikTokService } from './tiktok.js';
+import { createTtsService, MAX_TTS_TEXT_LENGTH } from './tts.js';
+import {
+  DECISIONS,
+  STATIC_REPLIES,
+  buildDecision,
+  createJudge,
+  manualDecisionReply,
+} from './judge.js';
+import { normalizeComment, sanitizeUsername } from './text.js';
+
+const HEARTBEAT_MS = 25000;
+
+export function createKotaRecehApp(options = {}) {
+  const config = options.config ?? loadConfig();
+  const logger = options.logger ?? console;
+  const fetchImpl = options.fetchImpl ?? fetch;
+
+  const store = createStore({ dataDir: config.dataDir, logger });
+  const judge = options.judge ?? createJudge(config, logger, fetchImpl);
+  const tts = options.tts ?? createTtsService({ config, logger });
+  let lastTtsErrorLog = 0;
+
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '16kb' }));
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
+
+  const server = http.createServer(app);
+  const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16 * 1024 });
+  /** @type {Map<import('ws').WebSocket, { role: 'overlay' | 'control' | 'unknown', isAlive: boolean }>} */
+  const clients = new Map();
+
+  let heartbeatTimer = null;
+  let closing = false;
+
+  function countRole(role) {
+    let count = 0;
+    for (const client of clients.values()) {
+      if (client.role === role) count += 1;
+    }
+    return count;
+  }
+
+  function safeSend(ws, payload) {
+    if (ws.readyState !== WebSocket.OPEN) return;
+    try {
+      ws.send(JSON.stringify(payload));
+    } catch (error) {
+      logger.warn(`[ws] Gagal mengirim pesan: ${error.message}`);
+    }
+  }
+
+  function broadcast(payload, { role = null } = {}) {
+    const serialized = JSON.stringify(payload);
+    for (const [ws, client] of clients) {
+      if (role && client.role !== role) continue;
+      if (ws.readyState !== WebSocket.OPEN) continue;
+      try {
+        ws.send(serialized);
+      } catch (error) {
+        logger.warn(`[ws] Gagal broadcast: ${error.message}`);
+      }
+    }
+  }
+
+  const tiktok = createTikTokService({
+    config,
+    logger,
+    onChat: (chat) => {
+      liveQueue.enqueue(chat);
+    },
+    onStatusChange: () => {
+      broadcast({ type: 'status', status: getStatus() }, { role: 'control' });
+    },
+  });
+
+  const liveQueue = new SequentialQueue({
+    intervalMs: config.aiIntervalMs,
+    maxSize: config.maxQueueSize,
+    logger,
+    onProcess: async (item) => {
+      const decision = await processWithAI({
+        username: item.username,
+        comment: item.comment,
+        source: 'tiktok',
+      });
+      logger.log(
+        `[live] @${decision.username} → ${decision.decision.toUpperCase()} (${decision.engine}) | ${decision.reply}`,
+      );
+    },
+    onChange: (queue) => {
+      broadcast({ type: 'queue', queue });
+    },
+  });
+
+  function getStatus() {
+    return {
+      ok: true,
+      ai: judge.getInfo(),
+      tts: tts.getInfo(),
+      tiktok: tiktok.snapshot(),
+      overlay: { connected: countRole('overlay') > 0, clients: countRole('overlay') },
+      control: { clients: countRole('control') },
+      queue: liveQueue.snapshot(),
+      limits: store.limits,
+      serverTime: Date.now(),
+    };
+  }
+
+  /**
+   * Siapkan audio TTS SEBELUM keputusan diumumkan ke overlay.
+   * Dengan begitu, saat Pak Mayor "mengungkap" balasan, suaranya sudah ada di cache server
+   * dan bisa diputar tepat waktu. Kalau gagal/lambat, keputusan tetap dikirim (overlay fallback).
+   */
+  async function prepareTts(decision) {
+    if (tts.getInfo().engine !== 'edge') return;
+    let timer = null;
+    try {
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          const error = new Error('TTS melewati batas waktu tunggu.');
+          error.code = 'TTS_TIMEOUT';
+          reject(error);
+        }, config.ttsWaitMs ?? 7000);
+        timer.unref?.();
+      });
+      await Promise.race([tts.synthesize(decision.reply, decision.decision), timeout]);
+    } catch (error) {
+      const now = Date.now();
+      if (now - lastTtsErrorLog > 15000) {
+        lastTtsErrorLog = now;
+        logger.warn(`[tts] Suara belum siap untuk keputusan ini (${error?.code ?? 'error'}): ${error?.message ?? error}`);
+      }
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function publishDecision(payload) {
+    const decision = buildDecision(payload);
+    await prepareTts(decision);
+    const state = store.record(decision);
+    broadcast({
+      type: 'decision',
+      decision,
+      state,
+      queue: liveQueue.snapshot(),
+    });
+    return { decision, state };
+  }
+
+  async function processWithAI({ username, comment, source = 'test' }) {
+    const cleanUsername = sanitizeUsername(username);
+    const cleanComment = normalizeComment(comment, config.maxCommentLength);
+    const result = await judge.judge({ username: cleanUsername, comment: cleanComment });
+    const { decision } = await publishDecision({
+      id: randomUUID(),
+      username: result.username ?? cleanUsername,
+      comment: result.comment ?? cleanComment,
+      decision: result.decision,
+      reply: result.reply,
+      mood: result.mood,
+      engine: result.engine,
+      source,
+      model: result.model,
+      reason: result.reason,
+      ts: Date.now(),
+    });
+    return decision;
+  }
+
+  // ── HTTP API ────────────────────────────────────────────────────────────
+
+  app.get('/api/status', (req, res) => {
+    res.json({ ...getStatus(), state: store.getState() });
+  });
+
+  app.post('/api/test/judge', async (req, res) => {
+    const body = req.body ?? {};
+    const comment = normalizeComment(body.comment, config.maxCommentLength);
+    if (!comment) {
+      res.status(400).json({ error: 'Tulis komentar terlebih dahulu.' });
+      return;
+    }
+    const username = sanitizeUsername(body.username);
+    try {
+      const decision = await processWithAI({ username, comment, source: 'test' });
+      res.json({ ok: true, decision, state: store.getState() });
+    } catch (error) {
+      logger.warn(`[api] Gagal menilai komentar: ${error?.message ?? error}`);
+      res.status(500).json({ error: 'Pak Mayor sedang pusing. Coba lagi sebentar.' });
+    }
+  });
+
+  app.post('/api/test/manual', async (req, res) => {
+    const body = req.body ?? {};
+    const decisionValue = String(body.decision ?? '').trim().toLowerCase();
+    if (!DECISIONS.includes(decisionValue)) {
+      res.status(400).json({ error: 'Keputusan harus allow, reject, atau ban.' });
+      return;
+    }
+    try {
+      const username = sanitizeUsername(body.username);
+      const comment = normalizeComment(body.comment, config.maxCommentLength) || '(tidak memberikan alasan)';
+      const customReply = normalizeComment(body.reply, 160);
+      const reply = customReply || manualDecisionReply(decisionValue, `${username}:${comment}:${Date.now()}`);
+      const { decision, state } = await publishDecision({
+        id: randomUUID(),
+        username,
+        comment,
+        decision: decisionValue,
+        reply,
+        mood: decisionValue === 'allow' ? 'happy' : decisionValue === 'reject' ? 'bored' : 'angry',
+        engine: 'manual',
+        source: 'manual',
+        reason: 'manual',
+        ts: Date.now(),
+      });
+      res.json({ ok: true, decision, state });
+    } catch (error) {
+      logger.warn(`[api] Gagal membuat keputusan manual: ${error?.message ?? error}`);
+      res.status(500).json({ error: 'Gagal mengirim keputusan manual.' });
+    }
+  });
+
+  app.post('/api/reset', (req, res) => {
+    const state = store.reset();
+    liveQueue.clear();
+    broadcast({ type: 'state', state });
+    res.json({ ok: true, state });
+  });
+
+  // Text-to-Speech server-side (Edge Read Aloud). Overlay memakai ini dulu; kalau gagal,
+  // otomatis fallback ke Web Speech API di browser.
+  app.get('/api/tts', async (req, res) => {
+    if (tts.getInfo().engine !== 'edge') {
+      res.status(503).json({ error: 'TTS server nonaktif (TTS_ENGINE=browser).' });
+      return;
+    }
+    const text = normalizeComment(req.query.text, MAX_TTS_TEXT_LENGTH);
+    if (!text) {
+      res.status(400).json({ error: 'Parameter text wajib diisi.' });
+      return;
+    }
+    const decision = ['allow', 'reject', 'ban'].includes(String(req.query.decision))
+      ? String(req.query.decision)
+      : 'allow';
+    try {
+      const audio = await tts.synthesize(text, decision);
+      res.set('Content-Type', 'audio/mpeg');
+      res.set('Cache-Control', 'public, max-age=31536000, immutable');
+      res.send(audio);
+    } catch (error) {
+      const now = Date.now();
+      if (now - lastTtsErrorLog > 15000) {
+        lastTtsErrorLog = now;
+        logger.warn(`[tts] Gagal membuat suara, overlay akan memakai suara browser: ${error?.message ?? error}`);
+      }
+      res.status(502).json({ error: 'Suara Pak Mayor sedang tidak tersedia.' });
+    }
+  });
+
+  app.use('/api', (req, res) => {
+    res.status(404).json({ error: 'Endpoint tidak ditemukan.' });
+  });
+
+  // ── Static files ────────────────────────────────────────────────────────
+
+  app.get('/overlay', (req, res) => {
+    res.sendFile(path.join(config.publicDir, 'overlay.html'));
+  });
+  app.get('/favicon.ico', (req, res) => {
+    res.type('image/svg+xml').sendFile(path.join(config.publicDir, 'assets', 'favicon.svg'));
+  });
+  app.use(
+    express.static(config.publicDir, {
+      extensions: ['html'],
+      index: 'index.html',
+      maxAge: 0,
+      etag: false,
+    }),
+  );
+  app.use((req, res) => {
+    res.status(404).sendFile(path.join(config.publicDir, '404.html'));
+  });
+
+  // Error handler (termasuk JSON yang rusak).
+  // eslint-disable-next-line no-unused-vars
+  app.use((error, req, res, next) => {
+    if (error?.type === 'entity.parse.failed') {
+      res.status(400).json({ error: 'Format JSON tidak valid.' });
+      return;
+    }
+    if (error?.type === 'entity.too.large') {
+      res.status(413).json({ error: 'Data yang dikirim terlalu besar.' });
+      return;
+    }
+    logger.warn(`[http] Error: ${error?.message ?? error}`);
+    if (res.headersSent) return;
+    res.status(500).json({ error: 'Terjadi kesalahan di server.' });
+  });
+
+  // ── WebSocket ───────────────────────────────────────────────────────────
+
+  wss.on('connection', (ws) => {
+    const client = { role: 'unknown', isAlive: true };
+    clients.set(ws, client);
+
+    ws.on('pong', () => {
+      client.isAlive = true;
+    });
+
+    ws.on('message', (raw) => {
+      let message;
+      try {
+        message = JSON.parse(String(raw));
+      } catch {
+        return;
+      }
+      if (!message || typeof message !== 'object') return;
+
+      if (message.type === 'hello') {
+        const nextRole = message.role === 'overlay' ? 'overlay' : message.role === 'control' ? 'control' : 'unknown';
+        const previousRole = client.role;
+        client.role = nextRole;
+
+        if (nextRole === 'overlay') {
+          safeSend(ws, {
+            type: 'init',
+            state: store.getState(),
+            queue: liveQueue.snapshot(),
+            limits: store.limits,
+          });
+        } else if (nextRole === 'control') {
+          safeSend(ws, {
+            type: 'init',
+            state: store.getState(),
+            queue: liveQueue.snapshot(),
+            status: getStatus(),
+            recent: store.getState().recent,
+          });
+        }
+
+        if (previousRole !== nextRole) {
+          broadcast({ type: 'status', status: getStatus() }, { role: 'control' });
+        }
+      }
+
+      if (message.type === 'ping') {
+        safeSend(ws, { type: 'pong', t: Date.now() });
+      }
+    });
+
+    ws.on('close', () => {
+      const role = client.role;
+      clients.delete(ws);
+      if (role !== 'unknown') {
+        broadcast({ type: 'status', status: getStatus() }, { role: 'control' });
+      }
+    });
+
+    ws.on('error', (error) => {
+      logger.warn(`[ws] Koneksi error: ${error.message}`);
+    });
+  });
+
+  function startHeartbeat() {
+    heartbeatTimer = setInterval(() => {
+      for (const [ws, client] of clients) {
+        if (!client.isAlive) {
+          ws.terminate();
+          clients.delete(ws);
+          continue;
+        }
+        client.isAlive = false;
+        try {
+          ws.ping();
+        } catch {
+          // akan dibersihkan oleh event close
+        }
+      }
+    }, HEARTBEAT_MS);
+    heartbeatTimer.unref?.();
+  }
+
+  async function start() {
+    startHeartbeat();
+    if (config.tiktokUsername) {
+      await tiktok.start();
+    }
+
+    // Pemanasan cache TTS untuk balasan statis, tanpa menahan startup server.
+    if (options.warmTts !== false && typeof tts.warmup === 'function' && tts.getInfo().engine === 'edge') {
+      const timer = setTimeout(() => {
+        tts.warmup(STATIC_REPLIES, { concurrency: 2 }).catch(() => {});
+      }, 900);
+      timer.unref?.();
+    }
+  }
+
+  async function close() {
+    if (closing) return;
+    closing = true;
+    if (heartbeatTimer) clearInterval(heartbeatTimer);
+    liveQueue.stop();
+    await tiktok.stop();
+    for (const ws of clients.keys()) {
+      try {
+        ws.terminate();
+      } catch {
+        // abaikan
+      }
+    }
+    clients.clear();
+    await new Promise((resolve) => wss.close(() => resolve()));
+    await new Promise((resolve) => {
+      if (!server.listening) return resolve();
+      server.close(() => resolve());
+    });
+  }
+
+  return { app, server, wss, config, store, judge, tts, tiktok, liveQueue, start, close, getStatus };
+}

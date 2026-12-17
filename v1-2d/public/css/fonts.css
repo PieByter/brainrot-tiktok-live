@@ -1,0 +1,25 @@
+/* Font lokal (diunduh dari Google Fonts, lisensi OFL) supaya overlay tetap tampil rapi tanpa internet. */
+
+@font-face {
+  font-family: 'Bungee';
+  src: url('../assets/fonts/bungee-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Nunito';
+  src: url('../assets/fonts/nunito-latin.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Nunito';
+  src: url('../assets/fonts/nunito-latin-italic.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: italic;
+  font-display: swap;
+}

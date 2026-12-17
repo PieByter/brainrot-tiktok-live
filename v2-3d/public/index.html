@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Control room overlay TikTok Live Kota Receh 3D — atur, uji, dan pantau Pak Mayor serta warga yang berjalan di kota.">
+  <title>Kota Receh 3D — Control Room</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/control.css">
+</head>
+<body class="control-body">
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="Kota Receh Control Room">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 64 74">
+            <path d="M32 4 L59 13 V37 C59 54 47 65 32 70 C17 65 5 54 5 37 V13 Z" fill="#1b2654" stroke="#ffc857" stroke-width="4.5" stroke-linejoin="round"/>
+            <path d="M21 47 V33 A11 11 0 0 1 43 33 V47 Z" fill="#ffc857"/>
+            <path d="M27 47 V35 A5 5 0 0 1 37 35 V47 Z" fill="#1b2654"/>
+            <path d="M32 15 l 3.1 6.3 7 1 -5.1 4.9 1.2 6.9 -6.2 -3.3 -6.2 3.3 1.2 -6.9 -5.1 -4.9 7 -1 z" fill="#ffe08a"/>
+            <path d="M14 48 Q 32 58 50 48" fill="none" stroke="#ffc857" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">KOTA RECEH <span class="brand-3d">3D</span></span>
+          <span class="brand-tag">CONTROL ROOM · KOTA HIDUP</span>
+        </span>
+      </a>
+
+      <div class="top-status" aria-label="Status sistem">
+        <div class="pill" id="pillAi" data-state="local" title="Status otak AI">
+          <i class="pill-dot"></i><span>Otak AI</span><b id="pillAiText">Aturan lokal</b>
+        </div>
+        <div class="pill" id="pillOverlay" data-state="off" title="Status overlay OBS">
+          <i class="pill-dot"></i><span>Overlay</span><b id="pillOverlayText">Menghubungkan…</b>
+        </div>
+        <div class="pill" id="pillTiktok" data-state="off" title="Status koneksi TikTok Live">
+          <i class="pill-dot"></i><span>TikTok</span><b id="pillTiktokText">Nonaktif</b>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">LIVE 3D GATEKEEPER OVERLAY</div>
+        <h1>Atur gerbang <span>Kota Receh</span> dari sini.</h1>
+        <p>Uji keputusan Pak Mayor, lihat kota 3D yang hidup di balik gerbang, lalu tempel overlay-nya ke OBS atau TikTok LIVE Studio.</p>
+      </div>
+      <div class="hero-actions">
+        <button class="btn btn-ghost" id="btnReset" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-8 0 1 12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2l1-12M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Reset data
+        </button>
+        <a class="btn btn-gold" href="/overlay" target="_blank" rel="noopener">
+          Buka Overlay
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M11 6H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <!-- ══════════ Kolom kiri: kontrol ══════════ -->
+      <div class="col-left">
+
+        <section class="panel composer" aria-labelledby="composerTitle">
+          <div class="panel-head">
+            <div>
+              <h2 id="composerTitle"><span class="step-dot">1</span> Kirim Komentar Uji</h2>
+              <p>Simulasikan penonton yang datang ke gerbang Kota Receh.</p>
+            </div>
+            <span class="mini-badge">UJI COBA</span>
+          </div>
+
+          <form id="judgeForm" novalidate autocomplete="off">
+            <div class="field">
+              <label class="field-label" for="inputUsername">Username penonton</label>
+              <div class="input-wrap">
+                <span class="input-prefix">@</span>
+                <input id="inputUsername" name="username" type="text" maxlength="24" spellcheck="false" placeholder="budi_baik" value="budi_baik">
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="inputComment">
+                <span>Komentar / alasan masuk</span>
+                <em id="charCount">0/280</em>
+              </label>
+              <textarea id="inputComment" name="comment" rows="3" maxlength="280" placeholder="Tulis alasan kenapa kamu layak masuk Kota Receh…">Saya jago bikin kopi gratis buat warga, Pak!</textarea>
+            </div>
+
+            <div class="presets" aria-label="Contoh komentar cepat">
+              <span class="presets-label">Contoh cepat:</span>
+              <button type="button" class="chip" data-preset="creative" data-tone="green">Kreatif</button>
+              <button type="button" class="chip" data-preset="generic" data-tone="amber">Generik</button>
+              <button type="button" class="chip" data-preset="spam" data-tone="red">Spam</button>
+              <button type="button" class="chip" data-preset="inject" data-tone="violet">Tantang AI</button>
+            </div>
+
+            <div class="form-error" id="formError" role="alert" hidden></div>
+
+            <button class="btn-ai" id="btnJudge" type="submit">
+              <span class="btn-spinner" aria-hidden="true"></span>
+              <svg class="btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8zM5 16l.7 2 2 .7-2 .7L5 21.5l-.7-2.1-2-.7 2-.7z" fill="currentColor"/></svg>
+              <span class="btn-ai-copy">
+                <strong id="judgeBtnTitle">Kirim ke AI</strong>
+                <small id="judgeBtnSub">Pak Mayor menilai otomatis dengan prompt karakter</small>
+              </span>
+            </button>
+          </form>
+
+          <div class="or-divider"><span>atau putuskan manual — lewati AI</span></div>
+
+          <label class="field-label field-label--reply" for="inputReply">Balasan Pak Mayor <em>opsional untuk tombol manual</em></label>
+          <input id="inputReply" class="reply-input" type="text" maxlength="140" placeholder="Kosongkan untuk balasan otomatis…">
+
+          <div class="manual-actions">
+            <button class="btn-manual btn-manual--allow" type="button" data-manual="allow">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Izinkan
+            </button>
+            <button class="btn-manual btn-manual--reject" type="button" data-manual="reject">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>
+              Tolak
+            </button>
+            <button class="btn-manual btn-manual--ban" type="button" data-manual="ban">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6.4 17.6l11.2-11.2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+              Ban
+            </button>
+          </div>
+          <p class="composer-note">Tombol manual langsung mengirim keputusan ke overlay tanpa memanggil AI. Cocok untuk mengetes animasi.</p>
+        </section>
+
+        <section class="panel status-panel" aria-label="Status integrasi">
+          <div class="status-grid">
+            <div class="status-item" id="itemAi">
+              <span class="status-ic status-ic--ai" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+              </span>
+              <div class="status-copy">
+                <span class="status-k">Otak AI</span>
+                <b id="statusAi">Aturan lokal</b>
+                <small id="statusAiSub">Tanpa API key — tetap jalan offline</small>
+              </div>
+            </div>
+            <div class="status-item" id="itemOverlay">
+              <span class="status-ic status-ic--overlay" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 20h8M12 16.5V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </span>
+              <div class="status-copy">
+                <span class="status-k">Overlay OBS</span>
+                <b id="statusOverlay">Belum terhubung</b>
+                <small id="statusOverlaySub">Browser Source 1920×1080</small>
+              </div>
+            </div>
+            <div class="status-item" id="itemTiktok">
+              <span class="status-ic status-ic--tiktok" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M14 4v10.2a4 4 0 1 1-3.2-3.9M14 4c.6 2.7 2.4 4.3 5 4.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <div class="status-copy">
+                <span class="status-k">TikTok Live</span>
+                <b id="statusTiktok">Nonaktif</b>
+                <small id="statusTiktokSub">Isi TIKTOK_USERNAME di .env</small>
+              </div>
+            </div>
+            <div class="status-item" id="itemQueue">
+              <span class="status-ic status-ic--queue" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 7h10M4 12h13M4 17h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M18 15l2.5 2.5L18 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <div class="status-copy">
+                <span class="status-k">Antrean live</span>
+                <b id="statusQueue">0 menunggu</b>
+                <small id="statusQueueSub">Jeda 3,5 detik antar komentar live</small>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel history-panel" aria-labelledby="historyTitle">
+          <div class="panel-head">
+            <div>
+              <h2 id="historyTitle">Riwayat Keputusan</h2>
+              <p>Keputusan terakhir yang sudah dikirim ke overlay.</p>
+            </div>
+            <span class="count-chip" id="historyCount">0</span>
+          </div>
+          <div class="history-list" id="historyList"></div>
+        </section>
+
+      </div>
+
+      <!-- ══════════ Kolom kanan: preview & OBS ══════════ -->
+      <div class="col-right">
+
+        <section class="panel preview-panel" aria-labelledby="previewTitle">
+          <div class="preview-head">
+            <div class="preview-title">
+              <h2 id="previewTitle"><span class="step-dot">2</span> Preview Overlay 3D</h2>
+              <span class="live-chip"><i></i> TAYANG LANGSUNG</span>
+            </div>
+            <button class="sound-btn" id="btnSound" type="button" aria-pressed="false" title="Nyalakan efek suara & TTS di control room ini">
+              <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2.5l4.5 4V5L7.5 9H5a1 1 0 0 0-1 1Zm11-2.2a5.5 5.5 0 0 1 0 8.4M18 5a9 9 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2.5l4.5 4V5L7.5 9H5a1 1 0 0 0-1 1Zm11.5-.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span id="soundLabel">Suara: Off</span>
+            </button>
+          </div>
+
+          <div class="browser-frame">
+            <div class="browser-bar">
+              <span class="b-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="b-url" id="previewUrlText">localhost:3000/overlay</span>
+              <button class="b-copy" id="btnCopyUrl" type="button" title="Salin URL overlay untuk Browser Source OBS">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6.2A2.2 2.2 0 0 0 13.8 4H6.2A2.2 2.2 0 0 0 4 6.2v8.6A2.2 2.2 0 0 0 6.2 17H8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <span id="copyUrlLabel">Salin URL OBS</span>
+              </button>
+            </div>
+            <div class="preview-screen">
+              <iframe id="overlayPreview" src="/overlay?preview=1&amp;audio=0" title="Preview overlay Kota Receh" allow="autoplay"></iframe>
+            </div>
+          </div>
+
+          <p class="preview-note">
+            <b>Tips:</b> nyalakan <b>Suara: On</b> untuk mendengar efek & TTS di control room ini. Warga yang diterima akan langsung berjalan-jalan di kota 3D di balik gerbang. Kalau OBS sudah mengambil audio dari <code>/overlay</code>, biarkan <b>Suara: Off</b> di sini.
+          </p>
+        </section>
+
+        <section class="panel obs-panel" aria-labelledby="obsTitle">
+          <div class="panel-head">
+            <div>
+              <h2 id="obsTitle"><span class="step-dot">3</span> Pasang di OBS / TikTok LIVE Studio</h2>
+              <p>Tiga langkah singkat — overlay langsung ikut komentar live.</p>
+            </div>
+          </div>
+
+          <ol class="obs-steps">
+            <li>
+              <span class="obs-num">1</span>
+              <div>
+                <b>Tambah Browser Source</b>
+                <p>Di OBS: <b>Sources → + → Browser</b>. Di TikTok LIVE Studio: <b>Sources → Browser</b>.</p>
+              </div>
+            </li>
+            <li>
+              <span class="obs-num">2</span>
+              <div>
+                <b>Tempel URL overlay</b>
+                <p class="obs-url-line"><code id="obsUrlCode">http://localhost:3000/overlay</code><button class="inline-copy" id="btnCopyUrl2" type="button">Salin</button></p>
+              </div>
+            </li>
+            <li>
+              <span class="obs-num">3</span>
+              <div>
+                <b>Atur ukuran & audio</b>
+                <p>Lebar <b>1920</b>, tinggi <b>1080</b>. Centang <i>Control audio via OBS</i> supaya suara Pak Mayor ikut terekam.</p>
+              </div>
+            </li>
+          </ol>
+
+          <div class="obs-tip">
+            <span class="tip-ic" aria-hidden="true">!</span>
+            <p><b>Catatan:</b> “Banned” di sini hanya efek game. Ban atau mute asli di TikTok tetap lewat fitur moderator. Filter kata kasar, spam, dan prompt injection sudah aktif sebelum AI.</p>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <footer class="page-foot">
+      Kota Receh 3D · Overlay interaktif dengan kota hidup di balik gerbang · Data tersimpan lokal di <code>data/state.json</code>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/js/control.js"></script>
+</body>
+</html>

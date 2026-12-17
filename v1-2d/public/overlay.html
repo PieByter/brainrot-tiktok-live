@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kota Receh — Overlay Live</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/overlay.css">
+</head>
+<body>
+  <div class="viewport">
+    <div class="stage-scale" id="stageScale">
+      <main class="stage" id="stage" data-phase="idle" data-decision="">
+
+        <!-- ══════════ Latar Kota Receh ══════════ -->
+        <svg class="bg-art" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#070b24"/>
+              <stop offset="0.32" stop-color="#151d55"/>
+              <stop offset="0.56" stop-color="#3b2b76"/>
+              <stop offset="0.76" stop-color="#8b4278"/>
+              <stop offset="0.91" stop-color="#da6e62"/>
+              <stop offset="1" stop-color="#f6a35e"/>
+            </linearGradient>
+            <radialGradient id="moonGlowGrad" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stop-color="#ffeab5" stop-opacity="0.55"/>
+              <stop offset="0.42" stop-color="#ffcf88" stop-opacity="0.2"/>
+              <stop offset="1" stop-color="#ffcf88" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="moonGrad" cx="0.36" cy="0.3" r="0.8">
+              <stop offset="0" stop-color="#fff8e2"/>
+              <stop offset="0.55" stop-color="#ffe19a"/>
+              <stop offset="1" stop-color="#efb45d"/>
+            </radialGradient>
+            <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#544c93"/>
+              <stop offset="0.55" stop-color="#3c3674"/>
+              <stop offset="1" stop-color="#272354"/>
+            </linearGradient>
+            <linearGradient id="groundGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#3d337d"/>
+              <stop offset="0.22" stop-color="#28205e"/>
+              <stop offset="1" stop-color="#0f0c2e"/>
+            </linearGradient>
+            <linearGradient id="hillBackGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#3a2e7c"/>
+              <stop offset="1" stop-color="#251f5a"/>
+            </linearGradient>
+            <linearGradient id="hillMidGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#2b2468"/>
+              <stop offset="1" stop-color="#1c174a"/>
+            </linearGradient>
+            <radialGradient id="warmPoolGrad" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stop-color="#ffd67e" stop-opacity="0.5"/>
+              <stop offset="0.6" stop-color="#ff9f68" stop-opacity="0.16"/>
+              <stop offset="1" stop-color="#ff9f68" stop-opacity="0"/>
+            </radialGradient>
+            <pattern id="brickPattern" width="160" height="88" patternUnits="userSpaceOnUse">
+              <path d="M0 0 H160 M0 44 H160" stroke="rgba(13,12,40,0.28)" stroke-width="4" fill="none"/>
+              <path d="M44 0 V44 M118 0 V44 M0 44 V88 M82 44 V88 M160 44 V88" stroke="rgba(13,12,40,0.24)" stroke-width="4" fill="none"/>
+              <path d="M6 6 H36 M124 50 H154 M88 50 H116" stroke="rgba(255,255,255,0.06)" stroke-width="3" stroke-linecap="round" fill="none"/>
+            </pattern>
+            <pattern id="cobblePattern" width="190" height="64" patternUnits="userSpaceOnUse">
+              <rect x="4" y="5" width="82" height="24" rx="10" fill="rgba(255,255,255,0.032)" stroke="rgba(8,7,28,0.3)" stroke-width="3"/>
+              <rect x="94" y="5" width="88" height="24" rx="10" fill="rgba(255,255,255,0.022)" stroke="rgba(8,7,28,0.3)" stroke-width="3"/>
+              <rect x="-42" y="35" width="82" height="24" rx="10" fill="rgba(255,255,255,0.024)" stroke="rgba(8,7,28,0.3)" stroke-width="3"/>
+              <rect x="48" y="35" width="88" height="24" rx="10" fill="rgba(255,255,255,0.034)" stroke="rgba(8,7,28,0.3)" stroke-width="3"/>
+              <rect x="144" y="35" width="82" height="24" rx="10" fill="rgba(255,255,255,0.024)" stroke="rgba(8,7,28,0.3)" stroke-width="3"/>
+            </pattern>
+          </defs>
+
+          <!-- Langit -->
+          <rect width="1920" height="1080" fill="url(#skyGrad)"/>
+
+          <!-- Bintang -->
+          <g class="stars" fill="#fff3d0">
+            <circle cx="62" cy="72" r="2.2" class="tw tw-1"/>
+            <circle cx="148" cy="128" r="1.6" class="tw tw-2"/>
+            <circle cx="262" cy="76" r="2.4" class="tw tw-3"/>
+            <circle cx="338" cy="158" r="1.5" class="tw tw-1"/>
+            <circle cx="432" cy="62" r="2" class="tw tw-2"/>
+            <circle cx="528" cy="124" r="1.4" class="tw tw-3"/>
+            <circle cx="648" cy="64" r="2.2" class="tw tw-1"/>
+            <circle cx="760" cy="146" r="1.5" class="tw tw-2"/>
+            <circle cx="834" cy="52" r="1.8" class="tw tw-3"/>
+            <circle cx="934" cy="116" r="2.3" class="tw tw-1"/>
+            <circle cx="1042" cy="58" r="1.5" class="tw tw-2"/>
+            <circle cx="1148" cy="142" r="2.1" class="tw tw-3"/>
+            <circle cx="1246" cy="74" r="1.4" class="tw tw-1"/>
+            <circle cx="1324" cy="168" r="1.8" class="tw tw-2"/>
+            <circle cx="1432" cy="112" r="2.3" class="tw tw-3"/>
+            <circle cx="1520" cy="54" r="1.5" class="tw tw-1"/>
+            <circle cx="1624" cy="128" r="1.9" class="tw tw-2"/>
+            <circle cx="1762" cy="68" r="2.2" class="tw tw-3"/>
+            <circle cx="1876" cy="148" r="1.5" class="tw tw-1"/>
+            <circle cx="692" cy="232" r="1.4" class="tw tw-2"/>
+            <circle cx="792" cy="196" r="2" class="tw tw-3"/>
+            <circle cx="962" cy="214" r="1.3" class="tw tw-1"/>
+            <circle cx="1074" cy="186" r="1.8" class="tw tw-2"/>
+            <circle cx="1196" cy="246" r="1.4" class="tw tw-3"/>
+            <circle cx="1376" cy="244" r="1.9" class="tw tw-1"/>
+            <circle cx="1494" cy="282" r="1.3" class="tw tw-2"/>
+            <circle cx="404" cy="228" r="1.6" class="tw tw-3"/>
+            <circle cx="26" cy="326" r="1.4" class="tw tw-2"/>
+            <circle cx="548" cy="286" r="1.7" class="tw tw-1"/>
+            <circle cx="1888" cy="338" r="1.6" class="tw tw-3"/>
+            <path d="M 584 42 l 6 14 14 6 -14 6 -6 14 -6 -14 -14 -6 14 -6 z" fill="#ffe6a8" class="tw tw-2" opacity="0.9"/>
+            <path d="M 1270 30 l 5 11 11 5 -11 5 -5 11 -5 -11 -11 -5 11 -5 z" fill="#ffe6a8" class="tw tw-1" opacity="0.8"/>
+          </g>
+
+          <!-- Bulan -->
+          <circle cx="168" cy="258" r="248" fill="url(#moonGlowGrad)"/>
+          <g class="moon">
+            <circle cx="168" cy="258" r="92" fill="url(#moonGrad)"/>
+            <circle cx="132" cy="230" r="15" fill="#d89d52" opacity="0.34"/>
+            <circle cx="198" cy="278" r="21" fill="#d89d52" opacity="0.3"/>
+            <circle cx="124" cy="298" r="10" fill="#d89d52" opacity="0.3"/>
+            <circle cx="206" cy="222" r="8" fill="#d89d52" opacity="0.26"/>
+            <circle cx="164" cy="324" r="7" fill="#d89d52" opacity="0.26"/>
+            <path d="M 96 264 Q 118 204 180 184" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="6" stroke-linecap="round"/>
+          </g>
+
+          <!-- Awan lembut -->
+          <g opacity="0.52">
+            <ellipse cx="332" cy="438" rx="190" ry="24" fill="#7e529c"/>
+            <ellipse cx="426" cy="412" rx="112" ry="22" fill="#8d5ba4"/>
+            <ellipse cx="702" cy="468" rx="150" ry="20" fill="#9b5a97" opacity="0.7"/>
+            <ellipse cx="1334" cy="430" rx="216" ry="26" fill="#8e5298"/>
+            <ellipse cx="1452" cy="404" rx="130" ry="22" fill="#a05fa2"/>
+            <ellipse cx="900" cy="616" rx="360" ry="28" fill="#ffb07d" opacity="0.34"/>
+            <ellipse cx="1584" cy="614" rx="270" ry="24" fill="#ff9d7c" opacity="0.25"/>
+          </g>
+
+          <!-- Bukit jauh -->
+          <path d="M0 706 Q 170 618 350 676 T 710 666 T 1080 692 T 1440 660 T 1800 688 T 1920 664 L1920 1080 L0 1080 Z" fill="url(#hillBackGrad)" opacity="0.88"/>
+          <path d="M0 764 Q 240 704 500 742 T 1030 730 T 1540 748 T 1920 724 L1920 1080 L0 1080 Z" fill="url(#hillMidGrad)"/>
+
+          <!-- Kampung di sisi kiri -->
+          <g class="village-left">
+            <circle cx="26" cy="768" r="46" fill="#1b1a4d"/>
+            <circle cx="66" cy="738" r="38" fill="#221f5a"/>
+            <circle cx="4" cy="726" r="32" fill="#211d57"/>
+
+            <!-- Rumah belakang -->
+            <rect x="142" y="706" width="130" height="146" fill="#2e2869"/>
+            <path d="M 128 714 L 207 634 L 286 714 Z" fill="#1c184b" stroke="#141238" stroke-width="6" stroke-linejoin="round"/>
+            <rect x="164" y="730" width="25" height="31" rx="5" fill="#ffd376"/>
+            <rect x="224" y="730" width="25" height="31" rx="5" fill="#ffc76b"/>
+            <path d="M 164 745 H 189 M 176.5 730 V 761 M 224 745 H 249 M 236.5 730 V 761" stroke="#b9773a" stroke-width="3" opacity="0.7"/>
+
+            <!-- Menara jam -->
+            <rect x="290" y="668" width="58" height="184" fill="#2f296c"/>
+            <path d="M 280 674 L 319 612 L 358 674 Z" fill="#1b1849" stroke="#141238" stroke-width="6" stroke-linejoin="round"/>
+            <circle cx="319" cy="700" r="17" fill="#ffe3a9" stroke="#141238" stroke-width="5"/>
+            <path d="M 319 690 V 701 L 326 705" fill="none" stroke="#3a2c57" stroke-width="4" stroke-linecap="round"/>
+            <rect x="308" y="742" width="22" height="36" rx="6" fill="#ffcf74" opacity="0.85"/>
+
+            <!-- Rumah depan -->
+            <rect x="14" y="730" width="152" height="122" fill="#342c74"/>
+            <path d="M 0 738 L 90 646 L 180 738 Z" fill="#1d194e" stroke="#141238" stroke-width="6" stroke-linejoin="round"/>
+            <path d="M 14 736 L 90 658" fill="none" stroke="#ff9b7e" stroke-width="4" stroke-linecap="round" opacity="0.4"/>
+            <rect x="134" y="668" width="22" height="54" rx="4" fill="#241f5c" stroke="#141238" stroke-width="5"/>
+            <rect x="42" y="760" width="30" height="38" rx="6" fill="#ffd57c"/>
+            <rect x="106" y="760" width="30" height="38" rx="6" fill="#ffca6f"/>
+            <rect x="76" y="800" width="30" height="52" rx="7" fill="#19163f"/>
+            <circle cx="99" cy="827" r="3.5" fill="#ffd166"/>
+            <path d="M 42 779 H 72 M 57 760 V 798 M 106 779 H 136 M 121 760 V 798" stroke="#b9773a" stroke-width="3" opacity="0.7"/>
+          </g>
+
+          <!-- Tembok kota di belakang gerbang -->
+          <g class="town-wall">
+            <g fill="#4c4589" stroke="#17163f" stroke-width="6">
+              <rect x="626" y="408" width="48" height="44" rx="6"/>
+              <rect x="710" y="408" width="48" height="44" rx="6"/>
+              <rect x="794" y="408" width="48" height="44" rx="6"/>
+              <rect x="878" y="408" width="48" height="44" rx="6"/>
+              <rect x="962" y="408" width="48" height="44" rx="6"/>
+              <rect x="1046" y="408" width="48" height="44" rx="6"/>
+              <rect x="1130" y="408" width="48" height="44" rx="6"/>
+              <rect x="1214" y="408" width="48" height="44" rx="6"/>
+              <rect x="1298" y="408" width="48" height="44" rx="6"/>
+              <rect x="1382" y="408" width="48" height="44" rx="6"/>
+              <rect x="1466" y="408" width="48" height="44" rx="6"/>
+              <rect x="1550" y="408" width="48" height="44" rx="6"/>
+            </g>
+            <rect x="620" y="440" width="976" height="422" rx="4" fill="url(#wallGrad)"/>
+            <rect x="620" y="440" width="976" height="422" rx="4" fill="url(#brickPattern)"/>
+            <rect x="620" y="440" width="976" height="422" rx="4" fill="none" stroke="#17163f" stroke-width="6"/>
+            <rect x="623" y="443" width="970" height="10" fill="rgba(255,255,255,0.07)"/>
+            <path d="M 792 470 q 24 -22 44 -4 q 16 -14 34 6 q 22 2 22 26 l -8 48 q -28 12 -50 -4 q -26 10 -46 -8 Z" fill="#2f5b5c" opacity="0.55"/>
+          </g>
+
+          <!-- Tanah & jalan batu -->
+          <rect x="0" y="846" width="1920" height="234" fill="url(#groundGrad)"/>
+          <rect x="0" y="846" width="1920" height="234" fill="url(#cobblePattern)"/>
+          <rect x="0" y="846" width="1920" height="9" fill="rgba(255,255,255,0.08)"/>
+          <ellipse cx="1120" cy="860" rx="340" ry="48" fill="url(#warmPoolGrad)"/>
+          <path d="M 0 850 H 1920" stroke="#17143f" stroke-width="5" opacity="0.55"/>
+        </svg>
+
+        <!-- ══════════ Gerbang Kota ══════════ -->
+        <div class="gate" id="gate">
+          <div class="gate-aura"></div>
+
+          <div class="gate-opening" aria-hidden="true">
+            <div class="gate-interior">
+              <div class="interior-rays"></div>
+              <svg viewBox="0 0 360 575" preserveAspectRatio="xMidYMax slice">
+                <circle cx="180" cy="256" r="112" fill="#fff4c8" opacity="0.92"/>
+                <circle cx="180" cy="256" r="150" fill="#ffe6a3" opacity="0.3"/>
+                <!-- jalan masuk -->
+                <path d="M 132 420 L 228 420 L 320 575 L 40 575 Z" fill="#c45e51" opacity="0.62"/>
+                <path d="M 150 420 L 210 420 L 262 575 L 98 575 Z" fill="#ffd98d" opacity="0.45"/>
+                <!-- rumah kiri -->
+                <rect x="-10" y="346" width="112" height="230" fill="#8f3a56" opacity="0.86"/>
+                <path d="M -20 352 L 46 284 L 114 352 Z" fill="#6d294c" opacity="0.92"/>
+                <rect x="16" y="384" width="26" height="34" rx="5" fill="#ffe08a"/>
+                <rect x="60" y="384" width="26" height="34" rx="5" fill="#ffd376"/>
+                <rect x="36" y="478" width="32" height="74" rx="7" fill="#5a2146"/>
+                <!-- rumah kanan -->
+                <rect x="256" y="366" width="114" height="210" fill="#8a3758" opacity="0.86"/>
+                <path d="M 246 372 L 312 306 L 380 372 Z" fill="#6a284c" opacity="0.92"/>
+                <rect x="276" y="400" width="26" height="32" rx="5" fill="#ffe08a"/>
+                <rect x="320" y="400" width="26" height="32" rx="5" fill="#ffd376"/>
+                <rect x="294" y="484" width="32" height="70" rx="7" fill="#5a2146"/>
+                <!-- menara jam tengah -->
+                <rect x="164" y="286" width="32" height="144" fill="#7a3052" opacity="0.92"/>
+                <path d="M 156 290 L 180 246 L 204 290 Z" fill="#612649" opacity="0.95"/>
+                <circle cx="180" cy="318" r="12" fill="#ffe6a8"/>
+                <path d="M 180 310 V 319 L 186 322" fill="none" stroke="#7a3052" stroke-width="3.5" stroke-linecap="round"/>
+                <path d="M 180 246 V 222 L 202 230 L 180 238" fill="#ffcf6b"/>
+                <!-- umbul-umbul -->
+                <path d="M 36 258 Q 180 300 324 258" fill="none" stroke="#8a3a58" stroke-width="4" opacity="0.7"/>
+                <g opacity="0.9">
+                  <path d="M 66 268 l 13 0 l -6.5 21 z" fill="#ffe08a"/>
+                  <path d="M 106 278 l 13 0 l -6.5 21 z" fill="#ff8f7a"/>
+                  <path d="M 147 284 l 13 0 l -6.5 21 z" fill="#ffe08a"/>
+                  <path d="M 188 284 l 13 0 l -6.5 21 z" fill="#8df0c5"/>
+                  <path d="M 229 280 l 13 0 l -6.5 21 z" fill="#ffe08a"/>
+                  <path d="M 270 272 l 13 0 l -6.5 21 z" fill="#ff8f7a"/>
+                  <path d="M 302 262 l 13 0 l -6.5 21 z" fill="#ffe08a"/>
+                </g>
+                <!-- kilau -->
+                <g fill="#fff8de">
+                  <circle cx="82" cy="196" r="4" opacity="0.9"/>
+                  <circle cx="278" cy="178" r="3" opacity="0.8"/>
+                  <circle cx="236" cy="122" r="2.5" opacity="0.7"/>
+                  <circle cx="120" cy="140" r="2.5" opacity="0.75"/>
+                  <path d="M 300 218 l 4 9 9 4 -9 4 -4 9 -4 -9 -9 -4 9 -4 z" opacity="0.85"/>
+                </g>
+              </svg>
+            </div>
+
+            <div class="gate-door gate-door--left">
+              <span class="door-band door-band--1"></span>
+              <span class="door-band door-band--2"></span>
+              <span class="door-band door-band--3"></span>
+              <span class="door-medallion">★</span>
+              <span class="door-handle"></span>
+            </div>
+            <div class="gate-door gate-door--right">
+              <span class="door-band door-band--1"></span>
+              <span class="door-band door-band--2"></span>
+              <span class="door-band door-band--3"></span>
+              <span class="door-medallion">★</span>
+              <span class="door-handle"></span>
+            </div>
+          </div>
+
+          <div class="gate-beam"></div>
+          <div class="gate-glow-ring"></div>
+
+          <svg class="gate-frame" viewBox="0 0 520 720" aria-hidden="true">
+            <defs>
+              <linearGradient id="stoneGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#8078b8"/>
+                <stop offset="0.55" stop-color="#5b5496"/>
+                <stop offset="1" stop-color="#443e7b"/>
+              </linearGradient>
+              <linearGradient id="pillarGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#7a73b2"/>
+                <stop offset="0.55" stop-color="#5c5597"/>
+                <stop offset="1" stop-color="#433d7a"/>
+              </linearGradient>
+              <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#ffe9a3"/>
+                <stop offset="0.5" stop-color="#ffc857"/>
+                <stop offset="1" stop-color="#d89322"/>
+              </linearGradient>
+              <linearGradient id="signGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#223066"/>
+                <stop offset="1" stop-color="#101738"/>
+              </linearGradient>
+              <filter id="signShadow" x="-20%" y="-30%" width="140%" height="180%">
+                <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#070a20" flood-opacity="0.55"/>
+              </filter>
+            </defs>
+
+            <!-- Lengkungan batu -->
+            <path d="M 260 60 A 250 250 0 0 1 510 310 L 510 360 L 444 360 L 444 310 A 184 184 0 0 0 76 310 L 76 360 L 10 360 L 10 310 A 250 250 0 0 1 260 60 Z" fill="url(#stoneGrad)" stroke="#19183f" stroke-width="7" stroke-linejoin="round"/>
+            <!-- Garis batu pada lengkungan -->
+            <path d="M 43 310 A 217 217 0 0 1 477 310" fill="none" stroke="rgba(16,15,46,0.34)" stroke-width="4"/>
+            <path d="M 100 218 L 43 185 M 168 151 L 135 94 M 352 151 L 385 94 M 420 218 L 477 185" fill="none" stroke="rgba(16,15,46,0.34)" stroke-width="4" stroke-linecap="round"/>
+            <path d="M 260 60 A 250 250 0 0 1 510 310" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="5" stroke-linecap="round" transform="translate(0 6)"/>
+            <path d="M 76 356 L 76 310 A 184 184 0 0 1 444 310 L 444 356" fill="none" stroke="rgba(255,224,138,0.55)" stroke-width="4.5"/>
+
+            <!-- Pilar kiri -->
+            <rect x="22" y="344" width="62" height="360" rx="5" fill="url(#pillarGrad)" stroke="#19183f" stroke-width="7"/>
+            <path d="M 22 400 H 84 M 22 456 H 84 M 22 512 H 84 M 22 568 H 84 M 22 624 H 84 M 22 680 H 84" stroke="rgba(16,15,46,0.32)" stroke-width="4"/>
+            <path d="M 55 344 V 704" stroke="rgba(16,15,46,0.16)" stroke-width="3" stroke-dasharray="22 24"/>
+            <path d="M 31 350 V 692" stroke="rgba(255,255,255,0.13)" stroke-width="5" stroke-linecap="round"/>
+            <rect x="8" y="340" width="90" height="26" rx="7" fill="#8a82c2" stroke="#19183f" stroke-width="7"/>
+            <rect x="14" y="348" width="78" height="6" rx="3" fill="rgba(255,224,138,0.65)"/>
+            <rect x="6" y="690" width="94" height="30" rx="7" fill="#7b74b3" stroke="#19183f" stroke-width="7"/>
+            <rect x="16" y="698" width="74" height="6" rx="3" fill="rgba(255,255,255,0.14)"/>
+
+            <!-- Pilar kanan -->
+            <rect x="436" y="344" width="62" height="360" rx="5" fill="url(#pillarGrad)" stroke="#19183f" stroke-width="7"/>
+            <path d="M 436 400 H 498 M 436 456 H 498 M 436 512 H 498 M 436 568 H 498 M 436 624 H 498 M 436 680 H 498" stroke="rgba(16,15,46,0.32)" stroke-width="4"/>
+            <path d="M 465 344 V 704" stroke="rgba(16,15,46,0.16)" stroke-width="3" stroke-dasharray="22 24"/>
+            <path d="M 445 350 V 692" stroke="rgba(255,255,255,0.13)" stroke-width="5" stroke-linecap="round"/>
+            <rect x="422" y="340" width="90" height="26" rx="7" fill="#8a82c2" stroke="#19183f" stroke-width="7"/>
+            <rect x="428" y="348" width="78" height="6" rx="3" fill="rgba(255,224,138,0.65)"/>
+            <rect x="420" y="690" width="94" height="30" rx="7" fill="#7b74b3" stroke="#19183f" stroke-width="7"/>
+            <rect x="430" y="698" width="74" height="6" rx="3" fill="rgba(255,255,255,0.14)"/>
+
+            <!-- Ukiran bintang di sisi lengkungan -->
+            <g fill="#ffd166" opacity="0.85">
+              <path d="M 128 300 l 5 10 11 1.6 -8 7.8 1.9 11 -10 -5.3 -10 5.3 1.9 -11 -8 -7.8 11 -1.6 z" transform="translate(0 0)"/>
+              <path d="M 392 300 l 5 10 11 1.6 -8 7.8 1.9 11 -10 -5.3 -10 5.3 1.9 -11 -8 -7.8 11 -1.6 z" transform="translate(0 0)"/>
+            </g>
+
+            <!-- Papan nama kota -->
+            <g filter="url(#signShadow)">
+              <rect x="108" y="12" width="304" height="96" rx="22" fill="url(#signGrad)" stroke="url(#goldGrad)" stroke-width="7"/>
+              <rect x="119" y="23" width="282" height="74" rx="14" fill="none" stroke="rgba(255,224,138,0.34)" stroke-width="2.5"/>
+              <circle cx="126" cy="30" r="4" fill="#ffd166"/>
+              <circle cx="394" cy="30" r="4" fill="#ffd166"/>
+              <circle cx="126" cy="90" r="4" fill="#ffd166"/>
+              <circle cx="394" cy="90" r="4" fill="#ffd166"/>
+              <text x="260" y="63" text-anchor="middle" font-family="Bungee, sans-serif" font-size="35" fill="#ffe08a" letter-spacing="1">KOTA RECEH</text>
+              <text x="260" y="85" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="12.5" fill="#ffb59e" letter-spacing="2.1">GERBANG WARGA TERPILIH</text>
+            </g>
+          </svg>
+
+          <!-- Lentera kiri & kanan -->
+          <div class="lantern lantern--left"><div class="lantern-box"></div></div>
+          <div class="lantern lantern--right"><div class="lantern-box"></div></div>
+        </div>
+
+        <!-- ══════════ Pengunjung (entrant) ══════════ -->
+        <div class="entrant" id="entrant" aria-hidden="true">
+          <div class="entrant-inner">
+            <div class="entrant-tag"><span class="entrant-tag-dot" id="entrantDot"></span><span id="entrantName">warga</span></div>
+            <div class="entrant-figure">
+              <div class="entrant-arm entrant-arm--left"></div>
+              <div class="entrant-arm entrant-arm--right"></div>
+              <div class="entrant-legs"><i></i><i></i></div>
+              <div class="entrant-body"></div>
+              <div class="entrant-head"><span id="entrantInitial">W</span></div>
+            </div>
+          </div>
+          <div class="entrant-shadow"></div>
+        </div>
+
+        <!-- ══════════ Pak Mayor ══════════ -->
+        <div class="mayor" id="mayor" data-mood="idle" aria-hidden="true">
+          <svg class="mayor-svg" viewBox="0 0 500 720" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="uniformGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#37529c"/>
+                <stop offset="1" stop-color="#1d2c60"/>
+              </linearGradient>
+              <linearGradient id="sashGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ff7467"/>
+                <stop offset="1" stop-color="#d43752"/>
+              </linearGradient>
+              <linearGradient id="goldPropGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#ffe9a3"/>
+                <stop offset="0.55" stop-color="#ffc857"/>
+                <stop offset="1" stop-color="#d18d1d"/>
+              </linearGradient>
+              <linearGradient id="skinGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#ffd5aa"/>
+                <stop offset="1" stop-color="#f0b581"/>
+              </linearGradient>
+              <linearGradient id="capGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#334f9c"/>
+                <stop offset="1" stop-color="#192a5f"/>
+              </linearGradient>
+              <linearGradient id="bootGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#2a3564"/>
+                <stop offset="1" stop-color="#161d42"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Kaki & sepatu -->
+            <g class="legs">
+              <path d="M 192 606 L 188 652 Q 186 680 214 680 L 240 680 Q 254 678 252 656 L 248 612 Z" fill="#1f2f63" stroke="#101736" stroke-width="8" stroke-linejoin="round"/>
+              <path d="M 308 606 L 312 652 Q 314 680 286 680 L 260 680 Q 246 678 248 656 L 252 612 Z" fill="#1f2f63" stroke="#101736" stroke-width="8" stroke-linejoin="round"/>
+              <path d="M 170 666 Q 172 650 196 652 L 246 652 Q 262 654 264 674 L 264 688 Q 264 700 248 700 L 188 700 Q 166 700 170 678 Z" fill="url(#bootGrad)" stroke="#101736" stroke-width="8" stroke-linejoin="round"/>
+              <path d="M 330 666 Q 328 650 304 652 L 254 652 Q 238 654 236 674 L 236 688 Q 236 700 252 700 L 312 700 Q 334 700 330 678 Z" fill="url(#bootGrad)" stroke="#101736" stroke-width="8" stroke-linejoin="round"/>
+              <path d="M 184 670 Q 200 664 222 668 M 316 670 Q 300 664 278 668" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="6" stroke-linecap="round"/>
+            </g>
+
+            <!-- Badan -->
+            <g class="body">
+              <path class="coat" d="M 178 316 Q 144 330 130 412 Q 106 512 134 604 Q 148 654 250 654 Q 352 654 366 604 Q 394 512 370 412 Q 356 330 322 316 Q 286 336 250 336 Q 214 336 178 316 Z" fill="url(#uniformGrad)" stroke="#101736" stroke-width="9" stroke-linejoin="round"/>
+              <path d="M 142 558 Q 250 592 358 558" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="7" stroke-linecap="round"/>
+              <path d="M 148 388 Q 136 442 140 500" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="8" stroke-linecap="round"/>
+
+              <!-- Kemeja & dasi kupu-kupu -->
+              <path d="M 208 316 L 250 384 L 292 316 Q 270 330 250 330 Q 230 330 208 316 Z" fill="#fff6e3" stroke="#101736" stroke-width="7" stroke-linejoin="round"/>
+              <g class="bowtie">
+                <path d="M 250 350 L 214 330 Q 205 349 214 368 Z" fill="#e5484d" stroke="#101736" stroke-width="6" stroke-linejoin="round"/>
+                <path d="M 250 350 L 286 330 Q 295 349 286 368 Z" fill="#e5484d" stroke="#101736" stroke-width="6" stroke-linejoin="round"/>
+                <circle cx="250" cy="350" r="11" fill="#ff7164" stroke="#101736" stroke-width="6"/>
+              </g>
+
+              <!-- Selempang MAYOR -->
+              <g class="sash">
+                <path d="M 165 338 L 197 313 L 364 537 L 338 569 Z" fill="url(#sashGrad)" stroke="#101736" stroke-width="7" stroke-linejoin="round"/>
+                <path d="M 184 336 L 346 549" fill="none" stroke="rgba(255,224,138,0.7)" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 12"/>
+                <path d="M 180 322 L 350 545" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="5" stroke-linecap="round" transform="translate(-7 2)"/>
+                <text x="263" y="446" text-anchor="middle" font-family="Bungee, sans-serif" font-size="23" fill="#ffe08a" stroke="#101736" stroke-width="1.6" transform="rotate(52.4 263 446)">MAYOR</text>
+              </g>
+
+              <!-- Lencana dada -->
+              <g class="chest-badge">
+                <path d="M 182 362 L 209 373 L 206 407 Q 197 424 182 433 Q 167 424 158 407 L 155 373 Z" fill="url(#goldPropGrad)" stroke="#101736" stroke-width="6" stroke-linejoin="round"/>
+                <path d="M 182 377 l 5.5 11 12 1.7 -8.7 8.4 2 12 -10.8 -5.7 -10.8 5.7 2 -12 -8.7 -8.4 12 -1.7 z" fill="#1b2a5d"/>
+              </g>
+
+              <!-- Sabuk & gesper -->
+              <path d="M 134 592 Q 250 626 366 592 L 368 623 Q 250 657 132 623 Z" fill="#151b3b" stroke="#0c112b" stroke-width="7" stroke-linejoin="round"/>
+              <rect x="225" y="606" width="50" height="39" rx="10" fill="url(#goldPropGrad)" stroke="#101736" stroke-width="6"/>
+              <rect x="238" y="616" width="24" height="19" rx="5" fill="#1a2550"/>
+
+              <!-- Epaulet -->
+              <rect x="144" y="302" width="66" height="24" rx="12" fill="url(#goldPropGrad)" stroke="#101736" stroke-width="6"/>
+              <rect x="290" y="302" width="66" height="24" rx="12" fill="url(#goldPropGrad)" stroke="#101736" stroke-width="6"/>
+              <path d="M 156 314 H 198 M 302 314 H 344" stroke="#101736" stroke-width="4" stroke-linecap="round" opacity="0.32"/>
+            </g>
+
+            <!-- Leher -->
+            <rect x="220" y="270" width="60" height="54" rx="18" fill="#e5a476" stroke="#101736" stroke-width="8"/>
+
+            <!-- Kepala -->
+            <g class="head">
+              <!-- Telinga -->
+              <circle cx="151" cy="214" r="27" fill="#f4bd8d" stroke="#101736" stroke-width="8"/>
+              <path d="M 145 206 Q 160 214 147 226" fill="none" stroke="#c9865b" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="349" cy="214" r="27" fill="#f4bd8d" stroke="#101736" stroke-width="8"/>
+              <path d="M 355 206 Q 340 214 353 226" fill="none" stroke="#c9865b" stroke-width="5" stroke-linecap="round"/>
+
+              <!-- Wajah -->
+              <path d="M 158 152 Q 154 100 250 100 Q 346 100 342 152 L 342 216 Q 342 292 250 298 Q 158 292 158 216 Z" fill="url(#skinGrad)" stroke="#101736" stroke-width="9" stroke-linejoin="round"/>
+
+              <!-- Pipi -->
+              <circle class="cheek cheek-left" cx="188" cy="240" r="19" fill="#f28b7c" opacity="0.48"/>
+              <circle class="cheek cheek-right" cx="312" cy="240" r="19" fill="#f28b7c" opacity="0.48"/>
+
+              <!-- Cambang -->
+              <path d="M 156 164 Q 172 172 163 204 Q 175 216 165 238 Q 150 224 152 196 Z" fill="#c9c7da" stroke="#101736" stroke-width="6" stroke-linejoin="round"/>
+              <path d="M 344 164 Q 328 172 337 204 Q 325 216 335 238 Q 350 224 348 196 Z" fill="#c9c7da" stroke="#101736" stroke-width="6" stroke-linejoin="round"/>
+
+              <!-- Mata terbuka -->
+              <g class="eyes eyes-open">
+                <ellipse cx="208" cy="192" rx="23" ry="25" fill="#fffdf7" stroke="#101736" stroke-width="7"/>
+                <ellipse cx="292" cy="192" rx="23" ry="25" fill="#fffdf7" stroke="#101736" stroke-width="7"/>
+                <g class="pupils">
+                  <circle cx="211" cy="196" r="10.5" fill="#1a2148"/>
+                  <circle cx="295" cy="196" r="10.5" fill="#1a2148"/>
+                  <circle cx="214.5" cy="192" r="3.6" fill="#ffffff"/>
+                  <circle cx="298.5" cy="192" r="3.6" fill="#ffffff"/>
+                </g>
+              </g>
+
+              <!-- Mata senang (tertutup) -->
+              <g class="eyes eyes-happy">
+                <path d="M 185 196 Q 208 172 231 196" fill="none" stroke="#101736" stroke-width="9" stroke-linecap="round"/>
+                <path d="M 269 196 Q 292 172 315 196" fill="none" stroke="#101736" stroke-width="9" stroke-linecap="round"/>
+              </g>
+
+              <!-- Alis -->
+              <g class="brows">
+                <path class="brow brow-left" d="M 180 162 Q 205 148 232 158" fill="none" stroke="#2b2338" stroke-width="13" stroke-linecap="round"/>
+                <path class="brow brow-right" d="M 268 158 Q 295 148 320 162" fill="none" stroke="#2b2338" stroke-width="13" stroke-linecap="round"/>
+              </g>
+
+              <!-- Hidung -->
+              <ellipse cx="250" cy="220" rx="32" ry="27" fill="#f0b07e" stroke="#101736" stroke-width="8"/>
+              <ellipse cx="240" cy="211" rx="8" ry="5" fill="#ffe0c0" opacity="0.8"/>
+
+              <!-- Kumis -->
+              <path class="mustache" d="M 250 226 C 226 208 188 214 170 242 Q 176 266 208 254 Q 234 246 250 238 Q 266 246 292 254 Q 324 266 330 242 C 312 214 274 208 250 226 Z" fill="#3b3048" stroke="#161225" stroke-width="8" stroke-linejoin="round"/>
+              <path d="M 214 236 Q 234 232 246 238 M 286 236 Q 266 232 254 238" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="5" stroke-linecap="round"/>
+
+              <!-- Mulut -->
+              <g class="mouths">
+                <path class="mouth mouth-smile" d="M 226 262 Q 250 282 274 262" fill="none" stroke="#101736" stroke-width="8" stroke-linecap="round"/>
+                <path class="mouth mouth-flat" d="M 230 269 Q 250 263 270 269" fill="none" stroke="#101736" stroke-width="8" stroke-linecap="round"/>
+                <g class="mouth mouth-happy">
+                  <path d="M 218 260 Q 250 302 282 260 Q 250 268 218 260 Z" fill="#7b2335" stroke="#101736" stroke-width="8" stroke-linejoin="round"/>
+                  <path d="M 238 276 Q 250 288 262 276 Q 250 280 238 276 Z" fill="#ff8795"/>
+                </g>
+                <path class="mouth mouth-bored" d="M 230 271 Q 250 263 270 271" fill="none" stroke="#101736" stroke-width="8" stroke-linecap="round"/>
+                <g class="mouth mouth-angry">
+                  <path d="M 222 264 Q 250 252 278 264 Q 274 298 250 301 Q 226 298 222 264 Z" fill="#6a1b2b" stroke="#101736" stroke-width="8" stroke-linejoin="round"/>
+                  <path d="M 233 295 Q 250 285 267 295 Q 250 303 233 295 Z" fill="#ff8795"/>
+                  <path d="M 230 268 Q 250 260 270 268 L 267 277 Q 250 270 233 277 Z" fill="#fff6e3" opacity="0.92"/>
+                </g>
+              </g>
+
+              <!-- Topi mayor -->
+              <g class="cap" transform="translate(0 -16)">
+                <path d="M 152 108 C 148 48 192 22 250 22 C 308 22 352 48 348 108 Z" fill="url(#capGrad)" stroke="#101736" stroke-width="9" stroke-linejoin="round"/>
+                <path d="M 250 24 V 96" stroke="rgba(7,11,35,0.35)" stroke-width="5"/>
+                <path d="M 190 44 Q 250 22 310 44" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="6" stroke-linecap="round"/>
+                <path d="M 148 96 Q 250 82 352 96 L 352 124 Q 250 110 148 124 Z" fill="url(#goldPropGrad)" stroke="#101736" stroke-width="8" stroke-linejoin="round"/>
+                <path d="M 160 126 Q 250 102 340 126 Q 352 150 322 160 Q 250 140 178 160 Q 148 150 160 126 Z" fill="#111a40" stroke="#080c24" stroke-width="8" stroke-linejoin="round"/>
+                <path d="M 176 138 Q 250 120 324 138" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="250" cy="68" r="30" fill="url(#goldPropGrad)" stroke="#101736" stroke-width="7"/>
+                <circle cx="250" cy="68" r="19" fill="#1c2b5e"/>
+                <path d="M 250 52 L 255.5 63.5 L 268 65.3 L 259 74 L 261 86.5 L 250 80.5 L 239 86.5 L 241 74 L 232 65.3 L 244.5 63.5 Z" fill="#ffd76a"/>
+              </g>
+
+              <!-- Uap marah -->
+              <g class="steam">
+                <circle cx="334" cy="24" r="12" fill="#fff5e1" opacity="0.88"/>
+                <circle cx="358" cy="8" r="9" fill="#fff5e1" opacity="0.7"/>
+                <circle cx="320" cy="4" r="8" fill="#fff5e1" opacity="0.65"/>
+              </g>
+            </g>
+
+            <!-- Lengan kanan (penonton: kanan) -->
+            <g class="arm arm-cheer">
+              <path d="M 338 344 Q 394 372 408 462" fill="none" stroke="#101736" stroke-width="78" stroke-linecap="round"/>
+              <path d="M 338 344 Q 394 372 408 462" fill="none" stroke="url(#uniformGrad)" stroke-width="60" stroke-linecap="round"/>
+              <path d="M 386 444 Q 402 452 420 452" fill="none" stroke="rgba(255,224,138,0.7)" stroke-width="7" stroke-linecap="round"/>
+              <circle cx="412" cy="484" r="31" fill="#fff6e4" stroke="#101736" stroke-width="8"/>
+              <path d="M 400 478 Q 410 488 422 480" fill="none" stroke="#d8b48f" stroke-width="5" stroke-linecap="round"/>
+            </g>
+
+            <!-- Lengan kiri + stempel (penonton: kiri) -->
+            <g class="arm arm-stamp">
+              <g class="stamp-prop">
+                <rect x="78" y="396" width="22" height="150" rx="10" fill="#8a5a3b" stroke="#101736" stroke-width="8"/>
+                <rect x="70" y="382" width="38" height="28" rx="10" fill="url(#goldPropGrad)" stroke="#101736" stroke-width="7"/>
+                <rect x="38" y="556" width="102" height="48" rx="14" fill="#9b5b36" stroke="#101736" stroke-width="8"/>
+                <rect x="46" y="562" width="86" height="10" rx="5" fill="url(#goldPropGrad)" opacity="0.9"/>
+                <rect x="46" y="598" width="86" height="20" rx="9" fill="#df4651" stroke="#101736" stroke-width="8"/>
+              </g>
+              <path d="M 166 340 Q 112 372 92 480" fill="none" stroke="#101736" stroke-width="78" stroke-linecap="round"/>
+              <path d="M 166 340 Q 112 372 92 480" fill="none" stroke="url(#uniformGrad)" stroke-width="60" stroke-linecap="round"/>
+              <path d="M 118 446 Q 100 454 88 444" fill="none" stroke="rgba(255,224,138,0.7)" stroke-width="7" stroke-linecap="round"/>
+              <circle cx="88" cy="496" r="31" fill="#fff6e4" stroke="#101736" stroke-width="8"/>
+              <path d="M 78 492 Q 88 502 100 494" fill="none" stroke="#d8b48f" stroke-width="5" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Efek partikel -->
+        <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+
+        <!-- Stempel raksasa di gerbang -->
+        <div class="gate-stamp" id="gateStamp" aria-hidden="true">
+          <span class="gate-stamp-text" id="gateStampText">DITERIMA!</span>
+          <span class="gate-stamp-sub">PAK MAYOR • KOTA RECEH</span>
+        </div>
+
+        <!-- Kilat alarm ban -->
+        <div class="alarm-tint" aria-hidden="true"></div>
+
+        <!-- ══════════ UI atas ══════════ -->
+        <header class="brand">
+          <div class="brand-crest" aria-hidden="true">
+            <svg viewBox="0 0 64 74">
+              <path d="M32 4 L59 13 V37 C59 54 47 65 32 70 C17 65 5 54 5 37 V13 Z" fill="#1b2654" stroke="#ffc857" stroke-width="4.5" stroke-linejoin="round"/>
+              <path d="M32 10 L53 17 V37 C53 50 44 59 32 64 C20 59 11 50 11 37 V17 Z" fill="none" stroke="rgba(255,224,138,0.32)" stroke-width="2"/>
+              <path d="M21 47 V33 A11 11 0 0 1 43 33 V47 Z" fill="#ffc857"/>
+              <path d="M27 47 V35 A5 5 0 0 1 37 35 V47 Z" fill="#1b2654"/>
+              <path d="M32 15 l 3.1 6.3 7 1 -5.1 4.9 1.2 6.9 -6.2 -3.3 -6.2 3.3 1.2 -6.9 -5.1 -4.9 7 -1 z" fill="#ffe08a"/>
+              <path d="M14 48 Q 32 58 50 48" fill="none" stroke="#ffc857" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <div class="brand-title">KOTA RECEH</div>
+            <div class="brand-sub"><span class="live-dot"></span> PAK MAYOR <span class="dot-sep">•</span> PENJAGA GERBANG</div>
+          </div>
+        </header>
+
+        <div class="prompt-ribbon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2l4 4V5L7 9H5a1 1 0 0 0-1 1Zm11.5-2.2a5.5 5.5 0 0 1 0 8.4M18 5a9 9 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>TULIS ALASANMU DI KOMENTAR <span class="ribbon-sep">•</span> PAK MAYOR YANG PUTUSKAN!</span>
+        </div>
+
+        <div class="top-stats">
+          <div class="stat stat--allow">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="stat-text"><strong id="statAllow">0</strong><span class="stat-label">DITERIMA</span></div>
+          </div>
+          <div class="stat stat--reject">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>
+            </div>
+            <div class="stat-text"><strong id="statReject">0</strong><span class="stat-label">DITOLAK</span></div>
+          </div>
+          <div class="stat stat--ban">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6.4 17.6l11.2-11.2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+            </div>
+            <div class="stat-text"><strong id="statBan">0</strong><span class="stat-label">DIBANNED</span></div>
+          </div>
+        </div>
+
+        <!-- ══════════ Papan warga & hall of shame ══════════ -->
+        <aside class="board">
+          <div class="board-head board-head--citizens">
+            <div class="board-head-icon">
+              <svg viewBox="0 0 24 24"><path d="M12 3.2l2.5 5.1 5.6.8-4 4 .9 5.6-5-2.7-5 2.7.9-5.6-4-4 5.6-.8z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>
+            </div>
+            <div>
+              <div class="board-head-title">WARGA KOTA</div>
+              <div class="board-head-sub">Yang resmi mendapat cap Pak Mayor</div>
+            </div>
+            <div class="board-count" id="citizenCount">0/7</div>
+          </div>
+          <div class="board-list" id="citizenList"></div>
+
+          <div class="board-divider"></div>
+
+          <div class="board-head board-head--shame">
+            <div class="board-head-icon">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M6.4 17.6l11.2-11.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            </div>
+            <div>
+              <div class="board-head-title">HALL OF SHAME</div>
+              <div class="board-head-sub">Yang berani bikin ulah di gerbang</div>
+            </div>
+            <div class="board-count" id="shameCount">0/5</div>
+          </div>
+          <div class="board-list" id="shameList"></div>
+
+          <div class="board-footer">
+            <div class="board-footer-title">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm3 5h8M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              CARA MASUK KOTA
+            </div>
+            <ol>
+              <li><span class="step-num">1</span> Komentar alasan kreatifmu di live</li>
+              <li><span class="step-num">2</span> Pak Mayor menilai dengan galak</li>
+              <li><span class="step-num">3</span> Diterima? Selamat jadi warga!</li>
+            </ol>
+          </div>
+        </aside>
+
+        <!-- ══════════ Kartu keputusan ══════════ -->
+        <section class="decision-card" id="decisionCard">
+          <div class="card-idle">
+            <div class="idle-icon">
+              <svg viewBox="0 0 24 24"><path d="M4 20V10l8-6 8 6v10h-5v-6H9v6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </div>
+            <div class="idle-copy">
+              <div class="idle-title">Gerbang Kota Receh menanti warga baru!</div>
+              <div class="idle-sub">Tulis alasan terbaikmu di komentar — Pak Mayor siap menilai dengan galak… eh, adil.</div>
+            </div>
+            <div class="idle-badge"><span class="idle-pulse"></span> SIAP MENILAI</div>
+          </div>
+
+          <div class="card-active">
+            <div class="entrant-block">
+              <div class="card-avatar" id="cardAvatar">W</div>
+              <div class="card-person">
+                <div class="card-name" id="cardName">warga</div>
+                <div class="source-chip" id="sourceChip" data-kind="ai">UJI AI</div>
+                <div class="card-person-sub">mengajukan izin masuk</div>
+              </div>
+            </div>
+            <div class="card-divider"></div>
+            <div class="message-block">
+              <div class="message-group">
+                <div class="message-label">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+                  ALASAN
+                </div>
+                <div class="comment-text" id="cardComment">—</div>
+              </div>
+              <div class="message-group">
+                <div class="message-label message-label--reply">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.4 5.9.8-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.2 5.9-.8z" fill="currentColor"/></svg>
+                  KATA PAK MAYOR
+                </div>
+                <div class="reply-text is-pending" id="cardReply">Sedang menimbang alasanmu…</div>
+              </div>
+            </div>
+            <div class="outcome">
+              <div class="outcome-review">
+                <span class="spinner"></span>
+                <span>MENILAI…</span>
+                <span class="scan-bar"><i></i></span>
+              </div>
+              <div class="outcome-result">
+                <span class="outcome-kicker">PUTUSAN PAK MAYOR</span>
+                <strong class="outcome-label" id="outcomeLabel">DITERIMA!</strong>
+                <span class="outcome-sub" id="outcomeSub">oleh Pak Mayor</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+  <div class="offline-note" id="offlineNote">Menghubungkan ke server Kota Receh…</div>
+
+  <script type="module" src="/js/overlay.js"></script>
+</body>
+</html>
