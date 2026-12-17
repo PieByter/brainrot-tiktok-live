@@ -117,6 +117,15 @@
           <label class="field-label field-label--reply" for="inputReply">Balasan Pak Mayor <em>opsional untuk tombol manual</em></label>
           <input id="inputReply" class="reply-input" type="text" maxlength="140" placeholder="Kosongkan untuk balasan otomatis…">
 
+          <button class="vip-toggle" id="btnVip" type="button" aria-pressed="false" title="Tandai pengunjung ini sebagai tamu VIP — berlaku jika hasilnya diterima (allow)">
+            <span class="vip-star" aria-hidden="true">★</span>
+            <span class="vip-copy">
+              <strong>Mode VIP</strong>
+              <small>Tamu istimewa — untuk "Kirim ke AI" atau tombol Izinkan</small>
+            </span>
+            <span class="vip-switch" aria-hidden="true"><i></i></span>
+          </button>
+
           <div class="manual-actions">
             <button class="btn-manual btn-manual--allow" type="button" data-manual="allow">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>

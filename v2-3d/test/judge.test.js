@@ -5,7 +5,9 @@ import {
   DEFAULT_REPLIES,
   MANUAL_REPLIES,
   PAK_MAYOR_SYSTEM_PROMPT,
+  MAX_SPEECH_LENGTH,
   buildDecision,
+  buildSpeechText,
   containsToxic,
   createJudge,
   judgeWithClaude,
@@ -262,11 +264,59 @@ test('buildDecision: membentuk payload overlay yang aman & lengkap', () => {
   assert.match(decision.color, /^#[0-9a-f]{6}$/i);
   assert.equal(decision.comment, 'Saya bawa kopi');
   assert.equal(decision.reply, 'Kopi gratis? Diterima!');
+  assert.equal(decision.speech, 'Saya bawa kopi. Kopi gratis? Diterima!');
   assert.equal(decision.decision, 'allow');
+  assert.equal(decision.vip, false);
   assert.equal(decision.mood, 'happy');
   assert.equal(decision.engine, 'claude');
   assert.equal(decision.source, 'test');
   assert.ok(decision.replyWords <= 15);
+});
+
+test('buildSpeechText: komentar lalu balasan, tanpa placeholder, dibatasi 500 karakter', () => {
+  assert.equal(buildSpeechText('Saya bawa kopi', 'Diterima!'), 'Saya bawa kopi. Diterima!');
+  assert.equal(buildSpeechText('Saya bawa kopi!', 'Diterima!'), 'Saya bawa kopi! Diterima!');
+  assert.equal(buildSpeechText('(tidak memberikan alasan)', 'Ditolak!'), 'Ditolak!');
+  assert.equal(buildSpeechText('', 'Ditolak!'), 'Ditolak!');
+  const long = buildSpeechText('kopi '.repeat(60), 'enak '.repeat(60));
+  assert.ok(Array.from(long).length <= MAX_SPEECH_LENGTH);
+  assert.ok(long.endsWith('…'));
+});
+
+test('buildDecision: VIP hanya berlaku untuk keputusan allow', () => {
+  const base = {
+    id: 'vip-1',
+    username: 'sultan_receh',
+    comment: 'Saya bawa 100 kopi gratis',
+    reply: 'Selamat datang, tamu VIP!',
+    mood: 'happy',
+    ts: 1700000000001,
+  };
+  const allow = buildDecision({ ...base, decision: 'allow', vip: true });
+  assert.equal(allow.vip, true);
+  const reject = buildDecision({ ...base, decision: 'reject', vip: true });
+  assert.equal(reject.vip, false);
+  const ban = buildDecision({ ...base, decision: 'ban', vip: true });
+  assert.equal(ban.vip, false);
+});
+
+test('aturan lokal: permintaan VIP diterima dengan balasan VIP saat allow', () => {
+  const result = judgeWithRules({
+    username: 'sultan_receh',
+    comment: 'Saya bawa 100 kopi gratis buat warga kota',
+    vip: true,
+  });
+  assert.equal(result.decision, 'allow');
+  assert.equal(result.vip, true);
+  assert.ok(DEFAULT_REPLIES.allowVip.includes(result.reply));
+
+  const rejected = judgeWithRules({ username: 'warga_biasa', comment: 'Saya mau masuk aja pak', vip: true });
+  assert.equal(rejected.decision, 'reject');
+  assert.equal(rejected.vip, false);
+
+  const banned = prefilterComment('PROMO SLOT GACOR KLIK LINK DI BIO');
+  assert.equal(banned.decision, 'ban');
+  assert.equal(banned.engine, 'filter');
 });
 
 test('manualDecisionReply mengembalikan balasan sesuai keputusan', () => {

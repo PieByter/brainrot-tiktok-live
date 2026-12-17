@@ -1,6 +1,6 @@
 // Overlay OBS Kota Receh 3D — HUD + WebSocket + orkestrasi animasi panggung Three.js.
 
-import { createAudioKit } from './audio.js';
+import { createAudioKit, estimateSpeechMs } from './audio.js';
 import { createKotaScene } from './scene3d.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -17,8 +17,8 @@ const audio = createAudioKit({
 const OUTCOME_LABELS = { allow: 'DITERIMA!', reject: 'DITOLAK!', ban: 'DIBANNED!' };
 const GATE_STAMP_LABELS = { allow: 'DITERIMA!', reject: 'DITOLAK!', ban: 'DIBANNED!' };
 const OUTCOME_SUBS = { allow: 'selamat datang, warga!', reject: 'coba lagi nanti, ya', ban: 'diusir dari gerbang' };
-const REVIEW_MS = 900;
-const HOLD_MS = { allow: 3250, reject: 2800, ban: 3000 };
+const REVIEW_MS = 750;
+const HOLD_MS = { allow: 3200, reject: 2700, ban: 2900 };
 const SVG_CHECK =
   '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -43,6 +43,7 @@ const shameList = $('shameList');
 const cardAvatar = $('cardAvatar');
 const cardName = $('cardName');
 const sourceChip = $('sourceChip');
+const vipChip = $('vipChip');
 const cardComment = $('cardComment');
 const cardReply = $('cardReply');
 const outcomeLabel = $('outcomeLabel');
@@ -115,9 +116,11 @@ function renderBoardList({ container, items, max, type, known, animate }) {
     const name = makeEl('span', 'row-name', `@${String(item.username || 'anonim')}`);
 
     if (type === 'citizen') {
+      if (item.vip) row.classList.add('is-vip');
       const rank = makeEl('span', 'rank', String(index + 1));
-      const badge = makeEl('span', 'row-badge');
-      badge.innerHTML = SVG_CHECK;
+      const badge = makeEl('span', item.vip ? 'row-badge row-badge--vip' : 'row-badge');
+      if (item.vip) badge.textContent = 'VIP';
+      else badge.innerHTML = SVG_CHECK;
       row.append(rank, avatar, name, badge);
     } else {
       const tag = makeEl('span', 'row-tag', 'BANNED');
@@ -194,19 +197,37 @@ function normalizeDecision(raw) {
     reject: 'Ditolak! Coba lagi dengan alasan lebih kreatif.',
     ban: 'DIBANNED! Pak Mayor tidak menerima aksi nakal.',
   }[decision];
+  const comment = String(data.comment || '(tidak memberikan alasan)');
+  const reply = String(data.reply || fallbackReply);
+  const hasRealComment = comment && !/^\(.*\)$/.test(comment);
+  const speechFallback = hasRealComment
+    ? `${/[.!?…]$/.test(comment) ? comment : `${comment}.`} ${reply}`
+    : reply;
+  const speech = typeof data.speech === 'string' && data.speech.trim() ? data.speech : speechFallback;
 
   return {
     id: String(data.id ?? Math.random().toString(36).slice(2)),
     username: String(data.username || 'anonim'),
     initial: Array.from(String(data.initial || '★'))[0] || '★',
     color: /^#[0-9a-f]{6}$/i.test(String(data.color || '')) ? data.color : '#ffd166',
-    comment: String(data.comment || '(tidak memberikan alasan)'),
+    comment,
     decision,
-    reply: String(data.reply || fallbackReply),
+    reply,
+    speech,
+    vip: decision === 'allow' && Boolean(data.vip),
     mood,
     engine: String(data.engine || 'rules'),
     source: String(data.source || 'test'),
   };
+}
+
+function postToParent(payload) {
+  if (!window.parent || window.parent === window) return;
+  try {
+    window.parent.postMessage(payload, window.location.origin);
+  } catch {
+    // abaikan
+  }
 }
 
 // ── Presentasi keputusan ───────────────────────────────────────────────────
@@ -223,6 +244,11 @@ function setCardEntrant(decision) {
   const source = describeSource(decision);
   sourceChip.textContent = source.label;
   sourceChip.dataset.kind = source.kind;
+  if (vipChip) {
+    vipChip.hidden = !decision.vip;
+    vipChip.classList.toggle('is-visible', decision.vip);
+  }
+  cardAvatar.classList.toggle('is-vip', decision.vip);
 }
 
 function startReview(decision) {
@@ -240,9 +266,50 @@ function startReview(decision) {
   outcomeLabel.textContent = OUTCOME_LABELS[decision.decision];
   outcomeSub.textContent = OUTCOME_SUBS[decision.decision];
 
-  // Siapkan audio TTS selama fase "menilai" supaya siap saat balasan diungkapkan.
-  audio.prefetch(decision.reply, decision.decision);
+  // Siapkan audio TTS (komentar + balasan) selama fase "menilai" supaya siap saat Pak Mayor bicara.
+  audio.prefetch(decision.speech, decision.decision);
   scene?.beginReview(decision);
+}
+
+function beginSpeaking(decision) {
+  stage.dataset.phase = 'speaking';
+  cardReply.textContent = decision.reply;
+  cardReply.classList.remove('is-pending');
+  cardReply.classList.remove('reply-pop');
+
+  // Kamera zoom ke wajah Pak Mayor + animasi mulut berbicara.
+  scene?.beginSpeaking(decision);
+
+  // Control room (parent) memutar suara saat Pak Mayor mulai berbicara, bukan saat reveal.
+  postToParent({
+    type: 'kota-receh:speak',
+    decisionId: decision.id,
+    decision: decision.decision,
+    speech: decision.speech,
+    reply: decision.reply,
+  });
+}
+
+/**
+ * Pak Mayor mengucapkan "teks dia" (komentar penonton) + "teks balasannya" sampai selesai.
+ * Kalau audio lokal aktif (OBS / overlay standalone), tunggu audio benar-benar selesai.
+ * Kalau audio dimatikan (iframe preview / tes visual), pakai estimasi durasi bicara.
+ */
+async function performSpeech(decision) {
+  const estimated = estimateSpeechMs(decision.speech);
+  const startedAt = performance.now();
+  const localSpeech = audio.speakSpeech(decision.speech, decision.decision).catch(() => false);
+  const guard = sleep(estimated * 2 + 4000).then(() => false);
+  let played = false;
+  try {
+    played = await Promise.race([localSpeech, guard]);
+  } catch {
+    played = false;
+  }
+  if (!played) {
+    const remaining = estimated - (performance.now() - startedAt);
+    if (remaining > 0) await sleep(remaining);
+  }
 }
 
 function revealDecision(decision, stateSnapshot) {
@@ -265,25 +332,16 @@ function revealDecision(decision, stateSnapshot) {
   void gateStamp.offsetWidth;
   gateStamp.classList.add('show');
 
-  audio.reveal(decision.decision, decision.reply);
+  // Efek stempel/fanfare/sirine (TTS sudah selesai diucapkan sebelum titik ini).
+  audio.playDecision(decision.decision);
 
-  // Saat overlay dipasang sebagai iframe preview di control room, parent yang memutar suara
-  // (supaya efek & TTS sinkron dengan animasi, bukan saat event masih dalam fase "menilai").
-  if (window.parent && window.parent !== window) {
-    try {
-      window.parent.postMessage(
-        {
-          type: 'kota-receh:reveal',
-          decisionId: decision.id,
-          decision: decision.decision,
-          reply: decision.reply,
-        },
-        window.location.origin,
-      );
-    } catch {
-      // abaikan
-    }
-  }
+  // Parent control room memutar efek suara reveal (TTS-nya sudah diputar saat fase speaking).
+  postToParent({
+    type: 'kota-receh:reveal',
+    decisionId: decision.id,
+    decision: decision.decision,
+    reply: decision.reply,
+  });
 }
 
 function goIdle() {
@@ -291,6 +349,7 @@ function goIdle() {
   gateStamp.removeAttribute('data-decision');
   stage.dataset.decision = '';
   stage.dataset.phase = 'idle';
+  audio.cancelSpeech();
   scene?.goIdle();
   // Pastikan panggung sinkron dengan state terakhir (termasuk setelah reset).
   if (scene && hudState?.citizens) scene.setCitizens(hudState.citizens);
@@ -300,9 +359,17 @@ async function present(decision, stateSnapshot) {
   startReview(decision);
   audio.whoosh();
 
+  // 1. Pengunjung berlari ke gerbang + pintu menutup + Pak Mayor bersiap.
   await sleep(REVIEW_MS);
+
+  // 2. Pak Mayor berbicara (zoom ke wajah, mulut bergerak) membaca komentar lalu balasannya.
+  beginSpeaking(decision);
+  await performSpeech(decision);
+
+  // 3. Baru setelah selesai bicara: putusan diumumkan & gerbang terbuka (jika allow).
   revealDecision(decision, stateSnapshot);
 
+  // 4. Tahan adegan hasil putusan sebelum idle / keputusan berikutnya.
   await sleep(HOLD_MS[decision.decision] ?? 2800);
 }
 
@@ -324,8 +391,8 @@ async function drainPresentations() {
 
 function enqueuePresentation(rawDecision, state) {
   const decision = normalizeDecision(rawDecision);
-  // Mulai siapkan TTS sejak event diterima, supaya audio siap saat giliran animasi tiba.
-  audio.prefetch(decision.reply, decision.decision);
+  // Mulai siapkan TTS (komentar + balasan) sejak event diterima, supaya audio siap saat giliran bicara tiba.
+  audio.prefetch(decision.speech, decision.decision);
   // Kalau antrean terlalu panjang, buang yang paling lama supaya tetap relevan dengan live.
   if (presentationQueue.length >= 5) presentationQueue.shift();
   presentationQueue.push({ decision, state });

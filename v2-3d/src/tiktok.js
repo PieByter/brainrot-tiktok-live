@@ -28,7 +28,7 @@ function formatError(error, username) {
   return raw.replace(/\s+/g, ' ').slice(0, 220);
 }
 
-export function createTikTokService({ config, onChat, onStatusChange, logger = console }) {
+export function createTikTokService({ config, onChat, onGift, onStatusChange, logger = console }) {
   const status = {
     enabled: Boolean(config.tiktokUsername),
     connected: false,
@@ -46,6 +46,7 @@ export function createTikTokService({ config, onChat, onStatusChange, logger = c
   let starting = false;
   let retryTimer = null;
   let ChatEventName = null;
+  let GiftEventName = null;
   let ConnectedEventName = null;
   let DisconnectedEventName = null;
   let ErrorEventName = null;
@@ -116,6 +117,7 @@ export function createTikTokService({ config, onChat, onStatusChange, logger = c
 
     const { TikTokLiveConnection, WebcastEvent } = mod;
     ChatEventName = WebcastEvent?.CHAT ?? 'chat';
+    GiftEventName = WebcastEvent?.GIFT ?? 'gift';
     ConnectedEventName = WebcastEvent?.CONNECTED ?? 'connected';
     DisconnectedEventName = WebcastEvent?.DISCONNECTED ?? 'disconnected';
     ErrorEventName = WebcastEvent?.ERROR ?? 'error';
@@ -151,6 +153,32 @@ export function createTikTokService({ config, onChat, onStatusChange, logger = c
           });
         } catch (error) {
           logger.warn(`[tiktok] Gagal membaca event chat: ${error.message}`);
+        }
+      });
+
+      // Gift dari penonton → diteruskan ke server untuk memberi status VIP sementara.
+      connection.on(GiftEventName, (data) => {
+        try {
+          const user = data?.user ?? {};
+          const uniqueId = String(user.uniqueId || data?.uniqueId || '').trim();
+          if (!uniqueId) return;
+          if (uniqueId.toLowerCase() === config.tiktokUsername.toLowerCase()) return;
+          const giftName =
+            data?.giftName ||
+            data?.gift?.name ||
+            data?.extendedGiftInfo?.name ||
+            data?.giftDetails?.giftName ||
+            'hadiah';
+          status.lastEventAt = Date.now();
+          onGift?.({
+            username: uniqueId,
+            displayName: String(user.nickname || data?.nickname || uniqueId).trim(),
+            giftName: String(giftName).slice(0, 32),
+            repeatCount: Number(data?.repeatCount ?? 1) || 1,
+            diamondCount: Number(data?.diamondCount ?? data?.extendedGiftInfo?.diamondCount ?? 0) || 0,
+          });
+        } catch (error) {
+          logger.warn(`[tiktok] Gagal membaca event gift: ${error.message}`);
         }
       });
 

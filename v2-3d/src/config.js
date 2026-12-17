@@ -41,7 +41,7 @@ export function loadConfig(env = process.env) {
     maxCommentLength: readInt(env.MAX_COMMENT_LENGTH, 280, { min: 20, max: 500 }),
     ttsEngine,
     ttsVoice,
-    ttsWaitMs: readInt(env.TTS_WAIT_MS, 7000, { min: 500, max: 30000 }),
+    ttsWaitMs: readInt(env.TTS_WAIT_MS, 9000, { min: 500, max: 30000 }),
     tiktokUsername: normalizeTikTokUsername(env.TIKTOK_USERNAME),
     tiktokRetryMs: readInt(env.TIKTOK_RETRY_MS, 20000, { min: 5000, max: 300000 }),
     maxQueueSize: readInt(env.MAX_QUEUE_SIZE, 20, { min: 1, max: 200 }),

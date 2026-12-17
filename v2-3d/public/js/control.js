@@ -64,6 +64,7 @@ const el = {
   previewUrlText: $('previewUrlText'),
   btnSound: $('btnSound'),
   soundLabel: $('soundLabel'),
+  btnVip: $('btnVip'),
   toast: $('toast'),
 };
 
@@ -95,6 +96,8 @@ const state = {
   manualBusy: false,
   resetBusy: false,
   audioEnabled: readAudioPreference(),
+  vipNext: false,
+  playedSpeechIds: new Set(),
   playedRevealIds: new Set(),
   toastTimer: null,
   copyTimers: new Map(),
@@ -267,6 +270,8 @@ function renderHistory(recent, animate) {
     avatar.textContent = Array.from(String(item.initial || '★'))[0] || '★';
     if (/^#[0-9a-f]{6}$/i.test(String(item.color || ''))) avatar.style.backgroundColor = item.color;
 
+    if (decision === 'allow' && item.vip) row.classList.add('is-vip');
+
     const main = document.createElement('div');
     main.className = 'h-main';
 
@@ -281,7 +286,14 @@ function renderHistory(recent, animate) {
     const time = document.createElement('span');
     time.className = 'h-time';
     time.textContent = formatTime(item.ts);
-    top.append(name, source, time);
+    top.append(name, source);
+    if (decision === 'allow' && item.vip) {
+      const vip = document.createElement('span');
+      vip.className = 'h-vip';
+      vip.textContent = '★ VIP';
+      top.append(vip);
+    }
+    top.append(time);
 
     const comment = document.createElement('div');
     comment.className = 'h-comment';
@@ -317,6 +329,17 @@ function applyState(appState, { animate = true } = {}) {
 }
 
 // ── Form: kirim ke AI & tombol manual ──────────────────────────────────────
+
+function updateVipToggle() {
+  if (!el.btnVip) return;
+  el.btnVip.classList.toggle('is-on', state.vipNext);
+  el.btnVip.setAttribute('aria-pressed', String(state.vipNext));
+}
+
+function setVipNext(value) {
+  state.vipNext = Boolean(value);
+  updateVipToggle();
+}
 
 function setJudgeLoading(loading) {
   state.judgeBusy = loading;
@@ -369,16 +392,18 @@ async function handleJudgeSubmit(event) {
   setFormError('');
   setJudgeLoading(true);
   try {
-    const data = await requestJson('/api/test/judge', { username, comment });
+    const data = await requestJson('/api/test/judge', { username, comment, vip: state.vipNext });
     if (data.state) applyState(data.state, { animate: true });
     const decision = data.decision;
     if (decision) {
       const engine = decision.engine === 'claude' ? 'Claude' : decision.engine === 'filter' ? 'filter otomatis' : 'aturan lokal';
+      const vipText = decision.vip ? ' ★ VIP' : '';
       showToast(
-        `@${decision.username} → ${LABELS[decision.decision]} (${engine}). Keputusan sudah dikirim ke overlay.`,
+        `@${decision.username} → ${LABELS[decision.decision]}${vipText} (${engine}). Keputusan sudah dikirim ke overlay.`,
         decision.decision,
       );
     }
+    setVipNext(false);
   } catch (error) {
     setFormError(error?.message || 'Gagal mengirim komentar ke AI. Coba lagi sebentar.');
   } finally {
@@ -400,11 +425,14 @@ async function handleManualClick(event) {
       comment: el.inputComment.value.trim(),
       reply: el.inputReply.value.trim(),
       decision,
+      vip: state.vipNext,
     });
     if (data.state) applyState(data.state, { animate: true });
     if (data.decision) {
-      showToast(`@${data.decision.username} → ${LABELS[data.decision.decision]} terkirim ke overlay.`, data.decision.decision);
+      const vipText = data.decision.vip ? ' ★ VIP' : '';
+      showToast(`@${data.decision.username} → ${LABELS[data.decision.decision]}${vipText} terkirim ke overlay.`, data.decision.decision);
     }
+    setVipNext(false);
   } catch (error) {
     setFormError(error?.message || 'Gagal mengirim keputusan manual.');
   } finally {
@@ -425,7 +453,9 @@ async function handleReset() {
   try {
     const data = await requestJson('/api/reset', {});
     state.knownHistory.clear();
+    state.playedSpeechIds.clear();
     state.playedRevealIds.clear();
+    setVipNext(false);
     if (data.state) applyState(data.state, { animate: false });
     showToast('Data Kota Receh sudah direset. Gerbang bersih kembali!');
   } catch (error) {
@@ -586,6 +616,11 @@ function connectSocket() {
       applyState(message.state, { animate: true });
     } else if (message.type === 'decision') {
       if (message.state) applyState(message.state, { animate: true });
+    } else if (message.type === 'vip' && message.username) {
+      showToast(
+        `★ @${message.username} mengirim gift ${message.giftName || 'hadiah'} → otomatis VIP 15 menit!`,
+        'allow',
+      );
     }
   });
 
@@ -649,23 +684,38 @@ el.btnReset.addEventListener('click', handleReset);
 el.btnCopyUrl.addEventListener('click', () => copyOverlayUrl(el.btnCopyUrl, el.copyUrlLabel, 'Salin URL OBS'));
 el.btnCopyUrl2.addEventListener('click', () => copyOverlayUrl(el.btnCopyUrl2, null, 'Salin'));
 el.btnSound.addEventListener('click', handleSoundToggle);
+el.btnVip?.addEventListener('click', () => {
+  setVipNext(!state.vipNext);
+  showToast(
+    state.vipNext
+      ? 'Mode VIP aktif — pengunjung berikutnya (jika diterima) jadi tamu istimewa.'
+      : 'Mode VIP dimatikan.',
+  );
+});
 
-// Suara control room dipicu oleh pesan dari iframe preview saat fase "reveal" dimulai.
+// Suara control room dipicu oleh pesan dari iframe preview:
+// - kota-receh:speak  → Pak Mayor mulai membaca komentar + balasan (TTS)
+// - kota-receh:reveal → putusan diumumkan, mainkan efek stempel/fanfare/sirine saja
 window.addEventListener('message', (event) => {
   if (event.origin !== window.location.origin) return;
   const data = event.data;
-  if (!data || typeof data !== 'object' || data.type !== 'kota-receh:reveal') return;
+  if (!data || typeof data !== 'object') return;
+  if (data.type !== 'kota-receh:speak' && data.type !== 'kota-receh:reveal') return;
   if (!state.audioEnabled) return;
 
   const id = String(data.decisionId || '');
+  const set = data.type === 'kota-receh:speak' ? state.playedSpeechIds : state.playedRevealIds;
   if (id) {
-    if (state.playedRevealIds.has(id)) return;
-    state.playedRevealIds.add(id);
-    if (state.playedRevealIds.size > 40) {
-      state.playedRevealIds.delete(state.playedRevealIds.values().next().value);
-    }
+    if (set.has(id)) return;
+    set.add(id);
+    if (set.size > 40) set.delete(set.values().next().value);
   }
-  controlAudio.reveal(data.decision, data.reply);
+
+  if (data.type === 'kota-receh:speak') {
+    controlAudio.speakSpeech(String(data.speech || data.reply || ''), data.decision || 'allow');
+  } else {
+    controlAudio.playDecision(data.decision || 'allow');
+  }
 });
 
 window.addEventListener(
@@ -684,6 +734,7 @@ document.addEventListener('visibilitychange', () => {
 
 updateCharCount();
 updateSoundButton();
+updateVipToggle();
 renderHistory([], false);
 refreshStatus();
 connectSocket();

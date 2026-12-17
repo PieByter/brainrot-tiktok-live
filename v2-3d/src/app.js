@@ -15,12 +15,14 @@ import {
   DECISIONS,
   STATIC_REPLIES,
   buildDecision,
+  buildSpeechText,
   createJudge,
   manualDecisionReply,
 } from './judge.js';
 import { normalizeComment, sanitizeUsername } from './text.js';
 
 const HEARTBEAT_MS = 25000;
+const VIP_TTL_MS = 15 * 60 * 1000;
 
 export function createKotaRecehApp(options = {}) {
   const config = options.config ?? loadConfig();
@@ -80,11 +82,39 @@ export function createKotaRecehApp(options = {}) {
     }
   }
 
+  // Pengunjung yang mengirim gift di TikTok Live otomatis jadi VIP selama 15 menit.
+  const vipUsers = new Map();
+
+  function isVipActive(username) {
+    const key = String(username ?? '').trim().toLowerCase();
+    if (!key) return false;
+    const entry = vipUsers.get(key);
+    if (!entry) return false;
+    if (entry.expiresAt <= Date.now()) {
+      vipUsers.delete(key);
+      return false;
+    }
+    return true;
+  }
+
+  function grantVip(username, giftName = 'hadiah') {
+    const clean = sanitizeUsername(username);
+    if (!clean || clean === 'anonim') return;
+    const safeGift = String(giftName || 'hadiah').trim().slice(0, 32) || 'hadiah';
+    const expiresAt = Date.now() + VIP_TTL_MS;
+    vipUsers.set(clean.toLowerCase(), { username: clean, expiresAt, giftName: safeGift });
+    broadcast({ type: 'vip', username: clean, giftName: safeGift, expiresAt }, { role: 'control' });
+    logger.log(`[vip] @${clean} menjadi VIP 15 menit (gift: ${safeGift}).`);
+  }
+
   const tiktok = createTikTokService({
     config,
     logger,
     onChat: (chat) => {
       liveQueue.enqueue(chat);
+    },
+    onGift: (gift) => {
+      grantVip(gift.username, gift.giftName);
     },
     onStatusChange: () => {
       broadcast({ type: 'status', status: getStatus() }, { role: 'control' });
@@ -138,10 +168,12 @@ export function createKotaRecehApp(options = {}) {
           const error = new Error('TTS melewati batas waktu tunggu.');
           error.code = 'TTS_TIMEOUT';
           reject(error);
-        }, config.ttsWaitMs ?? 7000);
+        }, config.ttsWaitMs ?? 9000);
         timer.unref?.();
       });
-      await Promise.race([tts.synthesize(decision.reply, decision.decision), timeout]);
+      // Suara yang disiapkan = komentar penonton + balasan Pak Mayor (sesuai yang diucapkan).
+      const speechText = decision.speech || buildSpeechText(decision.comment, decision.reply);
+      await Promise.race([tts.synthesize(speechText, decision.decision), timeout]);
     } catch (error) {
       const now = Date.now();
       if (now - lastTtsErrorLog > 15000) {
@@ -166,10 +198,11 @@ export function createKotaRecehApp(options = {}) {
     return { decision, state };
   }
 
-  async function processWithAI({ username, comment, source = 'test' }) {
+  async function processWithAI({ username, comment, source = 'test', vip = false }) {
     const cleanUsername = sanitizeUsername(username);
     const cleanComment = normalizeComment(comment, config.maxCommentLength);
-    const result = await judge.judge({ username: cleanUsername, comment: cleanComment });
+    const vipRequested = Boolean(vip) || isVipActive(cleanUsername);
+    const result = await judge.judge({ username: cleanUsername, comment: cleanComment, vip: vipRequested });
     const { decision } = await publishDecision({
       id: randomUUID(),
       username: result.username ?? cleanUsername,
@@ -181,6 +214,7 @@ export function createKotaRecehApp(options = {}) {
       source,
       model: result.model,
       reason: result.reason,
+      vip: Boolean(result.vip) || (vipRequested && result.decision === 'allow'),
       ts: Date.now(),
     });
     return decision;
@@ -201,7 +235,7 @@ export function createKotaRecehApp(options = {}) {
     }
     const username = sanitizeUsername(body.username);
     try {
-      const decision = await processWithAI({ username, comment, source: 'test' });
+      const decision = await processWithAI({ username, comment, source: 'test', vip: Boolean(body.vip) });
       res.json({ ok: true, decision, state: store.getState() });
     } catch (error) {
       logger.warn(`[api] Gagal menilai komentar: ${error?.message ?? error}`);
@@ -231,6 +265,7 @@ export function createKotaRecehApp(options = {}) {
         engine: 'manual',
         source: 'manual',
         reason: 'manual',
+        vip: Boolean(body.vip) && decisionValue === 'allow',
         ts: Date.now(),
       });
       res.json({ ok: true, decision, state });
@@ -242,6 +277,7 @@ export function createKotaRecehApp(options = {}) {
 
   app.post('/api/reset', (req, res) => {
     const state = store.reset();
+    vipUsers.clear();
     liveQueue.clear();
     broadcast({ type: 'state', state });
     res.json({ ok: true, state });

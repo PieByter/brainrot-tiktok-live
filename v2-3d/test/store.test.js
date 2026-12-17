@@ -10,7 +10,7 @@ function makeTempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'kota-receh-store-'));
 }
 
-function fakeDecision(id, username, decision) {
+function fakeDecision(id, username, decision, extra = {}) {
   return {
     id,
     username,
@@ -24,6 +24,7 @@ function fakeDecision(id, username, decision) {
     source: 'test',
     reason: 'test',
     ts: Date.now(),
+    ...extra,
   };
 }
 
@@ -89,13 +90,15 @@ test('store membatasi jumlah warga, banned, dan riwayat', () => {
 test('store persisten setelah restart dan revision terus naik saat reset', () => {
   const dataDir = makeTempDir();
   const store1 = createStore({ dataDir, logger: silentLogger });
-  store1.record(fakeDecision('1', 'budi', 'allow'));
+  store1.record(fakeDecision('1', 'budi', 'allow', { vip: true }));
   store1.record(fakeDecision('2', 'promo', 'ban'));
 
   const store2 = createStore({ dataDir, logger: silentLogger });
   const loaded = store2.getState();
   assert.equal(loaded.stats.allow, 1);
   assert.equal(loaded.citizens[0].username, 'budi');
+  assert.equal(loaded.citizens[0].vip, true);
+  assert.equal(loaded.recent.find((item) => item.username === 'budi').vip, true);
   assert.equal(loaded.revision, 2);
 
   const reset = store2.reset();

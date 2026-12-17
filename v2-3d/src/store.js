@@ -48,6 +48,7 @@ function publicEntry(entry) {
     comment: entry.comment,
     reply: entry.reply,
     decision: entry.decision,
+    vip: Boolean(entry.vip),
     engine: entry.engine,
     source: entry.source,
     reason: entry.reason,

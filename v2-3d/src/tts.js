@@ -5,7 +5,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const MAX_TTS_TEXT_LENGTH = 240;
+// Cukup untuk satu kalimat komentar penonton + balasan Pak Mayor (maks. 500 karakter).
+export const MAX_TTS_TEXT_LENGTH = 520;
 
 const PROSODY_BY_DECISION = {
   allow: { rate: '+6%', pitch: '+4Hz' },

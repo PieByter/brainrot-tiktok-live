@@ -2,6 +2,12 @@
 // TTS memakai server /api/tts (Edge Read Aloud, suara Indonesia) lebih dulu;
 // kalau server/TTS tidak tersedia, otomatis fallback ke Web Speech API browser.
 
+/** Perkiraan durasi bicara (ms) untuk komentar + balasan; dipakai saat audio lokal dimatikan (preview). */
+export function estimateSpeechMs(text) {
+  const words = String(text ?? '').trim().split(/\s+/).filter(Boolean).length;
+  return Math.min(14000, Math.max(1500, Math.round(700 + words * 310)));
+}
+
 function createNoiseBuffer(ctx) {
   const duration = 1;
   const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duration), ctx.sampleRate);
@@ -278,38 +284,70 @@ export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serv
     );
   }
 
+  /**
+   * Fallback Web Speech API. Promise selesai saat ucapan benar-benar berakhir (atau gagal/ditolak).
+   */
   function speakBrowser(text, decision = 'allow') {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    try {
-      cancelSpeech();
-      const utterance = new SpeechSynthesisUtterance(String(text));
-      const voice = pickVoice();
-      if (voice) utterance.voice = voice;
-      utterance.lang = voice?.lang || 'id-ID';
-      utterance.rate = 1.04;
-      utterance.pitch = decision === 'ban' ? 1.16 : decision === 'allow' ? 1.06 : 0.93;
-      utterance.volume = 1;
-      window.speechSynthesis.speak(utterance);
-    } catch {
-      // TTS opsional; jangan pernah mengganggu animasi kalau browser menolak.
-    }
+    return new Promise((resolve) => {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+        resolve(false);
+        return;
+      }
+      let settled = false;
+      let timer = null;
+      let startCheck = null;
+      const finish = (ok) => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        if (startCheck) clearTimeout(startCheck);
+        resolve(ok);
+      };
+      try {
+        const utterance = new SpeechSynthesisUtterance(String(text));
+        const voice = pickVoice();
+        if (voice) utterance.voice = voice;
+        utterance.lang = voice?.lang || 'id-ID';
+        utterance.rate = 1.04;
+        utterance.pitch = decision === 'ban' ? 1.16 : decision === 'allow' ? 1.06 : 0.93;
+        utterance.volume = 1;
+        utterance.onend = () => finish(true);
+        utterance.onerror = () => finish(false);
+        window.speechSynthesis.speak(utterance);
+        timer = setTimeout(() => {
+          try {
+            window.speechSynthesis.cancel();
+          } catch {
+            // abaikan
+          }
+          finish(false);
+        }, estimateSpeechMs(text) + 2500);
+        // Browser tanpa voice / OBS CEF yang memblokir TTS tidak memicu event apa pun.
+        startCheck = setTimeout(() => {
+          try {
+            if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) finish(false);
+          } catch {
+            finish(false);
+          }
+        }, 400);
+      } catch {
+        finish(false);
+      }
+    });
   }
 
   /**
-   * Ucapkan balasan Pak Mayor: coba TTS server dulu, lalu fallback ke suara browser.
+   * Ucapkan satu kalimat lengkap (komentar penonton + balasan Pak Mayor).
+   * Resolve `true` kalau suara benar-benar diputar sampai selesai, `false` kalau TTS nonaktif/gagal
+   * (overlay lalu memakai estimasi durasi supaya animasi mulut & gerbang tetap sinkron).
    */
-  async function speak(text, decision = 'allow') {
-    if (!tts || !text) return;
+  async function speakSpeech(text, decision = 'allow') {
+    if (!tts || !text) return false;
     cancelSpeech();
     const played = await playServerTts(text, decision);
-    if (!played) speakBrowser(text, decision);
+    if (played) return true;
+    return speakBrowser(text, decision);
   }
 
-  /** Efek stempel + suara Pak Mayor sekaligus. */
-  function reveal(decision, reply) {
-    playDecision(decision);
-    speak(reply, decision);
-  }
-
-  return { unlock, setServerTts, whoosh, playDecision, playAllow, playReject, playBan, speak, reveal, cancelSpeech, prefetch };
+  return { unlock, setServerTts, whoosh, playDecision, playAllow, playReject, playBan, speakSpeech, cancelSpeech, prefetch, estimateSpeechMs };
 }

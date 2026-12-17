@@ -411,15 +411,27 @@ function createSignTexture() {
   return tex;
 }
 
-function createLabelTexture(text, dotColor) {
+function createLabelTexture(text, dotColor, { vip = false } = {}) {
   const canvas = makeCanvas(512, 128);
   const ctx = canvas.getContext('2d');
+  if (vip) {
+    // Bingkai emas ekstra untuk name tag VIP.
+    roundRectPath(ctx, 4, 13, 504, 102, 51);
+    ctx.fillStyle = 'rgba(255, 200, 87, 0.26)';
+    ctx.fill();
+  }
   roundRectPath(ctx, 8, 18, 496, 92, 46);
   ctx.fillStyle = 'rgba(9, 14, 40, 0.94)';
   ctx.fill();
-  ctx.lineWidth = 7;
-  ctx.strokeStyle = '#ffd166';
+  ctx.lineWidth = vip ? 8 : 7;
+  ctx.strokeStyle = vip ? '#ffe08a' : '#ffd166';
   ctx.stroke();
+  if (vip) {
+    ctx.strokeStyle = 'rgba(255, 200, 87, 0.38)';
+    ctx.lineWidth = 2.5;
+    roundRectPath(ctx, 19, 29, 474, 70, 35);
+    ctx.stroke();
+  }
 
   // titik warna avatar
   ctx.beginPath();
@@ -430,14 +442,14 @@ function createLabelTexture(text, dotColor) {
   ctx.strokeStyle = 'rgba(8,12,36,0.8)';
   ctx.stroke();
 
-  const label = `@${text}`;
-  let fontSize = 54;
+  const label = `${vip ? '★ ' : ''}@${text}`;
+  let fontSize = vip ? 50 : 54;
   ctx.font = `900 ${fontSize}px Nunito, sans-serif`;
-  while (ctx.measureText(label).width > 390 && fontSize > 28) {
+  while (ctx.measureText(label).width > 390 && fontSize > 26) {
     fontSize -= 4;
     ctx.font = `900 ${fontSize}px Nunito, sans-serif`;
   }
-  ctx.fillStyle = '#fff5df';
+  ctx.fillStyle = vip ? '#ffe08a' : '#fff5df';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText(label, 84, 66, 396);
@@ -643,6 +655,15 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
   // Kamera: sedikit ke kiri supaya gerbang berada di kanan-tengah, Pak Mayor di kiri.
   const CAM_BASE = new THREE.Vector3(-1.35, 4.6, 15.5);
   const CAM_TARGET = new THREE.Vector3(-1.35, 2.72, -0.5);
+  // Pose close-up saat Pak Mayor berbicara: kamera mendekat ke wajahnya.
+  const CAM_CLOSE_POS = new THREE.Vector3(-3.55, 4.02, 8.85);
+  const CAM_CLOSE_TARGET = new THREE.Vector3(-4.38, 3.78, 2.9);
+  const wideCamPos = new THREE.Vector3();
+  const wideCamTarget = new THREE.Vector3();
+  const closeCamPos = new THREE.Vector3();
+  const closeCamTarget = new THREE.Vector3();
+  const mixCamPos = new THREE.Vector3();
+  const mixCamTarget = new THREE.Vector3();
   const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.2, 140);
   camera.position.copy(CAM_BASE);
   camera.lookAt(CAM_TARGET);
@@ -1873,11 +1894,19 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     addMesh(mouthOpenAngry, sphereGeo(0.1, 12, 8), mat(0xff8494, { roughness: 0.7 }), 0, 0.09, 0.86, { cast: false, scale: [1.15, 0.5, 0.4] });
     addMesh(mouthOpenAngry, boxGeo(0.26, 0.055, 0.04), mat(0xfff5e3, { roughness: 0.6 }), 0, 0.27, 0.87, { cast: false });
     mouths.add(mouthOpenAngry);
+    // Mulut bicara: grup sendiri supaya tinggi buka-tutupnya bisa dianimasikan per suku kata.
+    const mouthTalk = new THREE.Group();
+    mouthTalk.position.set(0, 0.19, 0.83);
+    addMesh(mouthTalk, sphereGeo(0.17, 16, 12), mat(0x5f1828, { roughness: 0.7 }), 0, 0, 0, { cast: false, scale: [1.12, 0.9, 0.52] });
+    addMesh(mouthTalk, sphereGeo(0.09, 12, 8), mat(0xff8795, { roughness: 0.7 }), 0, -0.065, 0.055, { cast: false, scale: [1.05, 0.5, 0.4] });
+    addMesh(mouthTalk, boxGeo(0.22, 0.048, 0.035), mat(0xfff5e3, { roughness: 0.6 }), 0, 0.075, 0.075, { cast: false });
+    mouths.add(mouthTalk);
     mouthGroups.smile = mouthSmile;
     mouthGroups.flat = mouthFlat;
     mouthGroups.frown = mouthFrown;
     mouthGroups.happy = mouthOpenHappy;
     mouthGroups.angry = mouthOpenAngry;
+    mouthGroups.talk = mouthTalk;
 
     // Topi mayor
     const capGroup = new THREE.Group();
@@ -1948,6 +1977,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       mouthFrown,
       mouthOpenHappy,
       mouthOpenAngry,
+      mouthTalk,
       capGroup,
       leftArm,
       rightArm,
@@ -1977,7 +2007,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     }
   }
 
-  function createChibi({ username, color, initial, heightScale = 1 }) {
+  function createChibi({ username, color, initial, heightScale = 1, vip = false }) {
     const safe = safeColor(color);
     const c = new THREE.Color(safe);
     const dark = new THREE.Color(safe).multiplyScalar(0.62);
@@ -2054,8 +2084,21 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     const smile = addMesh(head, new THREE.TorusGeometry(0.06, 0.02, 6, 14, Math.PI), eyeMat, 0, -0.09, 0.35, { cast: false, rz: Math.PI });
     smile.rotation.x = -0.08;
 
+    // Mahkota emas untuk warga VIP.
+    if (vip) {
+      const crownMat = mat(0xffd166, { metalness: 0.55, roughness: 0.35, emissive: 0x6b4200, emissiveIntensity: 0.55 });
+      addMesh(head, new THREE.TorusGeometry(0.2, 0.045, 8, 20), crownMat, 0, 0.5, -0.04, { cast: false, rx: Math.PI / 2 });
+      for (let i = 0; i < 5; i += 1) {
+        const a = (i / 5) * TAU;
+        addMesh(head, coneGeo(0.062, 0.16, 6), crownMat, Math.cos(a) * 0.17, 0.6, Math.sin(a) * 0.17 - 0.04, { cast: false });
+      }
+      const gemMat = new THREE.MeshBasicMaterial({ color: 0xff5c6c });
+      disposables.push(gemMat);
+      addMesh(head, sphereGeo(0.045, 8, 6), gemMat, 0, 0.55, 0.145, { cast: false });
+    }
+
     // Label nama (tekstur dibuat per warga dan dibuang saat warga keluar, supaya memori tidak bocor)
-    const labelTex = createLabelTexture(username, safe, initial);
+    const labelTex = createLabelTexture(username, safe, { vip });
     const labelMat = new THREE.SpriteMaterial({ map: labelTex, transparent: true, depthWrite: false });
     disposables.push(labelMat, labelTex);
     const label = new THREE.Sprite(labelMat);
@@ -2214,9 +2257,12 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     mayorMoodSince: 0,
     doorsTarget: 1,
     doorsOpen: 1,
-    doorPulse: 0,
+    doorRattle: 0,
     shake: 0,
-    zoom: 0,
+    talking: false,
+    talkTime: 0,
+    camMode: 'wide',
+    camBlend: 0,
     siren: false,
     sirenT: 0,
     gateFlash: 0,
@@ -2258,6 +2304,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       color: safeColor(citizen.color),
       initial: citizen.initial || '★',
       heightScale: 0.96 + ((hashString(citizen.id || citizen.username) >> 5) % 100) / 1000,
+      vip: Boolean(citizen.vip),
     });
     const params = residentParams(citizen.username || citizen.id, phaseIndex, phase);
     const res = {
@@ -2265,6 +2312,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       username: citizen.username || 'warga',
       color: safeColor(citizen.color),
       initial: citizen.initial || '★',
+      vip: Boolean(citizen.vip),
       chibi,
       ...params,
       t: params.phase,
@@ -2329,6 +2377,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       color: safeColor(decision.color),
       initial: decision.initial || '★',
       heightScale: 1.0,
+      vip: Boolean(decision.vip),
     });
     chibi.group.position.set(2.7, 0, 5.8);
     chibi.group.rotation.y = Math.PI * 0.72;
@@ -2344,7 +2393,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       decision,
       state: 'runToGate',
       t: 0,
-      dur: 0.85,
+      dur: 0.7,
       curve,
       curveIn: null,
       rejectCurve: null,
@@ -2364,19 +2413,33 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     state.shake = 0;
     state.gateFlash = 0;
     state.sirenT = 0;
-    state.zoom = 0;
+    state.talking = false;
+    state.talkTime = 0;
+    state.doorRattle = 0;
+    state.camMode = 'wide';
+    state.camBlend = 0;
     applySiren(false, 0);
   }
 
   function beginReview(decision) {
     clearFx();
     resetPerformance();
-    state.doorsTarget = 1;
+    // Pintu ditutup dulu selama Pak Mayor menilai & berbicara; baru dibuka saat allow setelah selesai bicara.
+    state.doorsTarget = 0;
     state.mayorMood = 'review';
     state.mayorMoodSince = 0;
-    state.zoom = -0.28;
     syncCitizens(state.lastCitizens);
     spawnEntrant(decision);
+  }
+
+  /** Fase bicara: kamera zoom ke wajah Pak Mayor, mulut & kepala beranimasi bicara, pintu tetap tertutup. */
+  function beginSpeaking() {
+    state.mayorMood = 'speaking';
+    state.mayorMoodSince = 0;
+    state.talking = true;
+    state.talkTime = 0;
+    state.camMode = 'closeup';
+    state.doorsTarget = 0;
   }
 
   function reveal(decision, stateSnapshot) {
@@ -2393,7 +2456,8 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       : kind === 'allow' ? 'happy' : kind === 'ban' ? 'angry' : 'bored';
     state.mayorMood = mood;
     state.mayorMoodSince = 0;
-    state.zoom = -0.5;
+    state.talking = false;
+    state.camMode = 'wide';
 
     if (kind === 'allow') {
       state.doorsTarget = 1;
@@ -2416,11 +2480,13 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
           username: decision.username,
           color: safeColor(decision.color),
           initial: decision.initial || '★',
+          vip: Boolean(decision.vip),
         };
       }
       syncCitizens(state.lastCitizens, { skipId });
     } else if (kind === 'reject') {
       state.doorsTarget = 0;
+      state.doorRattle = 0.6;
       state.shake = 0.13;
       spawnPuffs(new THREE.Vector3(0.1, 0.15, 1.15), 12, 1.35);
       if (e) {
@@ -2438,7 +2504,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       }
       syncCitizens(state.lastCitizens);
     } else {
-      state.doorsTarget = 1;
+      state.doorsTarget = 0;
       state.siren = true;
       state.sirenT = 0;
       state.shake = 0.4;
@@ -2466,7 +2532,10 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     state.doorsTarget = 1;
     state.mayorMood = 'idle';
     state.mayorMoodSince = 0;
-    state.zoom = 0;
+    state.talking = false;
+    state.talkTime = 0;
+    state.doorRattle = 0;
+    state.camMode = 'wide';
     state.shake = 0;
     state.siren = false;
     state.sirenT = 0;
@@ -2636,6 +2705,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     const t = state.time;
     const mt = state.mayorMoodSince;
     if (mood !== 'idle') state.mayorMoodSince += dt;
+    if (mood === 'speaking' && state.talking) state.talkTime += dt;
 
     let headX = 0;
     let headY = 0;
@@ -2709,6 +2779,22 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       leftX = -0.1;
       rightZ = 0.2;
       rightX = -0.08;
+    } else if (mood === 'speaking') {
+      // Wajah dekat kamera: kepala mengangguk kecil, alis & tangan bergerak, mulut bicara.
+      mouth = 'talk';
+      headX = Math.sin(t * 4.6) * 0.045 + Math.sin(t * 9.3) * 0.012;
+      headY = Math.sin(t * 1.5) * 0.04;
+      headZ = Math.sin(t * 2.4) * 0.035;
+      browLY = 0.035 + Math.sin(t * 3.1) * 0.03;
+      browRY = 0.03 + Math.sin(t * 2.7 + 0.7) * 0.03;
+      browLZ = -0.05;
+      browRZ = 0.05;
+      pupilX = Math.sin(t * 1.8) * 0.022;
+      rightZ = 0.58 + Math.sin(t * 3.2) * 0.16;
+      rightX = -0.22 + Math.sin(t * 2.4) * 0.08;
+      leftZ = -0.38 + Math.sin(t * 2.1) * 0.06;
+      leftX = -0.42 + Math.sin(t * 1.9) * 0.06;
+      bodySway = Math.sin(t * 3.6) * 0.022;
     } else if (mood === 'angry') {
       mouth = 'angry';
       headZ = Math.sin(t * 24) * 0.045;
@@ -2757,9 +2843,20 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     m.mouthFrown.visible = mouth === 'frown';
     m.mouthOpenHappy.visible = mouth === 'happy';
     m.mouthOpenAngry.visible = mouth === 'angry';
+    m.mouthTalk.visible = mouth === 'talk';
     const openScale = f(m.mouthOpenHappy.scale.x, mouth === 'happy' ? 1 : 0.2, 20);
     m.mouthOpenHappy.scale.setScalar(openScale);
     m.mouthOpenAngry.scale.setScalar(f(m.mouthOpenAngry.scale.x, mouth === 'angry' ? 1 : 0.2, 20));
+    if (mouth === 'talk') {
+      // Buka-tutup mulut beberapa frekuensi supaya terasa seperti suku kata, bukan buka-tutup monoton.
+      const talkOpen = clamp(
+        0.5 + 0.3 * Math.sin(t * 19.5) + 0.18 * Math.sin(t * 11.3 + 1.4) + 0.1 * Math.sin(t * 31 + 0.6),
+        0.16,
+        1.06,
+      );
+      m.mouthTalk.scale.set(1, talkOpen, 1);
+      m.mouthTalk.position.z = 0.83 + talkOpen * 0.04;
+    }
 
     // Uap marah
     let anySteam = false;
@@ -2917,9 +3014,14 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     if (target === 0 && state.doorsOpen < 0.03) state.doorsOpen = 0;
     const eased = smoothstep(state.doorsOpen);
     // ~77°: pintu terbuka lebar tapi masih terlihat sebagai panel 3D di kiri-kanan lengkungan.
+    let doorWiggle = 0;
+    if (state.doorRattle > 0) {
+      state.doorRattle = Math.max(0, state.doorRattle - dt);
+      doorWiggle = Math.sin(state.time * 58) * 0.04 * (state.doorRattle / 0.6);
+    }
     const angle = eased * 1.34;
-    doorPivots.left.rotation.y = -angle;
-    doorPivots.right.rotation.y = angle;
+    doorPivots.left.rotation.y = -angle + doorWiggle;
+    doorPivots.right.rotation.y = angle - doorWiggle;
 
     // Ayunan lentera
     lanterns.forEach((l, i) => {
@@ -2997,16 +3099,31 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       flag.rotation.y = Math.sin(state.time * 1.6 + flag.userData.phase) * 0.25;
     }
 
-    // Kamera: napas halus + zoom + getaran
+    // Kamera: wide shot ↔ close-up wajah Pak Mayor saat berbicara + getaran
+    state.camBlend = damp(state.camBlend, state.camMode === 'closeup' ? 1 : 0, state.camMode === 'closeup' ? 3.2 : 4.2, dt);
+    const camB = smoothstep(clamp(state.camBlend, 0, 1));
     const intro = clamp(state.time / 2.8, 0, 1);
-    const camZ = CAM_BASE.z + (preview ? 0 : (1 - easeOutCubic(intro)) * 0.9) + state.zoom;
-    const swayX = Math.sin(state.time * 0.22) * 0.16;
-    const swayY = Math.sin(state.time * 0.33) * 0.06;
+    const wideZ = CAM_BASE.z + (preview ? 0 : (1 - easeOutCubic(intro)) * 0.9);
+    const swayX = Math.sin(state.time * 0.22) * 0.16 * (1 - camB * 0.8);
+    const swayY = Math.sin(state.time * 0.33) * 0.06 * (1 - camB * 0.8);
+    wideCamPos.set(CAM_BASE.x + swayX, CAM_BASE.y + swayY, wideZ);
+    wideCamTarget.set(CAM_TARGET.x + swayX * 0.18, CAM_TARGET.y, CAM_TARGET.z);
+
+    closeCamPos.set(
+      CAM_CLOSE_POS.x + Math.sin(state.time * 0.55) * 0.04,
+      CAM_CLOSE_POS.y + Math.sin(state.time * 0.8) * 0.028,
+      // Dorongan pelan mendekat selama Pak Mayor bicara.
+      CAM_CLOSE_POS.z - Math.min(0.42, state.talkTime * 0.055),
+    );
+    closeCamTarget.copy(CAM_CLOSE_TARGET);
+    mixCamPos.lerpVectors(wideCamPos, closeCamPos, camB);
+    mixCamTarget.lerpVectors(wideCamTarget, closeCamTarget, camB);
+
     const shakeAmt = state.shake;
     const sx = (Math.random() - 0.5) * shakeAmt * 0.9;
     const sy = (Math.random() - 0.5) * shakeAmt * 0.65;
-    camera.position.set(CAM_BASE.x + swayX + sx, CAM_BASE.y + swayY + sy, camZ);
-    camera.lookAt(CAM_TARGET.x + sx * 0.5 + swayX * 0.18, CAM_TARGET.y + sy * 0.5, CAM_TARGET.z);
+    camera.position.set(mixCamPos.x + sx, mixCamPos.y + sy, mixCamPos.z);
+    camera.lookAt(mixCamTarget.x + sx * 0.5, mixCamTarget.y + sy * 0.5, mixCamTarget.z);
 
     renderer.render(scene, camera);
   }
@@ -3019,6 +3136,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
 
   return {
     beginReview,
+    beginSpeaking,
     reveal,
     goIdle,
     syncCitizens,
@@ -3040,6 +3158,9 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
         },
         doorsOpen: state.doorsOpen,
         mayorMood: state.mayorMood,
+        talking: state.talking,
+        camMode: state.camMode,
+        camBlend: Number(state.camBlend.toFixed(3)),
         entrant: state.entrant
           ? {
               username: state.entrant.decision?.username,
@@ -3053,6 +3174,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
         residents: [...state.residents.values()].map((res) => ({
           id: res.id,
           username: res.username,
+          vip: Boolean(res.vip),
           x: Number(res.chibi.group.position.x.toFixed(3)),
           z: Number(res.chibi.group.position.z.toFixed(3)),
           t: Number(res.t.toFixed(3)),

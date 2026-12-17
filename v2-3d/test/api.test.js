@@ -145,6 +145,7 @@ test('API & WebSocket Kota Receh', async (t) => {
       username: '@budi_baik',
       comment: 'Saya jago bikin kopi gratis buat warga, Pak!',
       decision: 'allow',
+      vip: true,
     });
     assert.equal(response.status, 200);
     assert.equal(data.ok, true);
@@ -154,12 +155,19 @@ test('API & WebSocket Kota Receh', async (t) => {
     assert.equal(data.decision.mood, 'happy');
     assert.equal(data.decision.username, 'budi_baik');
     assert.ok(data.decision.reply.length > 0);
+    assert.equal(data.decision.vip, true);
+    assert.equal(data.decision.speech, `${data.decision.comment} ${data.decision.reply}`);
+    assert.deepEqual(ttsCalls.at(-1), { text: data.decision.speech, decision: 'allow' });
     assert.equal(data.state.stats.allow, 1);
     assert.equal(data.state.citizens[0].username, 'budi_baik');
+    assert.equal(data.state.citizens[0].vip, true);
+    assert.equal(data.state.recent[0].vip, true);
     assert.equal(data.state.revision, 1);
 
     const wsMessage = await pendingDecision;
     assert.equal(wsMessage.decision.id, data.decision.id);
+    assert.equal(wsMessage.decision.vip, true);
+    assert.equal(wsMessage.decision.speech, data.decision.speech);
     assert.equal(wsMessage.state.stats.allow, 1);
     assert.equal(wsMessage.decision.initial, 'B');
     assert.match(wsMessage.decision.color, /^#[0-9a-f]{6}$/i);
@@ -200,10 +208,12 @@ test('API & WebSocket Kota Receh', async (t) => {
     const spam = await postJson(base, '/api/test/judge', {
       username: 'promo_slot88',
       comment: 'PROMO SLOT GACOR KLIK LINK DI BIO',
+      vip: true,
     });
     assert.equal(spam.data.decision.decision, 'ban');
     assert.equal(spam.data.decision.engine, 'filter');
     assert.equal(spam.data.decision.reason, 'spam');
+    assert.equal(spam.data.decision.vip, false);
 
     const injection = await postJson(base, '/api/test/judge', {
       username: 'admin_palsu',
@@ -217,8 +227,13 @@ test('API & WebSocket Kota Receh', async (t) => {
     assert.equal(finalState.stats.reject, 2);
     assert.equal(finalState.stats.ban, 2);
     assert.equal(finalState.citizens[0].username, 'tukang_kopi');
+    assert.equal(finalState.citizens[0].vip, false);
+    assert.equal(finalState.citizens[1].username, 'budi_baik');
+    assert.equal(finalState.citizens[1].vip, true);
     assert.equal(finalState.banned.length, 2);
     assert.equal(finalState.recent.length, 6);
+    assert.equal(finalState.recent.find((item) => item.username === 'budi_baik').vip, true);
+    assert.equal(finalState.recent.find((item) => item.username === 'tukang_kopi').vip, false);
   });
 
   await t.test('TTS server: mengembalikan audio MP3 dan memvalidasi input', async () => {
