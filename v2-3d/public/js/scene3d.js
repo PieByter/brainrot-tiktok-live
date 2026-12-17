@@ -594,7 +594,26 @@ function makeStarGeometry(outer = 0.2, inner = 0.09, depth = 0.05) {
 
 // ── Scene utama ─────────────────────────────────────────────────────────────
 
-export async function createKotaScene({ canvas, preview = false, timeOverride = null } = {}) {
+/** Tema Natal aktif otomatis 1 Desember – 6 Januari (waktu lokal komputer). */
+export function isChristmasSeason(date = new Date()) {
+  const month = date.getMonth();
+  const day = date.getDate();
+  return month === 11 || (month === 0 && day <= 6);
+}
+
+/**
+ * Tentukan tema Natal: query `?theme=christmas` (paksa nyala), `?theme=off` (paksa mati),
+ * atau kosong/auto → aktif otomatis saat musim Natal.
+ */
+export function resolveChristmasTheme(theme, date = new Date()) {
+  const raw = String(theme ?? '').trim().toLowerCase();
+  if (['christmas', 'xmas', 'natal', 'on', '1', 'true', 'yes'].includes(raw)) return true;
+  if (['off', 'none', 'normal', '0', 'false', 'no'].includes(raw)) return false;
+  return isChristmasSeason(date);
+}
+
+export async function createKotaScene({ canvas, preview = false, timeOverride = null, theme = null } = {}) {
+  const christmasOn = resolveChristmasTheme(theme);
   try {
     await Promise.all([
       document.fonts.load('400 64px Bungee'),
@@ -692,6 +711,15 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
   const clockTex = createClockTexture();
   const balloonTex = createBalloonTexture();
   const sashTextTex = createSashTextTexture();
+  // Material salju bersama untuk tumpukan salju di atap, gerbang, menara, dan topi.
+  const snowCapMat = new THREE.MeshStandardMaterial({
+    color: 0xf2f7ff,
+    roughness: 0.9,
+    metalness: 0.0,
+    emissive: 0x1b2a4e,
+    emissiveIntensity: 0.22,
+  });
+  let snowBlobCount = 0;
 
   const matCache = new Map();
   function mat(color, opts = {}) {
@@ -758,6 +786,14 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     m.receiveShadow = opts.receive === true;
     parent.add(m);
     return m;
+  }
+
+  /** Gumpalan salju lembut (sphere pipih) untuk tumpukan di atap/tepi bangunan. */
+  function addSnowBlob(parent, x, y, z, sx = 0.3, sy = 0.12, sz = 0.3, ry = 0) {
+    snowBlobCount += 1;
+    const blob = addMesh(parent, sphereGeo(1, 12, 8), snowCapMat, x, y, z, { cast: false, scale: [sx, sy, sz] });
+    if (ry) blob.rotation.y = ry;
+    return blob;
   }
 
   const starGeo = makeStarGeometry(0.2, 0.09, 0.05);
@@ -947,6 +983,90 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
   stars.renderOrder = -1; // paling belakang; depthTest tetap menutup bintang di balik bangunan
   scene.add(stars);
 
+  // ── Salju turun (tema Natal) — 1 draw call, volume mengikuti kamera ──────
+  const SNOW_COUNT = christmasOn ? 3400 : 0;
+  const snowUniforms = {
+    uTime: { value: 0 },
+    uFade: { value: 0 },
+    uScale: { value: 1080 * 0.5 * (preview ? 0.72 : 0.85) },
+  };
+  const snowGroup = new THREE.Group();
+  let snowPoints = null;
+  if (christmasOn) {
+    const snowGeo = new THREE.BufferGeometry();
+    const pos = new Float32Array(SNOW_COUNT * 3);
+    const speeds = new Float32Array(SNOW_COUNT);
+    const phases = new Float32Array(SNOW_COUNT);
+    const drifts = new Float32Array(SNOW_COUNT);
+    const sizes = new Float32Array(SNOW_COUNT);
+    let seed = 1225;
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < SNOW_COUNT; i += 1) {
+      pos[i * 3] = rnd() * 28 - 14; // x lokal -14..14 (mengikuti kamera)
+      pos[i * 3 + 1] = rnd() * 16; // y 0..16, di-wrap di shader
+      pos[i * 3 + 2] = -20 + rnd() * 22; // z lokal -20..2 (di depan kamera)
+      speeds[i] = 1.35 + rnd() * 1.65;
+      phases[i] = rnd() * TAU;
+      drifts[i] = 0.22 + rnd() * 0.95;
+      sizes[i] = 0.062 + Math.pow(rnd(), 1.7) * 0.105;
+    }
+    snowGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    snowGeo.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
+    snowGeo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+    snowGeo.setAttribute('aDrift', new THREE.BufferAttribute(drifts, 1));
+    snowGeo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+    const snowShader = new THREE.ShaderMaterial({
+      uniforms: snowUniforms,
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      vertexShader: `
+        uniform float uTime;
+        uniform float uFade;
+        uniform float uScale;
+        attribute float aSpeed;
+        attribute float aPhase;
+        attribute float aDrift;
+        attribute float aSize;
+        varying float vAlpha;
+        void main() {
+          vec3 p = position;
+          p.y = mod(position.y - uTime * aSpeed, 16.0);
+          float wind = uTime * 0.3;
+          float x = position.x + sin(uTime * 0.55 + aPhase) * aDrift + (wind - 28.0 * floor(wind / 28.0));
+          p.x = mod(x + 14.0, 28.0) - 14.0;
+          p.z = position.z + cos(uTime * 0.4 + aPhase * 1.3) * aDrift * 0.55;
+          vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+          float depth = -mvPosition.z;
+          float size = aSize * uScale / max(1.0, depth);
+          gl_PointSize = clamp(size, 1.25, 26.0);
+          float nearFade = smoothstep(0.8, 3.2, depth);
+          float farFade = 1.0 - smoothstep(44.0, 68.0, depth);
+          vAlpha = uFade * nearFade * farFade;
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      `,
+      fragmentShader: `
+        varying float vAlpha;
+        void main() {
+          vec2 c = gl_PointCoord - vec2(0.5);
+          float d = length(c);
+          float a = smoothstep(0.5, 0.1, d) * vAlpha;
+          if (a < 0.01) discard;
+          gl_FragColor = vec4(0.95, 0.975, 1.0, a * 0.95);
+        }
+      `,
+    });
+    snowPoints = new THREE.Points(snowGeo, snowShader);
+    snowPoints.frustumCulled = false;
+    snowPoints.renderOrder = 6;
+    snowGroup.add(snowPoints);
+    scene.add(snowGroup);
+  }
+
   // Bulan (memudar otomatis saat pagi/siang)
   const moonGroup = new THREE.Group();
   moonGroup.position.set(-27.5, 9.6, -48);
@@ -1095,6 +1215,12 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
   {
     addMesh(windmill, cylGeo(0.62, 1.02, 4.4, 16), mat(0xcfc0a2, { roughness: 0.95 }), 0, 2.2, 0, { cast: false });
     addMesh(windmill, coneGeo(0.8, 1.05, 16), mat(0x7a3659, { roughness: 0.9 }), 0, 4.92, 0, { cast: false });
+    if (christmasOn) {
+      addMesh(windmill, coneGeo(0.62, 0.76, 16), snowCapMat, 0, 5.09, 0, { cast: false });
+      addSnowBlob(windmill, 0, 5.47, 0, 0.2, 0.13, 0.2);
+      addSnowBlob(windmill, 0.52, 4.44, 0.38, 0.34, 0.12, 0.3);
+      addSnowBlob(windmill, -0.46, 4.43, -0.3, 0.3, 0.11, 0.28);
+    }
     addMesh(windmill, boxGeo(0.34, 0.62, 0.1), mat(0x2a2358), 0, 1.35, 0.96, { cast: false, rx: -0.09 });
     addMesh(windmill, boxGeo(0.32, 0.45, 0.1), basic(0xffcf74), 0, 2.8, 0.8, { cast: false, rx: -0.05 });
     windmillBlades = new THREE.Group();
@@ -1250,6 +1376,15 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     addMesh(gate, boxGeo(5.38, 0.22, 0.42), stoneLightMat, 0, 5.59, 0.78, { cast: true });
     addMesh(gate, boxGeo(5.1, 0.12, 0.22), stoneDarkMat, 0, 5.45, 0.9, { cast: true });
     addMesh(gate, boxGeo(5.2, 0.16, 0.3), stoneDarkMat, 0, 0.09, 0.94, { cast: true });
+    if (christmasOn) {
+      // Tumpukan salju di atas cornice gerbang.
+      addMesh(gate, boxGeo(5.3, 0.14, 0.46), snowCapMat, 0, 5.77, 0.66, { cast: false });
+      for (const x of [-2.35, -1.5, -0.55, 0.35, 1.35, 2.25]) {
+        addSnowBlob(gate, x, 5.83, 0.86, 0.34, 0.13, 0.24);
+      }
+      addSnowBlob(gate, -2.25, 5.82, 0.36, 0.3, 0.12, 0.36);
+      addSnowBlob(gate, 2.1, 5.82, 0.34, 0.32, 0.12, 0.34);
+    }
   }
 
   // Papan nama KOTA RECEH
@@ -1264,6 +1399,13 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     addMesh(signGroup, boxGeo(0.09, 0.92, 0.24), goldMat, 1.86, 0, 0.03, { cast: true });
     const signMesh = addMesh(signGroup, planeGeo(3.6, 0.86), new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.55, emissive: 0x2b2f58, emissiveIntensity: 0.25 }), 0, 0, 0.115, { cast: false });
     signMesh.renderOrder = 1;
+    if (christmasOn) {
+      // Tumpukan salju di atas papan nama KOTA RECEH.
+      addMesh(signGroup, boxGeo(3.76, 0.12, 0.26), snowCapMat, 0, 0.56, 0.02, { cast: false });
+      addSnowBlob(signGroup, -1.35, 0.65, 0.05, 0.34, 0.13, 0.22);
+      addSnowBlob(signGroup, 0.15, 0.67, 0.07, 0.38, 0.14, 0.24);
+      addSnowBlob(signGroup, 1.42, 0.64, 0.04, 0.3, 0.12, 0.22);
+    }
     gate.add(signGroup);
   }
 
@@ -1341,6 +1483,16 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       const bx = start + (side < 0 ? -0.32 - i * 0.68 : 0.32 + i * 0.68);
       addMesh(group, boxGeo(0.42, 0.4, 1.5), wallMat, bx, 4.15, 0, { cast: true });
     }
+    if (christmasOn) {
+      // Salju menumpuk di atas battlement & tembok.
+      for (let i = 0; i < count; i += 1) {
+        const bx = start + (side < 0 ? -0.32 - i * 0.68 : 0.32 + i * 0.68);
+        addMesh(group, boxGeo(0.46, 0.12, 1.54), snowCapMat, bx, 4.41, 0, { cast: false });
+        addSnowBlob(group, bx, 4.48, 0.36, 0.29, 0.11, 0.3);
+        addSnowBlob(group, bx, 4.47, -0.34, 0.27, 0.1, 0.27);
+      }
+      addSnowBlob(group, cx, 3.99, 0, 1.15, 0.15, 0.68);
+    }
     // Menara sudut
     const tx = side < 0 ? -5.62 : 5.62;
     const towerTex = stoneTex.clone();
@@ -1351,6 +1503,14 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     addMesh(group, cylGeo(1.04, 1.04, 0.25, 18), stoneLightMat, tx, 5.28, 0.05, { cast: false });
     addMesh(group, coneGeo(1.12, 1.5, 18), mat(0x6f365c, { roughness: 0.85 }), tx, 6.14, 0.05, { cast: true });
     addMesh(group, sphereGeo(0.09, 8, 6), goldMat, tx, 6.94, 0.05, { cast: false });
+    if (christmasOn) {
+      // Topi salju tebal di atap menara sudut.
+      addMesh(group, cylGeo(1.07, 1.07, 0.14, 18), snowCapMat, tx, 5.46, 0.05, { cast: false });
+      addMesh(group, coneGeo(0.83, 1.08, 18), snowCapMat, tx, 6.39, 0.05, { cast: false });
+      addSnowBlob(group, tx, 6.97, 0.05, 0.2, 0.14, 0.2);
+      addSnowBlob(group, tx + 0.36, 5.5, 0.52, 0.36, 0.12, 0.3);
+      addSnowBlob(group, tx - 0.34, 5.49, -0.34, 0.31, 0.11, 0.28);
+    }
     // Jendela menara menyala
     addMesh(group, boxGeo(0.3, 0.46, 0.08), basic(0xffce72), tx, 3.55, 0.94, { cast: false });
     return group;
@@ -1475,6 +1635,52 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       addMesh(g, boxGeo(0.38, 0.12, 0.38), mat(0x2a2f62, { roughness: 0.8 }), cx, h + roofH * 0.45 + 0.82, -d * 0.15, { cast: false });
     }
 
+    // Tema Natal: tumpukan salju tebal di atap rumah + bubungan & cerobong.
+    if (christmasOn) {
+      const rw = w / 2 + 0.18;
+      if (roofType === 'gable') {
+        // Selimut salju menutupi ±74% atas kedua sisi atap pelana (sisa ujung atap masih terlihat).
+        const snowShape = new THREE.Shape();
+        const snowBaseY = roofH * 0.26;
+        const snowBaseW = rw * 0.77;
+        snowShape.moveTo(-snowBaseW, snowBaseY);
+        snowShape.lineTo(snowBaseW, snowBaseY);
+        snowShape.lineTo(0, roofH + 0.08);
+        snowShape.closePath();
+        const snowGeo = new THREE.ExtrudeGeometry(snowShape, { depth: d + 0.42, bevelEnabled: false });
+        snowGeo.translate(0, 0, -(d + 0.42) / 2);
+        addMesh(g, snowGeo, snowCapMat, 0, h, 0, { cast: false });
+        // Gulungan salju di bubungan + gumpalan di tepi atap.
+        addMesh(g, cylGeo(0.115, 0.115, d + 0.32, 10), snowCapMat, 0, h + roofH + 0.13, 0, { cast: false, rx: Math.PI / 2 });
+        addSnowBlob(g, 0, h + roofH + 0.16, -d * 0.26, 0.17, 0.15, 0.3);
+        addSnowBlob(g, 0, h + roofH + 0.17, d * 0.27, 0.16, 0.16, 0.28);
+        for (const side of [-1, 1]) {
+          addSnowBlob(g, side * rw * 0.78, h + 0.16, d / 2 + 0.16, 0.3, 0.12, 0.22);
+          addSnowBlob(g, side * rw * 0.82, h + 0.13, -(d / 2 + 0.16), 0.28, 0.11, 0.22);
+        }
+      } else if (roofType === 'pyramid') {
+        const scaleX = rw / 0.51;
+        const scaleZ = (d / 2 + 0.18) / 0.51;
+        const snowH = roofH * 0.72;
+        const snowCone = addMesh(g, coneGeo(0.54, snowH, 4), snowCapMat, 0, h + roofH * 0.64 + 0.03, 0, { cast: false });
+        snowCone.rotation.y = Math.PI / 4;
+        snowCone.scale.set(scaleX * 1.02, 1, scaleZ * 1.02);
+        addSnowBlob(g, 0, h + roofH + 0.08, 0, 0.28, 0.16, 0.28);
+        for (const sx of [-1, 1]) {
+          for (const sz of [-1, 1]) {
+            addSnowBlob(g, sx * (w / 2 - 0.12), h + roofH * 0.22, sz * (d / 2 - 0.12), 0.22, 0.12, 0.22, Math.PI / 4);
+          }
+        }
+      } else {
+        addMesh(g, boxGeo(w + 0.14, 0.16, d + 0.14), snowCapMat, 0, h + 0.29, 0, { cast: false });
+        addSnowBlob(g, 0, h + 0.36, d / 2 - 0.1, w * 0.32, 0.12, 0.26);
+      }
+      if (chimney) {
+        const cx = x > 0 ? -w * 0.22 : w * 0.22;
+        addSnowBlob(g, cx, h + roofH * 0.45 + 0.9, -d * 0.15, 0.28, 0.13, 0.28);
+      }
+    }
+
     const floorHeights = [];
     const usableH = h - 0.5;
     for (let f = 0; f < floors; f += 1) floorHeights.push(0.95 + (f * (usableH - 0.9)) / Math.max(1, floors - (floors > 1 ? 1 : 0)) + (floors > 1 ? 0 : 0.2));
@@ -1589,6 +1795,13 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     addMesh(clockTower, boxGeo(1.28, 0.9, 1.28), mat(0x1c2657, { roughness: 0.8 }), 0, 8.32, 0, { cast: false });
     const spire = addMesh(clockTower, coneGeo(1.06, 2.15, 4), mat(0x6d3458, { roughness: 0.82 }), 0, 9.82, 0, { cast: false });
     spire.rotation.y = Math.PI / 4;
+    if (christmasOn) {
+      const snowSpire = addMesh(clockTower, coneGeo(0.78, 1.55, 4), snowCapMat, 0, 10.12, 0, { cast: false });
+      snowSpire.rotation.y = Math.PI / 4;
+      addSnowBlob(clockTower, 0, 8.86, 0, 0.82, 0.16, 0.82);
+      addSnowBlob(clockTower, 0.45, 8.92, 0.4, 0.34, 0.12, 0.32);
+      addSnowBlob(clockTower, 0, 10.99, 0, 0.23, 0.16, 0.23);
+    }
     addMesh(clockTower, sphereGeo(0.1, 8, 6), goldMat, 0, 10.94, 0, { cast: false });
     addMesh(clockTower, boxGeo(0.05, 0.75, 0.05), navyMat, 0, 11.25, 0, { cast: false });
     addMesh(clockTower, boxGeo(0.42, 0.24, 0.04), mat(0xff7d6e, { roughness: 0.8 }), 0.23, 11.45, 0, { cast: false });
@@ -1750,6 +1963,11 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     s.scale.set(1.25, 1.25, 1);
     s.position.set(0, 0.82, 0);
     g.add(s);
+    if (christmasOn) {
+      // Topi salju di lampu bollard + gundukan salju di kakinya.
+      addSnowBlob(g, 0, 0.99, 0, 0.23, 0.1, 0.23);
+      addSnowBlob(g, 0.04, 0.07, 0.04, 0.44, 0.1, 0.4);
+    }
     decorLampGlows.push({ material: s.material, baseOpacity: 0.55 });
     foreground.add(g);
   });
@@ -1881,12 +2099,23 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
   function buildMayor(root) {
     const skin = 0xf6c495;
     const skinShade = 0xe9aa78;
-    const uniform = 0x2c4388;
-    const uniformDark = 0x1e2e62;
+    // Tema Natal: jas Sinterklas merah, celana merah tua, selempang & dasi hijau.
+    const uniform = christmasOn ? 0xc92836 : 0x2c4388;
+    const uniformDark = christmasOn ? 0x8c1b27 : 0x1e2e62;
     const gold = goldMat;
     const cream = 0xfff5e3;
     const dark = 0x1a1f44;
     const capNavy = 0x1f326d;
+    const sashColor = christmasOn ? 0x1c8a4c : 0xe0454f;
+    const bowColor = christmasOn ? 0x1c8a4c : 0xe34952;
+    const santaRedMat = mat(0xd42a38, { roughness: 0.82 });
+    const santaFurMat = new THREE.MeshStandardMaterial({
+      color: 0xfbfdff,
+      roughness: 0.95,
+      metalness: 0,
+      emissive: 0x1c2942,
+      emissiveIntensity: 0.14,
+    });
     const bodyGroup = new THREE.Group();
     root.add(bodyGroup);
 
@@ -1909,16 +2138,16 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     addMesh(bodyGroup, new THREE.ShapeGeometry(shirtShape), mat(cream, { roughness: 0.85, side: THREE.DoubleSide }), 0, 2.5, 0.72, { cast: false, rx: -0.12 });
     // Dasi kupu-kupu (dua sayap kerucut mengarah ke tengah)
     for (const side of [-1, 1]) {
-      const wing = addMesh(bodyGroup, coneGeo(0.17, 0.34, 6), mat(0xe34952, { roughness: 0.72 }), side * 0.17, 2.42, 0.84, { cast: false, scale: [1, 1, 0.55] });
+      const wing = addMesh(bodyGroup, coneGeo(0.17, 0.34, 6), mat(bowColor, { roughness: 0.72 }), side * 0.17, 2.42, 0.84, { cast: false, scale: [1, 1, 0.55] });
       wing.rotation.z = side * Math.PI / 2;
     }
-    addMesh(bodyGroup, sphereGeo(0.1, 12, 10), mat(0xf3675e, { roughness: 0.7 }), 0, 2.42, 0.875, { cast: false, scale: [1, 1, 0.75] });
+    addMesh(bodyGroup, sphereGeo(0.1, 12, 10), mat(bowColor, { roughness: 0.7 }), 0, 2.42, 0.875, { cast: false, scale: [1, 1, 0.75] });
 
     // Selempang MAYOR (miring dari bahu kiri ke pinggul kanan)
     const sash = new THREE.Group();
     sash.position.set(0.04, 1.82, 0.86);
     sash.rotation.z = 0.72;
-    addMesh(sash, boxGeo(0.36, 2.32, 0.07), mat(0xe0454f, { roughness: 0.75 }), 0, 0, 0, { cast: false });
+    addMesh(sash, boxGeo(0.36, 2.32, 0.07), mat(sashColor, { roughness: 0.75 }), 0, 0, 0, { cast: false });
     addMesh(sash, boxGeo(0.045, 2.32, 0.085), gold, -0.18, 0, 0.01, { cast: false });
     addMesh(sash, boxGeo(0.045, 2.32, 0.085), gold, 0.18, 0, 0.01, { cast: false });
     const sashLabel = addMesh(sash, planeGeo(0.46, 0.18), new THREE.MeshBasicMaterial({ map: sashTextTex, transparent: true, depthWrite: false }), 0, 0.05, 0.055, { cast: false });
@@ -1940,6 +2169,18 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     for (const side of [-1, 1]) {
       addMesh(bodyGroup, boxGeo(0.48, 0.15, 0.58), gold, side * 0.82, 2.55, 0.02, { cast: false, rz: side * 0.2 });
       addMesh(bodyGroup, boxGeo(0.34, 0.06, 0.4), mat(0xb77a1e, { roughness: 0.5, metalness: 0.4 }), side * 0.84, 2.62, 0.02, { cast: false, rz: side * 0.2 });
+    }
+
+    if (christmasOn) {
+      // Kerah bulu putih & ujung mantel Sinterklas.
+      addMesh(bodyGroup, new THREE.TorusGeometry(0.62, 0.14, 10, 28), santaFurMat, 0, 2.6, 0.08, { cast: false, rx: Math.PI / 2, scale: [1.12, 0.95, 1] });
+      addMesh(bodyGroup, new THREE.TorusGeometry(0.56, 0.125, 10, 28), santaFurMat, 0, 0.5, 0.02, { cast: false, rx: Math.PI / 2, scale: [1.08, 1.02, 1] });
+      // Kancing emas di sisi kiri dada.
+      for (const by of [1.18, 1.5, 1.82]) {
+        const dy = (by - 1.58) / 1.27;
+        const bz = 0.9 * Math.sqrt(Math.max(0.05, 1 - dy * dy)) + 0.02;
+        addMesh(bodyGroup, sphereGeo(0.07, 10, 8), gold, 0.34, by, bz, { cast: false, scale: [1, 1, 0.6] });
+      }
     }
 
     // ── Kepala ──
@@ -2045,6 +2286,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     // Topi mayor
     const capGroup = new THREE.Group();
     capGroup.position.set(0, 0, 0);
+    capGroup.visible = !christmasOn;
     head.add(capGroup);
     addMesh(capGroup, cylGeo(0.86, 0.9, 0.34, 28), mat(capNavy, { roughness: 0.78 }), 0, 1.35, 0.02, { cast: true });
     addMesh(capGroup, cylGeo(0.895, 0.9, 0.11, 28), gold, 0, 1.22, 0.02, { cast: false });
@@ -2056,6 +2298,26 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     addMesh(capGroup, cylGeo(0.21, 0.21, 0.08, 22), gold, 0, 1.6, 0.87, { cast: false, rx: Math.PI / 2 });
     addMesh(capGroup, cylGeo(0.14, 0.14, 0.09, 22), mat(0x1c2b5e, { roughness: 0.5 }), 0, 1.6, 0.885, { cast: false, rx: Math.PI / 2 });
     const capStar = addMesh(capGroup, makeStarGeometry(0.1, 0.045, 0.04), gold, 0, 1.6, 0.915, { cast: false });
+
+    // Topi Sinterklas (menggantikan topi mayor saat tema Natal).
+    const santaHat = new THREE.Group();
+    santaHat.position.set(0, 1.32, 0);
+    santaHat.visible = christmasOn;
+    head.add(santaHat);
+    if (christmasOn) {
+      // Brim & lipatan bulu putih tebal.
+      addMesh(santaHat, new THREE.TorusGeometry(0.83, 0.16, 10, 28), santaFurMat, 0, 0.05, 0.02, { cast: false, rx: Math.PI / 2, scale: [1, 0.98, 1.08] });
+      addMesh(santaHat, cylGeo(0.78, 0.85, 0.26, 24), santaFurMat, 0, 0.16, 0.02, { cast: false, scale: [1, 1, 0.98] });
+      // Kerucut merah melengkung dengan pom-pom putih di ujung.
+      const hatCone = new THREE.Group();
+      hatCone.position.set(-0.05, 0.2, 0);
+      hatCone.rotation.z = -0.34;
+      hatCone.rotation.x = -0.05;
+      santaHat.add(hatCone);
+      addMesh(hatCone, coneGeo(0.78, 1.36, 22), santaRedMat, 0, 0.68, 0, { cast: false });
+      addMesh(hatCone, sphereGeo(0.23, 14, 10), santaFurMat, 0, 1.44, 0.02, { cast: false });
+      addMesh(santaHat, sphereGeo(0.09, 12, 8), goldMat, 0.22, 0.2, 1.0, { cast: false, scale: [1, 1, 0.45] });
+    }
 
     // Kacamata hitam keren untuk Pesta Raya (hanya tampil saat naik panggung).
     const sunglasses = new THREE.Group();
@@ -2090,6 +2352,9 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     root.add(leftArm);
     addMesh(leftArm, capsuleGeo(0.3, 0.72, 5, 12), mat(uniform, { roughness: 0.82 }), 0, -0.62, 0, { cast: true });
     addMesh(leftArm, new THREE.TorusGeometry(0.27, 0.05, 8, 20), gold, 0, -1.02, 0, { cast: false, rx: Math.PI / 2 });
+    if (christmasOn) {
+      addMesh(leftArm, new THREE.TorusGeometry(0.31, 0.09, 8, 20), santaFurMat, 0, -1.02, 0, { cast: false, rx: Math.PI / 2 });
+    }
     addMesh(leftArm, sphereGeo(0.3, 18, 14), mat(cream, { roughness: 0.75 }), 0, -1.3, 0.06, { cast: true });
     // Stempel
     const stamp = new THREE.Group();
@@ -2106,6 +2371,9 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     root.add(rightArm);
     addMesh(rightArm, capsuleGeo(0.3, 0.72, 5, 12), mat(uniform, { roughness: 0.82 }), 0, -0.62, 0, { cast: true });
     addMesh(rightArm, new THREE.TorusGeometry(0.27, 0.05, 8, 20), gold, 0, -1.02, 0, { cast: false, rx: Math.PI / 2 });
+    if (christmasOn) {
+      addMesh(rightArm, new THREE.TorusGeometry(0.31, 0.09, 8, 20), santaFurMat, 0, -1.02, 0, { cast: false, rx: Math.PI / 2 });
+    }
     addMesh(rightArm, sphereGeo(0.3, 18, 14), mat(cream, { roughness: 0.75 }), 0, -1.3, 0.06, { cast: true });
 
     leftArm.rotation.set(0, 0, -0.26);
@@ -2130,6 +2398,7 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
       mouthOpenAngry,
       mouthTalk,
       sunglasses,
+      santaHat,
       capGroup,
       leftArm,
       rightArm,
@@ -4064,6 +4333,13 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
     camera.position.set(mixCamPos.x + sx, mixCamPos.y + sy, mixCamPos.z);
     camera.lookAt(mixCamTarget.x + sx * 0.5, mixCamTarget.y + sy * 0.5, mixCamTarget.z);
 
+    // Salju turun mengikuti kamera (selalu memenuhi layar di wide, close-up, maupun panggung).
+    if (snowPoints) {
+      snowUniforms.uTime.value = state.time;
+      snowUniforms.uFade.value = damp(snowUniforms.uFade.value, 1, 1.35, dt);
+      snowGroup.position.set(camera.position.x, 0, camera.position.z);
+    }
+
     renderer.render(scene, camera);
   }
 
@@ -4113,6 +4389,16 @@ export async function createKotaScene({ canvas, preview = false, timeOverride = 
         mayorZ: Number(mayorRoot.position.z.toFixed(3)),
         mayorRightArmZ: Number(mayor.rightArm.rotation.z.toFixed(2)),
         sunglasses: Boolean(mayor.sunglasses.visible),
+        theme: {
+          christmas: christmasOn,
+          snowflakes: SNOW_COUNT,
+          snowBlobs: snowBlobCount,
+          snowVisible: Boolean(snowPoints),
+          snowFade: Number(snowUniforms.uFade.value.toFixed(3)),
+          mayorOutfit: christmasOn ? 'santa' : 'mayor',
+          santaHat: Boolean(mayor.santaHat?.visible),
+          capVisible: Boolean(mayor.capGroup?.visible),
+        },
         stageParty: {
           blend: Number(state.stageParty.blend.toFixed(3)),
           target: state.stageParty.target,

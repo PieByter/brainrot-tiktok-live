@@ -103,6 +103,8 @@ const state = {
   manualBusy: false,
   resetBusy: false,
   audioEnabled: readAudioPreference(),
+  previewTheme: null,
+  previewTimeValue: 'auto',
   vipNext: false,
   partyBusy: false,
   playedSpeechIds: new Set(),
@@ -627,18 +629,45 @@ function handleSoundToggle() {
 
 const previewFrame = document.getElementById('overlayPreview');
 const previewTimeButtons = Array.from(document.querySelectorAll('[data-preview-time]'));
+const previewThemeButton = document.querySelector('[data-preview-theme]');
+
+function isChristmasAutoOnLocally() {
+  const now = new Date();
+  return now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6);
+}
+
+function isPreviewThemeOn() {
+  if (state.previewTheme === 'christmas') return true;
+  if (state.previewTheme === 'off') return false;
+  return isChristmasAutoOnLocally();
+}
+
+function updatePreviewThemeButton() {
+  if (!previewThemeButton) return;
+  const on = isPreviewThemeOn();
+  previewThemeButton.classList.toggle('is-active', on);
+  previewThemeButton.setAttribute('aria-pressed', String(on));
+}
 
 function setPreviewTime(value) {
+  state.previewTimeValue = value || 'auto';
   previewTimeButtons.forEach((button) => {
-    const active = button.dataset.previewTime === value;
+    const active = button.dataset.previewTime === state.previewTimeValue;
     button.classList.toggle('is-active', active);
     button.setAttribute('aria-pressed', String(active));
   });
   const url = new URL('/overlay', window.location.origin);
   url.searchParams.set('preview', '1');
   url.searchParams.set('audio', '0');
-  if (value && value !== 'auto') url.searchParams.set('time', value);
+  if (state.previewTimeValue && state.previewTimeValue !== 'auto') url.searchParams.set('time', state.previewTimeValue);
+  if (state.previewTheme) url.searchParams.set('theme', state.previewTheme);
   previewFrame.src = `${url.pathname}${url.search}`;
+}
+
+function setPreviewTheme(theme) {
+  state.previewTheme = theme;
+  updatePreviewThemeButton();
+  setPreviewTime(state.previewTimeValue);
 }
 
 previewTimeButtons.forEach((button) => {
@@ -648,6 +677,17 @@ previewTimeButtons.forEach((button) => {
     showToast(value === 'auto' ? 'Preview mengikuti waktu asli komputer.' : `Preview memakai suasana ${button.textContent.trim()}.`);
   });
 });
+
+previewThemeButton?.addEventListener('click', () => {
+  const next = isPreviewThemeOn() ? 'off' : 'christmas';
+  setPreviewTheme(next);
+  showToast(
+    next === 'christmas'
+      ? '🎄 Tema Natal aktif di preview: salju turun, tumpukan salju di atap, Pak Mayor baju Sinterklas.'
+      : 'Tema Natal dimatikan di preview (suasana biasa).',
+  );
+});
+updatePreviewThemeButton();
 
 // ── WebSocket ke server ────────────────────────────────────────────────────
 

@@ -76,7 +76,13 @@ fitStage();
 let scene = null;
 try {
   // `?time=HH:MM` mengunci suasana (mis. 05:00 subuh); tanpa parameter = waktu asli komputer.
-  scene = await createKotaScene({ canvas, preview: isPreview, timeOverride: params.get('time') });
+  // `?theme=christmas|off` mengatur tema Natal; tanpa parameter = otomatis (1 Des–6 Jan).
+  scene = await createKotaScene({
+    canvas,
+    preview: isPreview,
+    timeOverride: params.get('time'),
+    theme: params.get('theme'),
+  });
   sceneLoading.classList.add('is-hidden');
   window.__kota3d = { debug: () => scene?.debug?.() };
 } catch (error) {

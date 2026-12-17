@@ -742,6 +742,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
   color: #ffe08a;
   box-shadow: 0 0 0 3px rgba(255, 200, 87, 0.06);
 }
+.theme-chip { margin-left: 4px; border-color: rgba(255, 120, 140, 0.24); color: rgba(255, 226, 230, 0.82); }
+.theme-chip.is-active {
+  border-color: rgba(255, 110, 130, 0.62);
+  background: linear-gradient(135deg, rgba(220, 40, 60, 0.3), rgba(32, 150, 88, 0.24));
+  color: #fff2f2;
+  box-shadow: 0 0 0 3px rgba(255, 90, 110, 0.1);
+}
 @media (max-width: 640px) {
   .preview-time-label { width: 100%; }
 }

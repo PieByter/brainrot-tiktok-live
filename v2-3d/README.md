@@ -1,10 +1,12 @@
 # 🏙️ Kota Receh 3D — Overlay TikTok Live dengan Kota Hidup di Balik Gerbang
 
-> Versi **3D** dari Kota Receh. Pak Mayor tetap galak di depan gerbang — tapi sekarang gerbangnya benar-benar 3D, dan di baliknya ada **kota yang hidup**: jalan berbatu, air mancur, rumah-rumah beratap warna-warni, menara jam, umbul-umbul, lampu jalan… plus **warga yang sudah diterima berjalan-jalan di dalam kota**. Sebelum gerbang dibuka, **Pak Mayor bicara dulu** — ia membacakan komentar penonton lalu balasannya sampai selesai dengan kamera zoom ke wajahnya dan mulut bergerak; baru setelah itu putusan diumumkan dan pintu terbuka. Ada juga **sistem VIP** (balasan khusus, mahkota emas di chibi — termasuk pengirim gift/pesta — dan badge) serta **dua pesta gift yang berbeda**: **Pesta Joget** (gift ≥ Rp 50.000 — cukup joget di tempat) dan **Pesta Raya** (gift ≥ Rp 100.000 — panggung khusus dengan Pak Mayor berkacamata hitam di tengah, dikelilingi warga kota yang joget memutar). Pesta selalu prioritas: kalau Pak Mayor sedang bicara, ucapannya langsung dipotong, lalu setelah pesta selesai semuanya kembali halus ke gerbang. Langit dan suasananya **mengikuti jam asli komputer**: matahari terbit oranye saat subuh, terbenam saat senja, dan saat malam langit dipenuhi **bintang yang kelap-kelip** bersama bulan.
+> Versi **3D** dari Kota Receh. Pak Mayor tetap galak di depan gerbang — tapi sekarang gerbangnya benar-benar 3D, dan di baliknya ada **kota yang hidup**: jalan berbatu, air mancur, rumah-rumah beratap warna-warni, menara jam, umbul-umbul, lampu jalan… plus **warga yang sudah diterima berjalan-jalan di dalam kota**. Sebelum gerbang dibuka, **Pak Mayor bicara dulu** — ia membacakan komentar penonton lalu balasannya sampai selesai dengan kamera zoom ke wajahnya dan mulut bergerak; baru setelah itu putusan diumumkan dan pintu terbuka. Ada juga **sistem VIP** (balasan khusus, mahkota emas di chibi — termasuk pengirim gift/pesta — dan badge) serta **dua pesta gift yang berbeda**: **Pesta Joget** (gift ≥ Rp 50.000 — cukup joget di tempat) dan **Pesta Raya** (gift ≥ Rp 100.000 — panggung khusus dengan Pak Mayor berkacamata hitam di tengah, dikelilingi warga kota yang joget memutar). Pesta selalu prioritas: kalau Pak Mayor sedang bicara, ucapannya langsung dipotong, lalu setelah pesta selesai semuanya kembali halus ke gerbang. Langit dan suasananya **mengikuti jam asli komputer**: matahari terbit oranye saat subuh, terbenam saat senja, dan saat malam langit dipenuhi **bintang yang kelap-kelip** bersama bulan. Saat **musim Natal** (1 Desember–6 Januari, otomatis; bisa dipaksa lewat `?theme=christmas`), **salju turun di seluruh panggung**, **tumpukan salju menutupi atap-atap kota & gerbang**, dan **Pak Mayor berganti kostum Sinterklas** — jas merah, selempang hijau, kerah bulu putih, serta topi Sinterklas ber-pom-pom.
 
 Folder ini (`tiktok-live/v2-3d/`) adalah versi baru yang **terpisah** dari versi pertama di [`../v1-2d/`](../v1-2d/). Versi pertama tidak diubah. Keduanya bisa jalan bersamaan: versi 2D di port `3000`, versi 3D di port `3100`. Lihat [`../README.md`](../README.md) untuk daftar versi.
 
 ![Overlay 3D saat DITERIMA](docs/overlay-allow.png)
+
+![Tema Natal: salju turun, tumpukan salju di atap-atap kota & gerbang, Pak Mayor berkostum Sinterklas](docs/overlay-christmas.png)
 
 ![Fase bicara: kamera zoom ke wajah Pak Mayor, mulut bergerak, teks ngobrol muncul per kata, pintu masih tertutup](docs/overlay-speaking.png)
 
@@ -35,6 +37,7 @@ Folder ini (`tiktok-live/v2-3d/`) adalah versi baru yang **terpisah** dari versi
 | VIP | — | **Sistem VIP**: toggle Mode VIP di control room, gift TikTok → VIP 15 menit, balasan khusus VIP, **mahkota emas + name tag `★`** di chibi 3D (termasuk pengirim gift/pesta yang sudah jadi warga), chip/badge VIP di HUD, papan warga, dan riwayat |
 | Pesta Joget & Raya | — | **Gift TikTok ≥ Rp 50.000 → Pesta Joget** (cukup joget di tempat), **≥ Rp 100.000 → Pesta Raya** (panggung khusus: Pak Mayor berkacamata hitam di tengah, warga kota joget memutar mengelilinginya). Pesta selalu prioritas: langsung memotong ucapan Pak Mayor, lalu kembali halus setelah selesai |
 | Waktu & langit | Latar malam statis | **Real-time 24 jam**: matahari terbit/terbenam oranye, bulan, **620 bintang kelap-kelip** (30 bintang kilau 4 sirip) memudar pagi, lampu kota & jendela terang malam, langit/kabut/cahaya berubah mulus mengikuti jam komputer |
+| Tema Natal | — | **Otomatis 1 Des–6 Jan** (atau `?theme=christmas`): **3.400 salju turun** (shader 1 draw call), **tumpukan salju di atap rumah, menara, gerbang, papan nama, kincir & lampu**, **Pak Mayor pakai baju Sinterklas** (jas merah, selempang hijau, kerah/ujung bulu putih, topi Sinterklas) — tetap bisa dimatikan `?theme=off` / chip 🎄 |
 | Performa | Ringan | Static batching antar material, bayangan statis, resolusi internal 3D 0.85× (HUD tetap tajam), blob shadow untuk karakter |
 
 Yang tetap sama: **control room**, **AI Claude + fallback aturan lokal**, **konektor TikTok Live**, **TTS Edge + fallback browser**, filter keamanan, antrean, penyimpanan state, dan format API/WebSocket.
@@ -68,7 +71,7 @@ Tanpa `.env`, semuanya langsung jalan: AI memakai aturan lokal, TikTok nonaktif,
 
 1. **Kirim komentar uji** — isi username + komentar (atau klik contoh cepat: *Kreatif*, *Generik*, *Spam*, *Tantang AI*), lalu klik **Kirim ke AI**.
 2. **Tombol manual & Mode VIP** — **Izinkan / Tolak / Ban** langsung mengirim keputusan ke overlay tanpa AI. Isi **Balasan Pak Mayor** kalau mau balasan sendiri. Klik **Mode VIP** kalau pengunjung berikutnya adalah tamu istimewa (berlaku kalau hasilnya *Izinkan*; otomatis mati setelah dikirim).
-3. **Preview Overlay 3D** — iframe di kanan menampilkan panggung 3D secara live. Nyalakan **Suara: On** untuk mendengar efek + TTS + musik pesta di control room (sinkron dengan preview); biarkan **Suara: Off** kalau OBS sudah mengambil audio overlay.
+3. **Preview Overlay 3D** — iframe di kanan menampilkan panggung 3D secara live. Nyalakan **Suara: On** untuk mendengar efek + TTS + musik pesta di control room (sinkron dengan preview); biarkan **Suara: Off** kalau OBS sudah mengambil audio overlay. Chip **🎄 Tema Natal** di baris **Suasana kota** menyalakan/mematikan tema Natal khusus untuk preview (otomatis aktif di musim Natal).
 4. **Pesta Joget Gift** — panel berisi ambang nilai gift dari server + dua tombol tes: **Tes Pesta Joget** (mengirim gift tiruan ≥ Rp 50.000) dan **Tes Pesta Raya** (≥ Rp 100.000). Gift tiruan lewat jalur yang sama dengan gift TikTok asli: penerima jadi VIP 15 menit dan pesta langsung jalan di preview/OBS.
 5. **Riwayat Keputusan** — mencatat keputusan terakhir (tersimpan di `data/state.json`), termasuk badge `★ VIP`.
 6. **Reset data** — menghapus statistik, papan warga, hall of shame, riwayat, **semua warga 3D dari kota**, dan membatalkan pesta yang sedang berjalan.
@@ -172,7 +175,7 @@ Respons berisi `gift` (`diamonds`, `amountIdr`, `unitDiamonds`, `repeatCount`, �
 
 ## 🌅 Waktu & suasana kota (real-time)
 
-Tidak perlu API atau `.env`: panggung 3D membaca **jam lokal komputer** (`new Date()`) terus-menerus dan menginterpolasi suasana sepanjang 24 jam.
+Tidak perlu API atau `.env`: panggung 3D membaca **jam & tanggal lokal komputer** (`new Date()`) terus-menerus dan menginterpolasi suasana sepanjang 24 jam. Bintang kelap-kelip, tema Natal otomatis (1 Des–6 Jan), dan langit panggung semuanya berjalan otomatis dari jam/tanggal komputer — tanpa API eksternal.
 
 | Subuh ±05:00 | Siang ±12:00 | Senja ±17:30 | Malam ±21:00 |
 | --- | --- | --- | --- |
@@ -201,6 +204,39 @@ Fase yang dipakai di `debug().time.phase`: `subuh` (04:30–06:12), `pagi`, `sia
 - Zona waktu mengikuti pengaturan **Windows／sistem operasi** (WIB/WITA/WIT jika itu zona waktu PC-mu). Kalau jam PC salah, matahari juga ikut salah — betulkan jam sistem.
 
 > Cek cepat: `window.__kota3d.debug().time` menampilkan `{ hours, clock, mode, phase, sunVisible, sunArc, lamp }`, sedangkan `window.__kota3d.debug().stars` menampilkan `{ count, sparkles, visible, fade, time }` untuk bintang kelap-kelip.
+
+---
+
+## 🎄 Tema Natal (salju turun, atap bersalju, Pak Mayor Sinterklas)
+
+Tema Natal **aktif otomatis tanggal 1 Desember – 6 Januari** mengikuti jam lokal komputer. Di luar musim itu bisa dinyalakan paksa lewat URL, dan kapan pun bisa dimatikan:
+
+| URL overlay | Efek |
+| --- | --- |
+| `/overlay` | Otomatis: Natal menyala saat musim Natal, suasana biasa di luar musim |
+| `/overlay?theme=christmas` | Paksa tema Natal **selalu aktif** (mis. untuk syuting/video di luar bulan Desember) |
+| `/overlay?theme=off` (atau `normal`/`none`) | Paksa tema Natal **mati** — Pak Mayor kembali memakai seragam & topi mayor biasa |
+| `/overlay?theme=auto` / tanpa `theme` | Kembali ke aturan otomatis musim Natal |
+
+Bisa digabung dengan parameter lain, misalnya `/overlay?theme=christmas&time=21:00`. Di control room ada chip **🎄 Tema Natal** di baris **Suasana kota** — hanya untuk preview (menambah/menghapus `theme=christmas|off` di URL iframe, sambil mempertahankan pilihan waktu preview).
+
+**Yang berubah saat tema Natal aktif**
+
+- **Salju turun** — **3.400 kepingan salju** 3D (`THREE.Points` + `ShaderMaterial` khusus, hanya **1 draw call**). Tiap keping punya kecepatan jatuh, fase goyangan, amplitudo drift, dan ukuran sendiri; vertex shader melakukan wrap vertikal (tinggi 16) + drift angin + wrap horizontal, lalu mengatur `gl_PointSize` dengan redaman dekat (`depth < 3,2` agar tidak menutupi kamera) dan jauh. Volume salju **mengikuti posisi kamera** sehingga salju selalu memenuhi layar saat **wide shot, close-up wajah Pak Mayor saat bicara, maupun panggung Pesta Raya**. Muncul dengan fade-in halus (`uFade`) saat overlay dimuat.
+- **Tumpukan salju di atap** — material salju bersama (`snowCapMat`, putih kebiruan dengan emissive lembut) dan **174 gumpalan/balok salju** yang digabung static batching (+7 draw call saja):
+  - **Atap pelana (gable)**: selimut salju menutupi ±74% atas kedua sisi atap (sisa ujung atap/eaves tetap terlihat warna aslinya), **gulungan salju di bubungan**, gumpalan salju di keempat tepi atap, dan **topi salju di cerobong**.
+  - **Atap limas (pyramid)**: kerucut salju di 74% bagian atas + gumpalan di puncak & keempat sudut atap.
+  - **Atap datar**: slab salju tebal + gumpalan.
+  - **Gerbang & tembok**: cornice atas gerbang, papan nama `KOTA RECEH`, **battlements**, tembok samping, dan **kedua menara sudut** (topi salju kerucut, ring cornice, gumpalan di puncak).
+  - **Menara jam** (kerucut snow cap + puncak), **kincir angin**, dan **topi salju di lampu bollard** depan.
+  - Semua rumah kota (depan, jauh, dan sisi luar) memakai `createHouse()` yang sama sehingga otomatis bersalju.
+- **Pak Mayor baju Sinterklas**:
+  - Jas & lengan **merah Sinterklas**, celana merah tua, **selempang `MAYOR` hijau** dengan tepi emas, **dasi kupu-kupu hijau**, epaulet & kancing emas, sabuk hitam + gesper emas.
+  - **Kerah bulu putih** tebal di leher, **ujung mantel bulu putih** di bawah perut, dan **manset bulu putih** di kedua lengan; tangan tetap putih seperti sarung tangan.
+  - **Topi Sinterklas** merah melengkung dengan **brim bulu putih tebal** dan **pom-pom putih** menggantikan topi dinas navy (topi lama disembunyikan). Ada aksen lonceng emas kecil.
+  - Kostum tetap dipakai saat Pak Mayor bicara, marah, joget, dan saat naik panggung Pesta Raya — di Pesta Raya ia memakai **topi Sinterklas + kacamata hitam** sekaligus.
+- **Kembali normal** saat `theme=off`: topi dinas navy tampil lagi, jas biru & selempang merah kembali, tidak ada salju maupun tumpukan salju.
+- **Debug**: `window.__kota3d.debug().theme` → `{ christmas, snowflakes, snowBlobs, snowVisible, snowFade, mayorOutfit, santaHat, capVisible }`.
 
 ---
 
@@ -339,7 +375,7 @@ Catatan AI, TikTok, dan TTS sama dengan versi pertama:
 - **TikTok Live** memakai `tiktok-live-connector` (tidak resmi, tanpa login). Akun harus sedang live. Error tampil di kartu status & dicoba ulang otomatis.
 - **TTS Edge** menyiapkan audio **komentar penonton + balasan Pak Mayor** (`speech`) sebelum keputusan diumumkan, menyimpan cache di `data/tts-cache/`, dan memanaskan balasan statis di background. Teks TTS dibatasi 520 karakter; `speech` sendiri maksimal 500 karakter. Kalau gagal/lambat → fallback suara browser atau estimasi durasi. `TTS_ENGINE=browser` melewati server TTS sepenuhnya.
 - **TikTok Live** juga mendengarkan event **gift** (lewat `WebcastEvent.GIFT` + `enableExtendedGiftInfo: true`) untuk memberi VIP 15 menit dan menghitung nilai Pesta Joget/Pesta Raya; event chat tetap dinilai seperti biasa. Hanya event final combo (`repeatEnd !== false`) yang diproses supaya nilai tidak dobel.
-- Query params overlay: `?tts=0`, `?sfx=0`, `?audio=0` (mis. `/overlay?tts=0&sfx=0` untuk membisukan total — termasuk musik pesta). Tanpa audio, fase bicara memakai estimasi durasi kata; dengan audio, overlay menunggu suara selesai. Musik pesta mengikuti `sfx` (nyala kecuali `sfx=0` atau `audio=0`).
+- Query params overlay: `?tts=0`, `?sfx=0`, `?audio=0` (mis. `/overlay?tts=0&sfx=0` untuk membisukan total — termasuk musik pesta), dan `?theme=christmas|off|auto` untuk tema Natal. Tanpa audio, fase bicara memakai estimasi durasi kata; dengan audio, overlay menunggu suara selesai. Musik pesta mengikuti `sfx` (nyala kecuali `sfx=0` atau `audio=0`).
 
 ---
 
@@ -373,7 +409,7 @@ Endpoint sama dengan versi pertama:
 | `GET` | `/api/tts?text=...&decision=allow\|reject\|ban` | Audio MP3 TTS (cached) |
 | `WS` | `/ws` | Overlay & control room |
 
-Perbedaan kecil: pesan `init` untuk overlay kini menyertakan `tts: { engine, voice, available }`, sehingga overlay tahu harus meminta `/api/tts` atau langsung memakai suara browser. `GET /api/status` juga menyertakan `party: { enabled, diamondRateIdr, tier1Idr, tier2Idr, tier1Ms, tier2Ms, labels }`. Overlay juga mengekspos `window.__kota3d.debug()` untuk memeriksa jumlah warga (termasuk `vip`, `crown`, posisi `x/y/z`, `armZ` saat joget), status pintu (`doorsOpen`), mood & posisi/tangan Pak Mayor (`mayorX`, `mayorPosY`, `mayorZ`, `mayorRightArmZ`), kacamata hitam (`sunglasses`), fase bicara (`talking`, `camMode`, `camBlend`), pesta (`party: { id, tier, elapsed, duration, bursts, ending }`), panggung Pesta Raya (`stageParty: { blend, target, visible }`), tamu VIP pengirim pesta (`partyGuest: { username, kind, crown, vip, x, y, z, scale }`), bintang (`stars: { count, sparkles, visible, fade, time }`), waktu, dan draw call.
+Perbedaan kecil: pesan `init` untuk overlay kini menyertakan `tts: { engine, voice, available }`, sehingga overlay tahu harus meminta `/api/tts` atau langsung memakai suara browser. `GET /api/status` juga menyertakan `party: { enabled, diamondRateIdr, tier1Idr, tier2Idr, tier1Ms, tier2Ms, labels }`. Overlay juga mengekspos `window.__kota3d.debug()` untuk memeriksa jumlah warga (termasuk `vip`, `crown`, posisi `x/y/z`, `armZ` saat joget), status pintu (`doorsOpen`), mood & posisi/tangan Pak Mayor (`mayorX`, `mayorPosY`, `mayorZ`, `mayorRightArmZ`), kacamata hitam (`sunglasses`), fase bicara (`talking`, `camMode`, `camBlend`), pesta (`party: { id, tier, elapsed, duration, bursts, ending }`), panggung Pesta Raya (`stageParty: { blend, target, visible }`), tamu VIP pengirim pesta (`partyGuest: { username, kind, crown, vip, x, y, z, scale }`), tema Natal (`theme: { christmas, snowflakes, snowBlobs, snowVisible, snowFade, mayorOutfit, santaHat, capVisible }`), bintang (`stars: { count, sparkles, visible, fade, time }`), waktu, dan draw call.
 
 Payload `decision` sama seperti versi pertama, ditambah:
 
@@ -407,6 +443,7 @@ npm test
 - **ban → Pak Mayor marah, pintu tetap tertutup, warga yang di-ban hilang dari kota, pengunjung terlempar**;
 - **reset → warga 3D hilang**;
 - **VIP**: chip & bingkai emas di kartu, badge di papan warga, badge `★ VIP` di riwayat control room, mahkota 3D pada pengunjung & warga, status `vip` tersimpan setelah restart, dan `reject`/`ban` tidak pernah VIP walau diminta;
+- **tema Natal**: otomatis aktif di musim Natal (`theme.christmas: true`, `snowflakes: 3400`, `snowBlobs > 150`, `mayorOutfit: 'santa'`, `santaHat: true`, `capVisible: false`); area atap rumah kiri jauh lebih terang (+±43 luminansi) dibanding `?theme=off`; badan Pak Mayor didominasi merah (45% piksel merah vs 40% biru saat `off`); piksel putih salju berubah jelas antar frame (salju turun); `?theme=christmas` memaksa aktif di malam hari bersama 620 bintang; close-up bicara tetap memakai topi Sinterklas + salju; `?theme=off` mematikan semuanya (topi mayor kembali); chip **🎄 Tema Natal** di control room men-toggle `theme=off`/`theme=christmas` di URL preview sambil mempertahankan pilihan waktu;
 - **teks ngobrol per kata**: fase `speaking` memecah komentar + balasan menjadi 18 span `.speech-word` (8 komentar + 10 balasan); awal bicara hanya 1–4 kata terlihat, kata lain `opacity: 0`, tepat satu kata aktif `.is-current`; tengah ucapan kata muncul bertahap & berurutan (komentar penuh dulu sebelum balasan mulai); kata terakhir tampil sebelum `reveal`, lalu teks penuh + stempel muncul; dengan audio aktif (Web Speech headless) progres per kata tetap bertahap sampai selesai sebelum reveal (±8,7 dtk);
 - **control room**: toggle **Mode VIP** aktif lalu otomatis mati setelah kirim; dengan **Suara: On**, pesan `kota-receh:speak` dikirim sebelum `kota-receh:reveal` dengan jeda sesuai durasi bicara (±5 dtk);
 - **prioritas pesta / cut ucapan**: saat Pak Mayor sedang `speaking` (close-up, `talking: true`), gift Pesta Joget maupun Pesta Raya langsung memotong presentasi dalam < 0,3 dtk → fase `idle`, TTS lokal dibatalkan, pesan `kota-receh:cut` dikirim ke control room sebelum `kota-receh:party`, stempel tersembunyi, dan keputusan yang dipotong tidak pernah reveal belakangan;
