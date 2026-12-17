@@ -1,0 +1,25 @@
+{
+  "name": "hogwarts-3d",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Overlay TikTok Live 3D Hogwarts: Kepala Hogwarts berjubah putih menilai penonton, Sorting Hat memilih tim, ghoul terbang naik sapu di malam berbintang.",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "msedge-tts": "^2.1.1",
+    "three": "^0.187.0",
+    "ws": "^8.18.3"
+  },
+  "optionalDependencies": {
+    "tiktok-live-connector": "^2.6.0"
+  }
+}
