@@ -674,7 +674,13 @@ previewTimeButtons.forEach((button) => {
   button.addEventListener('click', () => {
     const value = button.dataset.previewTime || 'auto';
     setPreviewTime(value);
-    showToast(value === 'auto' ? 'Preview mengikuti waktu asli komputer.' : `Preview memakai suasana ${button.textContent.trim()}.`);
+    if (value === 'auto') {
+      showToast(isPreviewThemeOn()
+        ? 'Preview mengikuti waktu asli — saat tema Natal aktif, suasananya otomatis malam Natal (20:30).'
+        : 'Preview mengikuti waktu asli komputer.');
+    } else {
+      showToast(`Preview memakai suasana ${button.textContent.trim()}.`);
+    }
   });
 });
 
@@ -683,7 +689,7 @@ previewThemeButton?.addEventListener('click', () => {
   setPreviewTheme(next);
   showToast(
     next === 'christmas'
-      ? '🎄 Tema Natal aktif di preview: salju turun, tumpukan salju di atap, Pak Mayor baju Sinterklas.'
+      ? '🎄 Tema Natal aktif di preview: salju turun, Pak Mayor Sinterklas, rusa, pohon & kado, lampu kelap-kelip.'
       : 'Tema Natal dimatikan di preview (suasana biasa).',
   );
 });
