@@ -302,6 +302,140 @@ function createPresentationRun() {
   };
 }
 
+// ── Teks ngobrol muncul per kata mengikuti ucapan Pak Mayor ────────────────
+
+let speechWords = null;
+
+function cancelSpeechWords() {
+  const state = speechWords;
+  speechWords = null;
+  if (state?.timer) clearInterval(state.timer);
+}
+
+function applySpeechWords(state, progress) {
+  const p = Math.max(0, Math.min(1, Number(progress) || 0));
+  while (state.shown < state.words.length && state.words[state.shown].at <= p + 1e-6) {
+    state.words[state.shown].el.classList.add('is-visible');
+    state.shown += 1;
+  }
+  const currentIndex = p < 0.999 && state.shown > 0 ? state.shown - 1 : -1;
+  for (let i = 0; i < state.words.length; i += 1) {
+    state.words[i].el.classList.toggle('is-current', i === currentIndex);
+  }
+}
+
+function finishSpeechWords() {
+  const state = speechWords;
+  if (!state) return;
+  if (state.timer) {
+    clearInterval(state.timer);
+    state.timer = 0;
+  }
+  state.active = false;
+  for (const word of state.words) {
+    word.el.classList.add('is-visible');
+    word.el.classList.remove('is-current');
+  }
+  state.shown = state.words.length;
+}
+
+/** Progres dari audio nyata (TTS server / boundary Web Speech). Timer estimasi dipakai bila audio dimatikan. */
+function setSpeechProgress(progress) {
+  const state = speechWords;
+  if (!state || !state.active) return;
+  const p = Math.max(0, Math.min(1, Number(progress) || 0));
+  state.external = state.external === null ? p : Math.max(state.external, p);
+  state.externalSeen = true;
+  state.externalAt = performance.now();
+  applySpeechWords(state, state.external);
+  if (state.external >= 1) {
+    state.active = false;
+    if (state.timer) {
+      clearInterval(state.timer);
+      state.timer = 0;
+    }
+    for (const word of state.words) word.el.classList.remove('is-current');
+  }
+}
+
+function buildSpeechWordSpans(container, text, startOffset, totalChars, wordsOut) {
+  container.textContent = '';
+  const tokens = String(text ?? '').split(/(\s+)/).filter((part) => part.length > 0);
+  let offset = startOffset;
+  for (const token of tokens) {
+    if (/^\s+$/.test(token)) {
+      container.appendChild(document.createTextNode(token));
+      offset += token.length;
+      continue;
+    }
+    const span = document.createElement('span');
+    span.className = 'speech-word';
+    span.textContent = token;
+    container.appendChild(span);
+    wordsOut.push({ el: span, at: offset / totalChars });
+    offset += token.length;
+  }
+  return offset;
+}
+
+/**
+ * Pecah teks komentar + balasan menjadi kata-kata yang tersembunyi lalu muncul satu per satu.
+ * Posisi kemunculan tiap kata dihitung dari panjang karakter relatif terhadap total teks ucapan,
+ * sehingga sinkron dengan progres audio (atau estimasi durasi saat audio=0).
+ */
+function startSpeechWords(decision) {
+  cancelSpeechWords();
+  const comment = String(decision.comment ?? '');
+  const reply = String(decision.reply ?? '');
+  const hasRealComment = Boolean(comment) && !/^\(.*\)$/.test(comment);
+  const commentSpeech = hasRealComment ? (/[.!?…]$/.test(comment) ? comment : `${comment}.`) : '';
+  const replyOffset = commentSpeech ? commentSpeech.length + 1 : 0;
+  const totalChars = Math.max(1, replyOffset + reply.length);
+  const words = [];
+  if (hasRealComment) {
+    buildSpeechWordSpans(cardComment, comment, 0, totalChars, words);
+  } else {
+    cardComment.textContent = comment || '—';
+  }
+  buildSpeechWordSpans(cardReply, reply, replyOffset, totalChars, words);
+
+  const estimatedMs = Math.max(600, estimateSpeechMs(decision.speech || reply));
+  const state = {
+    words,
+    totalChars,
+    shown: 0,
+    startedAt: performance.now(),
+    estimatedMs,
+    external: null,
+    externalAt: 0,
+    externalSeen: false,
+    active: true,
+    timer: 0,
+  };
+  speechWords = state;
+  const tick = () => {
+    if (speechWords !== state || !state.active) return;
+    const now = performance.now();
+    let progress;
+    if (state.externalSeen && now - state.externalAt < 700) {
+      progress = state.external;
+    } else {
+      progress = Math.min(0.995, (now - state.startedAt) / state.estimatedMs);
+    }
+    applySpeechWords(state, progress);
+    if (progress >= 0.995 && state.shown >= state.words.length) {
+      state.active = false;
+      if (state.timer) {
+        clearInterval(state.timer);
+        state.timer = 0;
+      }
+    }
+  };
+  state.tick = tick;
+  tick();
+  state.timer = setInterval(tick, 40);
+}
+
 function setCardEntrant(decision) {
   cardAvatar.textContent = decision.initial;
   cardAvatar.style.background = decision.color;
@@ -319,6 +453,7 @@ function setCardEntrant(decision) {
 }
 
 function startReview(decision) {
+  cancelSpeechWords();
   gateStamp.classList.remove('show');
   gateStamp.removeAttribute('data-decision');
   audio.cancelSpeech();
@@ -340,9 +475,11 @@ function startReview(decision) {
 
 function beginSpeaking(decision) {
   stage.dataset.phase = 'speaking';
-  cardReply.textContent = decision.reply;
   cardReply.classList.remove('is-pending');
   cardReply.classList.remove('reply-pop');
+
+  // Teks ngobrol (komentar + balasan) muncul per kata mengikuti ucapan Pak Mayor.
+  startSpeechWords(decision);
 
   // Kamera zoom ke wajah Pak Mayor + animasi mulut berbicara.
   scene?.beginSpeaking(decision);
@@ -366,7 +503,17 @@ async function performSpeech(decision, run) {
   if (run.cancelled) return false;
   const estimated = estimateSpeechMs(decision.speech);
   const startedAt = performance.now();
-  const localSpeech = audio.speakSpeech(decision.speech, decision.decision).catch(() => false);
+  const speechTextLength = Math.max(1, String(decision.speech || '').length);
+  const localSpeech = audio
+    .speakSpeech(decision.speech, decision.decision, {
+      onProgress: (progress) => setSpeechProgress(progress),
+      onBoundary: (charIndex) => {
+        // Web Speech API: posisi karakter kata yang sedang diucapkan → progres kata.
+        const total = speechWords?.totalChars || speechTextLength;
+        setSpeechProgress(Math.max(0, Math.min(1, Number(charIndex) / total)));
+      },
+    })
+    .catch(() => false);
   const guard = sleep(estimated * 2 + 4000).then(() => false);
   let played = false;
   try {
@@ -382,10 +529,16 @@ async function performSpeech(decision, run) {
       if (!waited) return false;
     }
   }
-  return !run.cancelled;
+  if (run.cancelled) return false;
+  finishSpeechWords();
+  return true;
 }
 
 function revealDecision(decision, stateSnapshot) {
+  // Semua kata sudah muncul setelah Pak Mayor selesai bicara; tampilkan teks penuh biasa.
+  finishSpeechWords();
+  cardComment.textContent = decision.comment;
+  cardReply.textContent = decision.reply;
   // Panggung 3D menerima snapshot yang sama dan menyinkronkan warga (skip entrant yang baru masuk).
   scene?.reveal(decision, stateSnapshot ?? { citizens: hudState.citizens });
   if (stateSnapshot) applyState(stateSnapshot, { animate: true, syncScene: false });
@@ -418,6 +571,7 @@ function revealDecision(decision, stateSnapshot) {
 }
 
 function goIdle() {
+  cancelSpeechWords();
   gateStamp.classList.remove('show');
   gateStamp.removeAttribute('data-decision');
   stage.dataset.decision = '';

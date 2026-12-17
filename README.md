@@ -7,7 +7,7 @@ Repo ini menampung beberapa **versi** overlay TikTok Live Kota Receh. Setiap ver
 | Versi | Folder | Port | Gaya | Status | Dokumentasi |
 | --- | --- | --- | --- | --- | --- |
 | **v1** | [`v1-2d/`](v1-2d/) | `3000` | 2D — SVG/CSS, gerbang & Pak Mayor datar, portal kota bercahaya | Stabil | [v1-2d/README.md](v1-2d/README.md) |
-| **v2** | [`v2-3d/`](v2-3d/) | `3100` | 3D — Three.js/WebGL, Pak Mayor 3D yang bicara (zoom wajah) sebelum gerbang terbuka, kota hidup + warga accepted, **sistem VIP (crown untuk pengirim gift)**, **Pesta Joget & Pesta Raya** (panggung khusus + Mayor berkacamata hitam) yang memotong ucapan, langit & matahari real-time + **bintang kelap-kelip saat malam** | Stabil | [v2-3d/README.md](v2-3d/README.md) |
+| **v2** | [`v2-3d/`](v2-3d/) | `3100` | 3D — Three.js/WebGL, Pak Mayor 3D yang bicara (zoom wajah + **teks ngobrol muncul per kata**) sebelum gerbang terbuka, kota hidup + warga accepted, **sistem VIP (crown untuk pengirim gift)**, **Pesta Joget & Pesta Raya** (panggung khusus + Mayor berkacamata hitam) yang memotong ucapan, langit & matahari real-time + **bintang kelap-kelip saat malam** | Stabil | [v2-3d/README.md](v2-3d/README.md) |
 
 ```text
 tiktok-live/

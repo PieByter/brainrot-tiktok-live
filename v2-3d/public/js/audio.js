@@ -22,6 +22,7 @@ export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serv
   let noiseBuffer = null;
   let voices = [];
   let currentAudio = null;
+  let currentAudioStop = null;
   let serverTtsEnabled = serverTts !== false;
   const serverTtsCache = new Map();
 
@@ -184,13 +185,23 @@ export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serv
   // ── Text-to-Speech ───────────────────────────────────────────────────────
 
   function stopCurrentAudio() {
-    if (currentAudio) {
+    const audio = currentAudio;
+    const stop = currentAudioStop;
+    currentAudio = null;
+    currentAudioStop = null;
+    if (stop) {
       try {
-        currentAudio.pause();
+        stop();
       } catch {
         // abaikan
       }
-      currentAudio = null;
+    }
+    if (audio) {
+      try {
+        audio.pause();
+      } catch {
+        // abaikan
+      }
     }
   }
 
@@ -241,7 +252,7 @@ export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serv
     return job;
   }
 
-  async function playServerTts(text, decision) {
+  async function playServerTts(text, decision, hooks = {}) {
     const job = requestServerTts(text, decision);
     // Jangan biarkan animasi menunggu terlalu lama; kalau server lambat, pakai suara browser.
     const timeout = new Promise((resolve) => setTimeout(() => resolve(undefined), 4000));
@@ -254,18 +265,56 @@ export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serv
         const audio = new Audio(objectUrl);
         currentAudio = audio;
         let settled = false;
+        let rafId = 0;
+        let durationReported = false;
+        const reportDuration = () => {
+          if (durationReported) return;
+          const d = Number(audio.duration);
+          if (Number.isFinite(d) && d > 0) {
+            durationReported = true;
+            hooks.onDuration?.(d * 1000);
+          }
+        };
+        const tick = () => {
+          if (settled) return;
+          const d = Number(audio.duration);
+          if (Number.isFinite(d) && d > 0) {
+            reportDuration();
+            hooks.onProgress?.(Math.max(0, Math.min(1, audio.currentTime / d)));
+          }
+          rafId = requestAnimationFrame(tick);
+        };
         const finish = (ok) => {
           if (settled) return;
           settled = true;
-          if (currentAudio === audio) currentAudio = null;
+          if (rafId) cancelAnimationFrame(rafId);
+          if (currentAudio === audio) {
+            currentAudio = null;
+            currentAudioStop = null;
+          }
+          if (ok) {
+            reportDuration();
+            hooks.onProgress?.(1);
+          }
           resolve(ok);
         };
+        currentAudioStop = () => finish(false);
+        audio.addEventListener('loadedmetadata', reportDuration);
         audio.addEventListener('ended', () => finish(true), { once: true });
         audio.addEventListener('error', () => finish(false), { once: true });
         audio.volume = 1;
         const playPromise = audio.play();
-        if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch(() => finish(false));
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise
+            .then(() => {
+              if (settled) return;
+              reportDuration();
+              hooks.onProgress?.(0);
+              tick();
+            })
+            .catch(() => finish(false));
+        } else {
+          tick();
         }
       } catch {
         resolve(false);
@@ -286,8 +335,9 @@ export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serv
 
   /**
    * Fallback Web Speech API. Promise selesai saat ucapan benar-benar berakhir (atau gagal/ditolak).
+   * Hook `onBoundary(charIndex)` meneruskan posisi kata yang sedang diucapkan (bila browser mendukung).
    */
-  function speakBrowser(text, decision = 'allow') {
+  function speakBrowser(text, decision = 'allow', hooks = {}) {
     return new Promise((resolve) => {
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
         resolve(false);
@@ -311,7 +361,16 @@ export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serv
         utterance.rate = 1.04;
         utterance.pitch = decision === 'ban' ? 1.16 : decision === 'allow' ? 1.06 : 0.93;
         utterance.volume = 1;
-        utterance.onend = () => finish(true);
+        utterance.onboundary = (event) => {
+          const charIndex = Number(event?.charIndex);
+          if (Number.isFinite(charIndex) && charIndex >= 0) {
+            hooks.onBoundary?.(charIndex, Number(event?.charLength) || 0);
+          }
+        };
+        utterance.onend = () => {
+          hooks.onProgress?.(1);
+          finish(true);
+        };
         utterance.onerror = () => finish(false);
         window.speechSynthesis.speak(utterance);
         timer = setTimeout(() => {
@@ -338,15 +397,16 @@ export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serv
 
   /**
    * Ucapkan satu kalimat lengkap (komentar penonton + balasan Pak Mayor).
-   * Resolve `true` kalau suara benar-benar diputar sampai selesai, `false` kalau TTS nonaktif/gagal
-   * (overlay lalu memakai estimasi durasi supaya animasi mulut & gerbang tetap sinkron).
+   * Resolve `true` kalau suara benar-benar diputar sampai selesai, `false` kalau TTS nonaktif/gagal.
+   * Hook opsional: `onProgress(fraction 0..1)`, `onDuration(ms)`, `onBoundary(charIndex)`
+   * dipakai overlay untuk memunculkan teks per kata mengikuti ucapan Pak Mayor.
    */
-  async function speakSpeech(text, decision = 'allow') {
+  async function speakSpeech(text, decision = 'allow', hooks = {}) {
     if (!tts || !text) return false;
     cancelSpeech();
-    const played = await playServerTts(text, decision);
+    const played = await playServerTts(text, decision, hooks);
     if (played) return true;
-    return speakBrowser(text, decision);
+    return speakBrowser(text, decision, hooks);
   }
 
   /**

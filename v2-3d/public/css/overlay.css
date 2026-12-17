@@ -842,6 +842,21 @@ html, body {
 }
 .reply-text.reply-pop { animation: replyPop 0.42s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
 
+/* Teks ngobrol muncul per kata saat Pak Mayor berbicara */
+.comment-text .speech-word,
+.reply-text .speech-word {
+  opacity: 0;
+  transition: opacity 0.14s ease, color 0.14s ease, text-shadow 0.14s ease;
+}
+.comment-text .speech-word.is-visible,
+.reply-text .speech-word.is-visible { opacity: 1; }
+.comment-text .speech-word.is-current,
+.reply-text .speech-word.is-current {
+  color: #fff8e6;
+  text-shadow: 0 0 14px rgba(255, 200, 87, 0.95), 0 0 24px rgba(255, 150, 60, 0.55);
+}
+.reply-text .speech-word.is-current { color: #ffffff; }
+
 .outcome {
   width: 224px;
   flex: none;

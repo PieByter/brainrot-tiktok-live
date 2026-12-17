@@ -6,7 +6,7 @@ Folder ini (`tiktok-live/v2-3d/`) adalah versi baru yang **terpisah** dari versi
 
 ![Overlay 3D saat DITERIMA](docs/overlay-allow.png)
 
-![Fase bicara: kamera zoom ke wajah Pak Mayor, mulut bergerak, pintu masih tertutup](docs/overlay-speaking.png)
+![Fase bicara: kamera zoom ke wajah Pak Mayor, mulut bergerak, teks ngobrol muncul per kata, pintu masih tertutup](docs/overlay-speaking.png)
 
 ![Pesta Joget: Pak Mayor, warga, dan tamu VIP bermahkota joget di tempat (tanpa panggung)](docs/overlay-party-joget.png)
 
@@ -31,7 +31,7 @@ Folder ini (`tiktok-live/v2-3d/`) adalah versi baru yang **terpisah** dari versi
 | Pak Mayor | SVG 2D | **Karakter 3D** (kepala, topi, kumis, selempang, stempel) dengan ekspresi & gerakan menilai / **bicara (close-up, mulut buka-tutup)** / senang / bosan / marah |
 | Pengunjung | Paper-doll 2D | **Chibi 3D** berlari ke gerbang, menunggu selama Pak Mayor bicara, masuk kota saat allow, pulang saat reject, ditendang melayang saat ban |
 | Efek | Konfeti DOM | Konfeti & koin 3D, kilau emas, asap, percikan, lampu sirine merah-biru, kamera bergetar, **zoom sinematik ke wajah Pak Mayor saat bicara** |
-| Suara | TTS balasan saja | **Pak Mayor mengucapkan komentar penonton + balasannya** (`speech`) sampai selesai sebelum putusan muncul; pintu baru terbuka setelah suara selesai |
+| Suara | TTS balasan saja | **Pak Mayor mengucapkan komentar penonton + balasannya** (`speech`) sampai selesai sebelum putusan muncul; teks ngobrol di kartu muncul **per kata** mengikuti ucapan (kata aktif disorot); pintu baru terbuka setelah suara selesai |
 | VIP | — | **Sistem VIP**: toggle Mode VIP di control room, gift TikTok → VIP 15 menit, balasan khusus VIP, **mahkota emas + name tag `★`** di chibi 3D (termasuk pengirim gift/pesta yang sudah jadi warga), chip/badge VIP di HUD, papan warga, dan riwayat |
 | Pesta Joget & Raya | — | **Gift TikTok ≥ Rp 50.000 → Pesta Joget** (cukup joget di tempat), **≥ Rp 100.000 → Pesta Raya** (panggung khusus: Pak Mayor berkacamata hitam di tengah, warga kota joget memutar mengelilinginya). Pesta selalu prioritas: langsung memotong ucapan Pak Mayor, lalu kembali halus setelah selesai |
 | Waktu & langit | Latar malam statis | **Real-time 24 jam**: matahari terbit/terbenam oranye, bulan, **620 bintang kelap-kelip** (30 bintang kilau 4 sirip) memudar pagi, lampu kota & jendela terang malam, langit/kabut/cahaya berubah mulus mengikuti jam komputer |
@@ -77,6 +77,9 @@ Tanpa `.env`, semuanya langsung jalan: AI memakai aturan lokal, TikTok nonaktif,
 
 - **Fase menilai (±0,75 dtk)** — kedua pintu kayu menutup dulu, Pak Mayor menoleh dan mengangkat alis, pengunjung 3D (bermahkota kalau VIP) berlari dari sisi kanan depan ke depan gerbang. HUD menampilkan *MENILAI…*.
 - **Fase bicara (sampai suara selesai)** — kamera **zoom halus ke wajah Pak Mayor**, mulutnya buka-tutup mengikuti suku kata, kepala mengangguk, alis & tangan bergerak. TTS membacakan **komentar penonton lalu balasan Pak Mayor** (`speech`) sampai habis; pintu tetap tertutup rapat, stempel putusan belum muncul, dan HUD menampilkan indikator *PAK MAYOR BERBICARA…*.
+  - **Teks ngobrol muncul per kata** — saat fase bicara dimulai, teks `ALASAN` (komentar) dan `KATA PAK MAYOR` (balasan) di kartu dipecah menjadi `<span class="speech-word">` yang tersembunyi (`opacity: 0`), lalu muncul satu per satu sesuai urutan ucapan: kata-kata komentar dulu, baru kata-kata balasan. Kata yang sedang diucapkan disorot dengan cahaya putih-emas (`.is-current`), sedangkan kata yang belum diucapkan belum terlihat. Tata letak kartu tidak bergeser karena kata tersembunyi tetap memesan ruang.
+  - **Sinkron dengan suara nyata** — `audio.speakSpeech()` meneruskan hook `onProgress` (audio MP3 server: durasi dari `loadedmetadata` + progres `currentTime / duration` tiap frame via rAF; Web Speech: event `onboundary` per kata + `onProgress(1)` saat `onend`) dan `onDuration`. Overlay memetakan progres itu ke posisi karakter tiap kata; kalau browser tidak mengirim boundary, ada fallback estimasi durasi (`700 ms + 310 ms × kata`, batas 1,5–14 dtk) dan watchdog 700 ms. Di preview `?audio=0`, estimasi durasi langsung dipakai sebagai penggerak.
+  - Saat ucapan selesai, semua kata dipastikan tampil; di fase reveal teks ditampilkan penuh sebagai teks biasa (tanpa span) dan stempel muncul.
   - Di OBS / overlay dengan audio aktif (`/overlay`), overlay menunggu audio benar-benar selesai (`ended` untuk MP3 server, `onend` untuk Web Speech; ada batas waktu pengaman).
   - Di preview tanpa audio (`?audio=0`), overlay memakai perkiraan durasi dari jumlah kata (`700 ms + 310 ms × kata`, dibatasi 1,5–14 dtk) supaya animasi & gerbang tetap sinkron.
   - Di control room dengan **Suara: On**, TTS dipicu pesan `kota-receh:speak` saat fase bicara dimulai; efek suara putusan dipicu terpisah lewat `kota-receh:reveal` setelah bicara selesai.
@@ -262,7 +265,7 @@ v2-3d/
 │  │  ├─ scene3d.js         # ⭐ seluruh panggung Three.js: gerbang, kota, Pak Mayor, warga, efek, pesta, panggung Pesta Raya
 │  │  ├─ overlay.js         # WebSocket + HUD + orkestrasi review → speaking → reveal → idle, prioritas pesta (cut), antrean
 │  │  ├─ control.js         # form uji, Mode VIP, Pesta Joget, preview, riwayat, reset, salin URL, pesan cut
-│  │  └─ audio.js           # SFX Web Audio + TTS speech (server/browser) + musik pesta + estimasi durasi
+│  │  └─ audio.js           # SFX Web Audio + TTS speech (server/browser, hook progres kata) + musik pesta + estimasi durasi
 │  ├─ assets/               # font lokal (Bungee, Nunito) + favicon
 │  └─ vendor/               # three.module.js, three.core.js, lisensi MIT Three.js
 ├─ test/                    # 47 tes backend (node --test)
@@ -404,6 +407,7 @@ npm test
 - **ban → Pak Mayor marah, pintu tetap tertutup, warga yang di-ban hilang dari kota, pengunjung terlempar**;
 - **reset → warga 3D hilang**;
 - **VIP**: chip & bingkai emas di kartu, badge di papan warga, badge `★ VIP` di riwayat control room, mahkota 3D pada pengunjung & warga, status `vip` tersimpan setelah restart, dan `reject`/`ban` tidak pernah VIP walau diminta;
+- **teks ngobrol per kata**: fase `speaking` memecah komentar + balasan menjadi 18 span `.speech-word` (8 komentar + 10 balasan); awal bicara hanya 1–4 kata terlihat, kata lain `opacity: 0`, tepat satu kata aktif `.is-current`; tengah ucapan kata muncul bertahap & berurutan (komentar penuh dulu sebelum balasan mulai); kata terakhir tampil sebelum `reveal`, lalu teks penuh + stempel muncul; dengan audio aktif (Web Speech headless) progres per kata tetap bertahap sampai selesai sebelum reveal (±8,7 dtk);
 - **control room**: toggle **Mode VIP** aktif lalu otomatis mati setelah kirim; dengan **Suara: On**, pesan `kota-receh:speak` dikirim sebelum `kota-receh:reveal` dengan jeda sesuai durasi bicara (±5 dtk);
 - **prioritas pesta / cut ucapan**: saat Pak Mayor sedang `speaking` (close-up, `talking: true`), gift Pesta Joget maupun Pesta Raya langsung memotong presentasi dalam < 0,3 dtk → fase `idle`, TTS lokal dibatalkan, pesan `kota-receh:cut` dikirim ke control room sebelum `kota-receh:party`, stempel tersembunyi, dan keputusan yang dipotong tidak pernah reveal belakangan;
 - **pesta mengantrekan keputusan**: keputusan baru saat Pesta Joget/Pesta Raya aktif (atau saat panggung kembali) tidak menyerobot — baru dipresentasikan setelah banner hilang & panggung kembali;
