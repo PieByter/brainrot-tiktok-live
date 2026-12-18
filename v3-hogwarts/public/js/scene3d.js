@@ -75,7 +75,7 @@ const TEAM_SCENE = {
     id: 'death', label: 'Death Eaters', color: '#3d1a63', accent: '#83ff6b', kind: 'special', emblem: '💀',
     portal: '#74ff62', portalDeep: '#26103f', portalAccent: '#c39bff',
   },
-  neutral: { id: 'neutral', label: 'Belum Disortir', color: '#4a5578', accent: '#cbd5f5', portal: '#8f7dff', portalDeep: '#151233', portalAccent: '#ffe2a1', kind: 'neutral', emblem: '🎩' },
+  neutral: { id: 'neutral', label: 'Belum Disortir', color: '#4a5578', accent: '#cbd5f5', portal: '#f2ecdc', portalDeep: '#181a30', portalAccent: '#ffd27a', kind: 'neutral', emblem: '🎩' },
 };
 const TEAM_IDS = ['gryffindor', 'hufflepuff', 'slytherin', 'ravenclaw', 'royal', 'death'];
 
@@ -438,9 +438,9 @@ function createPortalLabelTexture(teamId) {
   const c = makeCanvas(600, 128);
   const ctx = c.getContext('2d');
   const bg = ctx.createLinearGradient(0, 0, 600, 0);
-  bg.addColorStop(0, teamId === 'death' ? '#1b0c2f' : isNeutral ? '#181340' : '#0d1336');
-  bg.addColorStop(0.5, teamId === 'death' ? '#24103f' : isNeutral ? '#221a52' : '#101a45');
-  bg.addColorStop(1, teamId === 'death' ? '#120a22' : isNeutral ? '#110e2e' : '#090e2b');
+  bg.addColorStop(0, teamId === 'death' ? '#1b0c2f' : isNeutral ? '#171a30' : '#0d1336');
+  bg.addColorStop(0.5, teamId === 'death' ? '#24103f' : isNeutral ? '#1e2444' : '#101a45');
+  bg.addColorStop(1, teamId === 'death' ? '#120a22' : isNeutral ? '#101326' : '#090e2b');
   ctx.fillStyle = bg;
   roundRectPath(ctx, 5, 6, 590, 116, 26);
   ctx.fill();
@@ -1275,18 +1275,38 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
   moonGroup.add(moonHalo1, moonHalo2);
   scene.add(moonGroup);
 
-  // Matahari pagi dengan halo hangat (tampil saat tema pagi, menggantikan bulan).
+  // Matahari pagi dengan halo hangat + mahkota sinar berputar (tampil saat tema pagi, menggantikan bulan).
   const sunGroup = new THREE.Group();
   sunGroup.position.set(-32.0, 11.7, -56);
-  const sunMesh = new THREE.Mesh(sphereGeo(3.0, 28, 20), new THREE.MeshBasicMaterial({ color: 0xfff6d8, fog: false }));
+  const sunMesh = new THREE.Mesh(sphereGeo(3.0, 28, 20), new THREE.MeshBasicMaterial({ color: 0xffd35c, fog: false }));
   sunMesh.castShadow = false;
   sunMesh.receiveShadow = false;
   sunGroup.add(sunMesh);
-  const sunHalo1 = makeGlowSprite(0xffe08a, 22, 0.55);
+  const sunHalo1 = makeGlowSprite(0xffdf7a, 24, 0.68);
   sunHalo1.position.z = -1.2;
-  const sunHalo2 = makeGlowSprite(0xffb866, 42, 0.26);
+  const sunHalo2 = makeGlowSprite(0xffa94d, 46, 0.32);
   sunHalo2.position.z = -2;
-  sunGroup.add(sunHalo1, sunHalo2);
+  // 12 sirip sinar matahari (berselang panjang-pendek) berputar pelan agar jelas sebagai matahari, bukan bulan.
+  const sunRays = new THREE.Group();
+  const sunRayMat = new THREE.MeshBasicMaterial({
+    color: 0xffd978,
+    transparent: true,
+    opacity: 0.72,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+    side: THREE.DoubleSide,
+  });
+  for (let i = 0; i < 12; i += 1) {
+    const a = (i / 12) * TAU;
+    const longRay = i % 2 === 0;
+    const dist = 5.4 + (longRay ? 0.6 : 0);
+    const ray = new THREE.Mesh(coneGeo(longRay ? 0.46 : 0.3, longRay ? 5.0 : 3.4, 6), sunRayMat);
+    ray.position.set(Math.cos(a) * dist, Math.sin(a) * dist, 0.25);
+    ray.rotation.z = a - Math.PI / 2;
+    sunRays.add(ray);
+  }
+  sunGroup.add(sunHalo1, sunHalo2, sunRays);
   sunGroup.visible = false;
   scene.add(sunGroup);
 
@@ -1752,6 +1772,7 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
   // Bukan manusia & tidak menaiki sapu: ghoul melayang seperti hantu tembus pandang
   // berwarna pucat kehijauan, ekor kabut bergoyang, mata & mulut menyala, aura lembut.
   const ghouls = [];
+  let ghoulsEnabled = true;
   const ghoulEyeMat = new THREE.MeshBasicMaterial({ color: 0xd6ff8a, fog: false });
   const ghostBodyMat = new THREE.MeshStandardMaterial({
     color: 0xbff0dc,
@@ -1872,6 +1893,63 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
     const group = createGhoul(path.scale);
     scene.add(group);
     ghouls.push({ group, path, baseScale: path.scale });
+  }
+
+  // ── Penyihir menaiki sapu terbang (hanya tampil saat tema pagi) ──────────
+  // Menggantikan ghoul di langit pagi: 4 penyihir Hogwarts (warna 4 tim) terbang
+  // melengkung di langit kiri-atas dengan sapu, jubah & syal berkibar, topi runcing.
+  const broomRiders = [];
+  let broomRidersEnabled = true;
+  function createBroomRider({ mix, trim, hair }) {
+    const g = new THREE.Group();
+    const robeMat = mat(mix, { roughness: 0.8 });
+    const trimMat = mat(trim, { roughness: 0.62 });
+    const skinMat = mat(0xf6c9a0, { roughness: 0.82 });
+    const hairMat = mat(hair, { roughness: 0.86 });
+    const woodMat = mat(0x7a4a26, { roughness: 0.82 });
+    const strawMat = mat(0xd8b36a, { roughness: 0.86 });
+    const bootMat = mat(0x232744, { roughness: 0.8 });
+
+    // Gagang sapu + ikatan jerami di belakang (model menghadap +X).
+    addMesh(g, cylGeo(0.048, 0.056, 2.2, 8), woodMat, -0.25, 0.3, 0, { cast: false, rz: Math.PI / 2 });
+    addMesh(g, cylGeo(0.062, 0.062, 0.16, 8), trimMat, -0.82, 0.3, 0, { cast: false, rz: Math.PI / 2 });
+    addMesh(g, coneGeo(0.21, 0.78, 10), strawMat, -1.55, 0.3, 0, { cast: false, rz: -Math.PI / 2, scale: [1, 1, 1.25] });
+
+    // Badan membungkuk ke depan di atas sapu + jubah belakang berkibar.
+    addMesh(g, capsuleGeo(0.2, 0.36, 4, 10), robeMat, 0.04, 0.72, 0, { cast: false, rz: -0.55 });
+    addMesh(g, boxGeo(0.42, 0.3, 0.06), robeMat, -0.2, 0.77, 0, { cast: false, rz: 0.55 });
+    addMesh(g, boxGeo(0.3, 0.07, 0.07), trimMat, -0.42, 0.86, 0, { cast: false, rz: 0.25 });
+
+    // Kaki menggantung di kedua sisi sapu + sepatu; tangan menjangkau gagang.
+    for (const side of [-1, 1]) {
+      addMesh(g, capsuleGeo(0.07, 0.26, 4, 8), robeMat, 0.0, 0.36, side * 0.2, { cast: false, rz: 0.3 });
+      addMesh(g, sphereGeo(0.085, 8, 6), bootMat, 0.15, 0.17, side * 0.23, { cast: false, scale: [1.35, 0.8, 1] });
+      addMesh(g, capsuleGeo(0.058, 0.32, 4, 8), robeMat, 0.36, 0.6, side * 0.17, { cast: false, rz: -1.9, ry: side * 0.28 });
+      addMesh(g, sphereGeo(0.07, 8, 6), skinMat, 0.53, 0.34, side * 0.13, { cast: false });
+    }
+
+    // Kepala, rambut, syal berkibar, & topi sihir runcing warna tim.
+    addMesh(g, sphereGeo(0.21, 14, 12), skinMat, 0.27, 1.1, 0, { cast: false, scale: [1, 0.96, 0.94] });
+    addMesh(g, sphereGeo(0.215, 12, 10), hairMat, 0.2, 1.15, 0, { cast: false, scale: [0.95, 0.86, 0.98] });
+    addMesh(g, boxGeo(0.34, 0.1, 0.28), trimMat, 0.15, 1.0, 0, { cast: false, rz: 0.12 });
+    addMesh(g, boxGeo(0.44, 0.09, 0.18), trimMat, -0.28, 1.03, 0.02, { cast: false, rz: 0.16 });
+    addMesh(g, boxGeo(0.34, 0.08, 0.13), trimMat, -0.62, 1.12, 0.02, { cast: false, rz: -0.14 });
+    addMesh(g, cylGeo(0.26, 0.27, 0.06, 14), trimMat, 0.25, 1.29, 0, { cast: false, rz: 0.16 });
+    addMesh(g, coneGeo(0.2, 0.55, 12), robeMat, 0.17, 1.58, 0, { cast: false, rz: 0.42 });
+    mergeObjectByMaterial(g, { includeTransparent: false });
+    return g;
+  }
+  const BROOM_PATHS = [
+    { team: 'gryffindor', mix: 0xb8202e, trim: 0xffc857, hair: 0x5a3218, cx: -10.3, cz: -8.0, rx: 1.1, rz: 0.85, y: 6.0, speed: 0.46, phase: 0.3, scale: 0.62 },
+    { team: 'slytherin', mix: 0x1b8a4b, trim: 0xd5dee8, hair: 0x2b1c12, cx: -9.9, cz: -7.6, rx: 1.0, rz: 0.8, y: 6.45, speed: -0.4, phase: 2.4, scale: 0.54 },
+    { team: 'ravenclaw', mix: 0x2f62b5, trim: 0xe2a64b, hair: 0x3b2a1c, cx: -4.85, cz: -8.0, rx: 1.0, rz: 0.8, y: 6.25, speed: 0.44, phase: 4.3, scale: 0.58 },
+    { team: 'hufflepuff', mix: 0xd9a514, trim: 0x2b2620, hair: 0x6b3f1f, cx: -3.45, cz: -7.8, rx: 1.05, rz: 0.85, y: 6.0, speed: -0.38, phase: 1.25, scale: 0.55 },
+  ];
+  for (const path of BROOM_PATHS) {
+    const group = createBroomRider(path);
+    group.visible = false;
+    scene.add(group);
+    broomRiders.push({ group, path, baseScale: path.scale });
   }
 
   // ── Kayu bertengger bentuk T di kiri Kepala Hogwarts + 1 burung hantu ───────
@@ -4377,13 +4455,17 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
     scene.fog.color.lerpColors(THEME.fogNight, THEME.fogDay, themeBlend);
     starUniforms.uTime.value = t;
     starUniforms.uFade.value = 1 - themeBlend;
-    stars.visible = themeBlend < 0.995;
+    stars.visible = themeBlend < 0.98;
     moonGroup.position.y = 10.9 + Math.sin(t * 0.25) * 0.16;
-    moonGroup.visible = themeBlend < 0.995;
+    // Bulan benar-benar hilang saat tema pagi (bukan sekadar mengecil).
+    moonGroup.visible = themeBlend < 0.02;
     moonGroup.scale.setScalar(Math.max(0.001, 1 - themeBlend));
     sunGroup.position.y = 11.7 + Math.sin(t * 0.21 + 1.2) * 0.14;
     sunGroup.visible = themeBlend > 0.005;
     sunGroup.scale.setScalar(Math.max(0.001, themeBlend));
+    sunRays.rotation.z = t * 0.16;
+    sunHalo1.material.opacity = 0.55 + 0.12 * Math.sin(t * 1.9);
+    sunHalo2.material.opacity = 0.26 + 0.07 * Math.sin(t * 1.3 + 0.8);
     hemiLight.color.lerpColors(THEME.hemiSkyNight, THEME.hemiSkyDay, themeBlend);
     hemiLight.groundColor.lerpColors(THEME.hemiGroundNight, THEME.hemiGroundDay, themeBlend);
     hemiLight.intensity = lerp(1.02, 1.42, themeBlend);
@@ -4396,9 +4478,15 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
       c.material.opacity = lerp(c.userData.baseOp, c.userData.dayOp, themeBlend);
     }
 
-    // Ghoul-ghoul melayang seperti hantu (tanpa sapu): mengambang naik-turun, ekor kabut & lengan bergoyang.
+    // Ghoul-ghoul melayang seperti hantu (tanpa sapu): hanya muncul saat tema malam;
+    // saat pagi mereka memudar & menghilang, digantikan penyihir yang terbang menaiki sapu.
+    const ghoulFade = ghoulsEnabled ? 1 - smoothstep(clamp((themeBlend - 0.12) / 0.38, 0, 1)) : 0;
     for (const gh of ghouls) {
       const p = gh.path;
+      const ghoulVisible = ghoulFade > 0.02;
+      gh.group.visible = ghoulVisible;
+      gh.group.scale.setScalar(gh.baseScale * Math.max(0.001, ghoulFade));
+      if (!ghoulVisible) continue;
       const a = t * p.speed + p.phase;
       const x = p.cx + Math.cos(a) * p.rx;
       const z = p.cz + Math.sin(a) * p.rz;
@@ -4427,6 +4515,28 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
       ghost.tailGlow.material.opacity = 0.18 + 0.16 * (1 - pulse);
       const tailScale = 0.9 + pulse * 0.25;
       ghost.tailGlow.scale.set(tailScale, tailScale, 1);
+    }
+
+    // Penyihir menaiki sapu terbang di langit pagi (muncul saat pagi, hilang saat malam).
+    const broomFade = broomRidersEnabled ? smoothstep(clamp((themeBlend - 0.25) / 0.35, 0, 1)) : 0;
+    for (const br of broomRiders) {
+      const p = br.path;
+      const riderVisible = broomFade > 0.02;
+      br.group.visible = riderVisible;
+      if (!riderVisible) continue;
+      const a = t * p.speed + p.phase;
+      const x = p.cx + Math.cos(a) * p.rx;
+      const z = p.cz + Math.sin(a) * p.rz;
+      const y = p.y + Math.sin(t * 1.6 + p.phase) * 0.25 + Math.sin(t * 0.7 + p.phase * 2) * 0.08;
+      const dx = -Math.sin(a) * p.rx * p.speed;
+      const dz = Math.cos(a) * p.rz * p.speed;
+      br.group.position.set(x, y, z);
+      br.group.rotation.set(
+        Math.sin(t * 1.4 + p.phase) * 0.07,
+        Math.atan2(-dz, dx) + Math.sin(t * 0.5 + p.phase) * 0.05,
+        -Math.sign(p.speed) * 0.2 + Math.sin(t * 1.8 + p.phase) * 0.06,
+      );
+      br.group.scale.setScalar(br.baseScale * broomFade);
     }
 
     // Burung hantu nocturnal di kayu T: malam (18.00–06.00) melek & menoleh; pagi/siang (06.00–18.00) tidur dengan Zzz melayang.
@@ -4855,7 +4965,14 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
       if (name === 'moon') moonGroup.visible = visible;
       else if (name === 'patronus') patronusRoot.visible = visible;
       else if (name === 'clouds') clouds.forEach((c) => { c.visible = visible; });
-      else if (name === 'ghouls') ghouls.forEach((g) => { g.group.visible = visible; });
+      else if (name === 'ghouls') {
+        ghoulsEnabled = visible;
+        ghouls.forEach((g) => { g.group.visible = visible; });
+      }
+      else if (name === 'broomRiders') {
+        broomRidersEnabled = visible;
+        broomRiders.forEach((r) => { r.group.visible = visible; });
+      }
       else if (name === 'owls') {
         owlDebug.visible = visible;
         owls.forEach((o) => {
@@ -4996,6 +5113,16 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
           scale: g.baseScale,
           ghost: true,
           broom: false,
+          visible: g.group.visible,
+        })),
+        broomRiders: broomRiders.map((r) => ({
+          team: r.path.team,
+          x: Number(r.group.position.x.toFixed(2)),
+          y: Number(r.group.position.y.toFixed(2)),
+          z: Number(r.group.position.z.toFixed(2)),
+          scale: Number((r.baseScale * (r.group.visible ? 1 : 0)).toFixed(2)),
+          visible: r.group.visible,
+          broom: true,
         })),
         timeOfDay: owlClock.mode,
         theme: owlClock.mode === 'day' ? 'pagi' : 'malam',

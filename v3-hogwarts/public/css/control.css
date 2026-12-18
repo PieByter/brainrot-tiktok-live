@@ -720,6 +720,34 @@ button, a { -webkit-tap-highlight-color: transparent; }
   color: rgba(255, 244, 221, 0.4);
   white-space: nowrap;
 }
+
+/* ── Saklar tema di topbar control room (selalu terlihat) ─────────────────── */
+.top-theme {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 7px 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 200, 87, 0.22);
+  background: rgba(255, 255, 255, 0.03);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.top-theme-label {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  color: rgba(255, 232, 180, 0.78);
+  white-space: nowrap;
+}
+.top-theme .time-chip {
+  padding: 4px 10px;
+  font-size: 11px;
+}
+.topbar-inner { flex-wrap: wrap; }
+@media (max-width: 1100px) {
+  .top-theme { order: 3; width: 100%; justify-content: flex-start; }
+}
 .preview-time-label {
   margin-right: 2px;
   font-size: 11px;
