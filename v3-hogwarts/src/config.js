@@ -61,5 +61,10 @@ export function loadConfig(env = process.env) {
     celebrationTier2Idr: readInt(env.CELEBRATION_TIER2_IDR, 100000, { min: 1000, max: 100000000 }),
     celebrationTier1Ms: readInt(env.CELEBRATION_TIER1_MS, 9000, { min: 2000, max: 60000 }),
     celebrationTier2Ms: readInt(env.CELEBRATION_TIER2_MS, 14000, { min: 2000, max: 60000 }),
+    // Gift kecil (< ambang pesta) memicu efek 3D singkat; cooldown per pengirim (default 1,5 dtk).
+    giftEffectCooldownMs: readInt(env.GIFT_EFFECT_COOLDOWN_MS, 1500, { min: 0, max: 60000 }),
+    // Duel Penyihir (gift bertema duel, !duel, atau tombol control room).
+    duelEnabled: readBool(env.DUEL_ENABLED, true),
+    duelDurationMs: readInt(env.DUEL_DURATION_MS, 6000, { min: 2000, max: 20000 }),
   };
 }

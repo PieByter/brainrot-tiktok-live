@@ -7,7 +7,7 @@ import express from 'express';
 import { WebSocketServer, WebSocket } from 'ws';
 
 import { loadConfig } from './config.js';
-import { createStore, giftHouseCupPoints } from './store.js';
+import { createStore, giftHouseCupPoints, pickHouseCupLeader } from './store.js';
 import { SequentialQueue } from './queue.js';
 import { createTikTokService } from './tiktok.js';
 import { createTtsService, MAX_TTS_TEXT_LENGTH } from './tts.js';
@@ -19,13 +19,32 @@ import {
   createJudge,
   manualDecisionReply,
 } from './judge.js';
-import { initialOf, normalizeComment, sanitizeUsername } from './text.js';
-import { TEAMS, TEAM_IDS, getTeamsInfo, normalizeTeamId, sortTeam } from './teams.js';
+import { hashString, initialOf, normalizeComment, sanitizeUsername } from './text.js';
+import {
+  STANDARD_TEAMS,
+  TEAMS,
+  TEAM_IDS,
+  detectRequestedTeam,
+  getTeamsInfo,
+  normalizeTeamId,
+  sortTeam,
+} from './teams.js';
 import { evaluateGiftCelebration, getCelebrationInfo, normalizeCelebrationConfig } from './celebration.js';
+import { buildGiftEffect, createGiftEffectGate } from './giftfx.js';
+import { isDuelGiftName, resolveDuel } from './duel.js';
+import {
+  CHAT_COMMAND_COOLDOWNS,
+  CHAT_COMMAND_HELP,
+  createCommandCooldowns,
+  parseChatCommand,
+} from './commands.js';
 
 const HEARTBEAT_MS = 25000;
 const ROYAL_TTL_MS = 15 * 60 * 1000;
 const DECISION_ERROR = 'Kepala Hogwarts sedang merapikan jubah. Coba lagi sebentar.';
+const PREDICTION_POINTS = 3;
+const POLL_QUESTION = 'Tim mana yang menang malam ini?';
+const STANDARD_ONLY_HINT = 'Pilih salah satu: Gryffindor, Hufflepuff, Slytherin, Ravenclaw, Royal Champion, atau Death Eaters.';
 
 function parseTeamField(raw) {
   if (raw === undefined || raw === null || raw === '') return { value: null, valid: true };
@@ -114,6 +133,219 @@ export function createHogwartsApp(options = {}) {
     tier2Ms: config.celebrationTier2Ms,
   });
 
+  // ── Gift kecil, polling/chat commands, prediksi & duel (runtime, direset /api/reset) ──
+  const giftEffectGate = createGiftEffectGate({ cooldownMs: config.giftEffectCooldownMs });
+  const commandCooldowns = createCommandCooldowns({ cooldowns: CHAT_COMMAND_COOLDOWNS });
+  /** @type {Map<string, string>} username (lowercase) → team pilihan polling */
+  const pollVoters = new Map();
+  /** @type {Map<string, { username: string, team: string }>} tim pilihan untuk komentar berikutnya bila belum disebut */
+  const pendingVoteTeams = new Map();
+  /** @type {Map<string, { username: string, team: string }>} prediksi tim untuk komentar berikutnya */
+  const predictions = new Map();
+  let pollUpdatedAt = null;
+
+  function pollSnapshot() {
+    const counts = Object.fromEntries(TEAM_IDS.map((id) => [id, 0]));
+    for (const team of pollVoters.values()) {
+      if (counts[team] !== undefined) counts[team] += 1;
+    }
+    return {
+      question: POLL_QUESTION,
+      total: pollVoters.size,
+      counts,
+      updatedAt: pollUpdatedAt,
+    };
+  }
+
+  function broadcastPoll() {
+    broadcast({ type: 'poll', poll: pollSnapshot() });
+  }
+
+  function broadcastChatCommand(payload) {
+    broadcast({ type: 'chatCommand', ts: Date.now(), ...payload });
+  }
+
+  function resetEngagementRuntime() {
+    pollVoters.clear();
+    pendingVoteTeams.clear();
+    predictions.clear();
+    pollUpdatedAt = null;
+    commandCooldowns.reset();
+    giftEffectGate.reset();
+  }
+
+  /** Jalankan satu duel penyihir: pemenang dari nilai gift + poin Piala Asrama minggu berjalan tim. */
+  function runDuel({ username, opponent, teamA, teamB, giftIdrA = 0, giftIdrB = 0, reason = 'control' } = {}) {
+    if (!config.duelEnabled) return null;
+    const stateNow = store.getState();
+    const weekPoints = stateNow.houseCup?.week?.points || {};
+    const duel = resolveDuel({
+      id: randomUUID(),
+      challenger: username,
+      opponent,
+      teamA,
+      teamB,
+      weekPoints,
+      giftIdrA,
+      giftIdrB,
+      reason,
+      durationMs: config.duelDurationMs,
+    });
+    broadcast({ type: 'duel', duel });
+    logger.log(
+      `[duel] @${duel.challenger.username} (${duel.challenger.teamLabel} ${duel.scores.challenger}) vs @${duel.opponent.username} (${duel.opponent.teamLabel} ${duel.scores.opponent}) → @${duel.winnerUsername} menang (${duel.reason}).`,
+    );
+    return duel;
+  }
+
+  function chatCommandReply({ command, username, ok = true, text, ...extra }) {
+    const payload = { command, username, ok, text: normalizeComment(text, 280), ...extra };
+    broadcastChatCommand(payload);
+    return payload;
+  }
+
+  function handleChatCommand(rawUsername, parsed, { source = 'tiktok' } = {}) {
+    const username = sanitizeUsername(rawUsername);
+    const key = username.toLowerCase();
+    const command = parsed.command;
+
+    if (command === 'unknown') {
+      return chatCommandReply({
+        command: 'unknown',
+        username,
+        ok: false,
+        text: `❓ Perintah !${parsed.alias} tidak dikenal. ${CHAT_COMMAND_HELP}`,
+        alias: parsed.alias,
+      });
+    }
+
+    const gate = commandCooldowns.allow(command, username);
+    if (!gate.allowed) {
+      const seconds = Math.max(1, Math.ceil(gate.remainingMs / 1000));
+      return chatCommandReply({
+        command,
+        username,
+        ok: false,
+        cooldownMs: gate.remainingMs,
+        text: `⏳ @${username} tunggu ${seconds} dtk sebelum !${command} lagi.`,
+      });
+    }
+
+    if (command === 'vote' || command === 'predict') {
+      const team = normalizeTeamId(parsed.argText);
+      if (!team) {
+        return chatCommandReply({
+          command,
+          username,
+          ok: false,
+          text: `Format: !${command} <tim>. ${STANDARD_ONLY_HINT}`,
+        });
+      }
+      const meta = TEAMS[team];
+      if (command === 'vote') {
+        pollVoters.set(key, team);
+        pollUpdatedAt = Date.now();
+        // Pilihan polling juga dipakai untuk komentar berikutnya bila komentarnya belum menyebut tim.
+        pendingVoteTeams.set(key, { username, team });
+        const poll = pollSnapshot();
+        broadcastPoll();
+        const reply = chatCommandReply({
+          command: 'vote',
+          username,
+          ok: true,
+          team,
+          teamLabel: meta.label,
+          poll,
+          text: `🗳️ @${username} memilih ${meta.emblem} ${meta.label}! (${poll.total} suara · tim ini dipakai untuk komentar berikutnya bila belum disebut)`,
+        });
+        logger.log(`[chat] @${username} !vote ${team} → ${poll.total} suara.`);
+        return reply;
+      }
+      predictions.set(key, { username, team });
+      const reply = chatCommandReply({
+        command: 'predict',
+        username,
+        ok: true,
+        team,
+        teamLabel: meta.label,
+        totalPredictions: predictions.size,
+        text: `🔮 @${username} memprediksi ${meta.emblem} ${meta.label} untuk komentar berikutnya! (+${PREDICTION_POINTS} poin Piala Asrama bila benar)`,
+      });
+      logger.log(`[chat] @${username} !predict ${team} (${predictions.size} prediksi aktif).`);
+      return reply;
+    }
+
+    if (command === 'duel') {
+      if (!config.duelEnabled) {
+        return chatCommandReply({ command, username, ok: false, text: '⚔️ Duel Penyihir sedang dinonaktifkan.' });
+      }
+      const preferred = pendingVoteTeams.get(key)?.team || pollVoters.get(key) || null;
+      const duel = runDuel({
+        username,
+        teamA: preferred && preferred !== 'royal' ? preferred : undefined,
+        reason: `chat:${username}`,
+      });
+      return chatCommandReply({
+        command,
+        username,
+        ok: Boolean(duel),
+        duel,
+        text: duel
+          ? `⚔️ @${username} menantang @${duel.opponent.username} (${duel.opponent.teamLabel}) — duel penyihir dimulai!`
+          : '⚔️ Duel gagal dimulai.',
+      });
+    }
+
+    if (command === 'patronus') {
+      const preferred = pendingVoteTeams.get(key)?.team || pollVoters.get(key) || null;
+      const fallback = STANDARD_TEAMS[hashString(key) % STANDARD_TEAMS.length];
+      const team = preferred || fallback;
+      const meta = TEAMS[team] || TEAMS.gryffindor;
+      const spell = {
+        id: randomUUID(),
+        kind: 'patronus',
+        username,
+        initial: initialOf(username),
+        team: meta.id,
+        teamLabel: meta.label,
+        color: meta.color,
+        accent: meta.accent,
+        emblem: meta.emblem,
+        ts: Date.now(),
+      };
+      broadcast({ type: 'spell', spell });
+      logger.log(`[chat] @${username} !patronus → Patronus ${meta.label}.`);
+      return chatCommandReply({
+        command,
+        username,
+        ok: true,
+        spell,
+        team: meta.id,
+        teamLabel: meta.label,
+        text: `🦌 @${username} memanggil Patronus ${meta.emblem} ${meta.label}!`,
+      });
+    }
+
+    if (command === 'cup') {
+      const stateNow = store.getState();
+      const week = pickHouseCupLeader(stateNow.houseCup?.week?.points);
+      const month = pickHouseCupLeader(stateNow.houseCup?.month?.points);
+      const describe = (leader) =>
+        leader ? `${TEAMS[leader.team]?.emblem || ''} ${TEAMS[leader.team]?.label || leader.team} · ${leader.points}` : 'belum ada poin';
+      const text = `🏆 Piala Asrama — 👑 Minggu ini: ${describe(week)} · 🏆 Bulan ini: ${describe(month)}`;
+      logger.log(`[chat] @${username} !cup.`);
+      return chatCommandReply({
+        command,
+        username,
+        ok: true,
+        houseCup: { week, month },
+        text,
+      });
+    }
+
+    return chatCommandReply({ command, username, ok: false, text: 'Perintah tidak dikenal.' });
+  }
+
   function isRoyalActive(username) {
     const key = String(username ?? '').trim().toLowerCase();
     if (!key) return false;
@@ -195,18 +427,85 @@ export function createHogwartsApp(options = {}) {
         `[celebration] @${username} kirim ${giftName} (${evaluated.diamonds} diamond ≈ Rp ${evaluated.amountIdr.toLocaleString('id-ID')}) → ${celebration.label} ${celebration.durationMs} ms.`,
       );
     }
+    // Duel Penyihir: gift bertema duel (atau flag duel:true dari /api/test/gift) memicu duel.
+    const duelTriggered = Boolean(config.duelEnabled) && (rawGift?.duel === true || isDuelGiftName(giftName));
+    let duel = null;
+    if (duelTriggered) {
+      const stateNow = store.getState();
+      const weekPoints = stateNow.houseCup?.week?.points || {};
+      // Lawan = pemimpin mingguan standar (bila ada poin); kalau kosong, resolveDuel memilih rival deterministik.
+      let opponentTeam;
+      const leader = [...STANDARD_TEAMS].sort((a, b) => (weekPoints[b] || 0) - (weekPoints[a] || 0))[0];
+      if (leader && (weekPoints[leader] || 0) > 0) opponentTeam = leader;
+      duel = runDuel({
+        username,
+        teamA: 'royal',
+        teamB: opponentTeam,
+        giftIdrA: evaluated.amountIdr,
+        reason: `gift:${giftName}`,
+      });
+    }
+
+    // Gift kecil (< ambang pesta & bukan pemicu duel): efek 3D singkat sesuai kategori + cooldown per pengirim.
+    let giftEffect = null;
+    let giftEffectSuppressed = false;
+    if (!evaluated.tier && !duelTriggered) {
+      if (giftEffectGate.allow(username)) {
+        giftEffect = buildGiftEffect({
+          id: randomUUID(),
+          username,
+          giftName,
+          repeatCount: evaluated.repeatCount,
+          tier: evaluated.tier,
+          ts: Date.now(),
+        });
+        if (giftEffect) {
+          giftEffect.amountIdr = evaluated.amountIdr;
+          broadcast({ type: 'giftEffect', effect: giftEffect });
+          logger.log(`[giftfx] ${giftEffect.description}`);
+        }
+      } else {
+        giftEffectSuppressed = true;
+      }
+    }
+
     logger.log(
       `[royal] @${username} menjadi Royal Champion 15 menit (gift: ${giftName}). Piala Asrama: Royal +${cupPoints} poin.`,
     );
     const finalState = cupState ?? updatedState ?? store.getState();
-    return { gift, celebration, houseCup: { team: 'royal', points: cupPoints }, state: finalState };
+    return {
+      gift,
+      celebration,
+      duel,
+      giftEffect,
+      giftEffectSuppressed,
+      houseCup: { team: 'royal', points: cupPoints },
+      state: finalState,
+    };
+  }
+
+  /** Chat masuk (TikTok Live): perintah !… ditangani langsung; komentar biasa masuk antrean Kepala Hogwarts. */
+  function handleIncomingChat(chat, { source = 'tiktok' } = {}) {
+    const username = sanitizeUsername(chat?.username);
+    const comment = normalizeComment(chat?.comment, config.maxCommentLength);
+    if (!comment) return { handled: false };
+    const parsed = parseChatCommand(comment);
+    if (parsed) {
+      const reply = handleChatCommand(username, parsed, { source });
+      return { handled: true, command: parsed.command, reply };
+    }
+    if (source === 'tiktok') {
+      liveQueue.enqueue({ ...chat, username, comment });
+      return { handled: false, queued: true };
+    }
+    return { handled: false, queued: false };
   }
 
   const tiktok = createTikTokService({
     config,
     logger,
     onChat: (chat) => {
-      liveQueue.enqueue(chat);
+      handleIncomingChat(chat, { source: 'tiktok' });
     },
     onGift: (gift) => {
       handleGift(gift);
@@ -249,6 +548,10 @@ export function createHogwartsApp(options = {}) {
       celebration: getCelebrationInfo(celebrationConfig),
       theme: themeOverride,
       teams: getTeamsInfo(),
+      poll: pollSnapshot(),
+      giftEffects: { cooldownMs: config.giftEffectCooldownMs },
+      duel: { enabled: config.duelEnabled, durationMs: config.duelDurationMs },
+      commands: { cooldowns: { ...CHAT_COMMAND_COOLDOWNS }, help: CHAT_COMMAND_HELP },
       serverTime: Date.now(),
     };
   }
@@ -286,20 +589,62 @@ export function createHogwartsApp(options = {}) {
   async function publishDecision(payload) {
     const decision = buildDecision(payload);
     await prepareTts(decision);
-    const state = store.record(decision);
+    let state = store.record(decision);
     broadcast({
       type: 'decision',
       decision,
       state,
       queue: liveQueue.snapshot(),
     });
+    // Prediksi tim untuk komentar berikutnya: prediksi benar dapat hadiah kecil poin Piala Asrama.
+    if (decision.decision === 'allow' && TEAM_IDS.includes(decision.team) && predictions.size > 0) {
+      const correct = [];
+      for (const entry of predictions.values()) {
+        if (entry.team === decision.team) correct.push(entry);
+      }
+      predictions.clear();
+      if (correct.length > 0) {
+        const reward = PREDICTION_POINTS * correct.length;
+        const nextState = store.addHouseCupPoints(decision.team, reward);
+        if (nextState) {
+          state = nextState;
+          broadcast({ type: 'state', state });
+        }
+        const meta = TEAMS[decision.team];
+        for (const entry of correct) {
+          broadcastChatCommand({
+            command: 'predict',
+            username: entry.username,
+            ok: true,
+            correct: true,
+            team: decision.team,
+            teamLabel: meta.label,
+            points: PREDICTION_POINTS,
+            text: `🎯 Prediksi @${entry.username} benar! ${meta.emblem} ${meta.label} menang → +${PREDICTION_POINTS} poin Piala Asrama!`,
+          });
+        }
+        logger.log(`[predict] ${correct.length} prediksi benar untuk ${decision.team} → +${reward} poin Piala Asrama.`);
+      }
+    }
     return { decision, state };
   }
 
   async function processWithAI({ username, comment, source = 'test', vip = false, team = null }) {
     const cleanUsername = sanitizeUsername(username);
     const cleanComment = normalizeComment(comment, config.maxCommentLength);
-    const requestedTeam = normalizeTeamId(team);
+    let requestedTeam = normalizeTeamId(team);
+    // Pilihan !vote pengguna dipakai untuk komentar berikutnya bila komentarnya belum menyebut tim.
+    // Royal Champion tetap khusus penyawer: pilihan 'royal' tidak otomatis jadi VIP.
+    if (!requestedTeam && !detectRequestedTeam(cleanComment)) {
+      const key = cleanUsername.toLowerCase();
+      const preferred = pendingVoteTeams.get(key);
+      if (preferred) {
+        pendingVoteTeams.delete(key);
+        if (preferred.team !== 'royal' && normalizeTeamId(preferred.team)) {
+          requestedTeam = preferred.team;
+        }
+      }
+    }
     const vipRequested = Boolean(vip) || requestedTeam === 'royal' || isRoyalActive(cleanUsername);
     const result = await judge.judge({
       username: cleanUsername,
@@ -446,6 +791,7 @@ export function createHogwartsApp(options = {}) {
       giftName: normalizeComment(body.giftName, 32) || 'Tes Gift',
       diamondCount,
       repeatCount,
+      duel: Boolean(body.duel),
     });
     if (!result) {
       res.status(400).json({ error: 'Username pengirim gift tidak valid.' });
@@ -454,12 +800,75 @@ export function createHogwartsApp(options = {}) {
     res.json({ ok: true, ...result, state: store.getState() });
   });
 
+  // Simulasi chat TikTok Live: perintah (!vote/!predict/!duel/!patronus/!cup) ditangani langsung;
+  // komentar biasa dapat dimasukkan ke antrean live dengan { enqueue: true }.
+  app.post('/api/test/chat', (req, res) => {
+    const body = req.body ?? {};
+    const username = sanitizeUsername(body.username);
+    const comment = normalizeComment(body.comment, config.maxCommentLength);
+    if (!comment) {
+      res.status(400).json({ error: 'Tulis komentar/perintah chat terlebih dahulu.' });
+      return;
+    }
+    const parsed = parseChatCommand(comment);
+    if (!parsed) {
+      if (body.enqueue === true) {
+        liveQueue.enqueue({ username, displayName: username, comment, userId: '' });
+        res.json({ ok: true, handled: false, queued: true, queue: liveQueue.snapshot() });
+        return;
+      }
+      res.status(400).json({ error: 'Komentar bukan perintah chat. Awali dengan ! (mis. !vote ravenclaw).' });
+      return;
+    }
+    const reply = handleChatCommand(username, parsed, { source: 'test' });
+    res.json({ ...reply, ok: reply.ok !== false, handled: true, source: 'test', commandResult: reply });
+  });
+
+  // Mulai Duel Penyihir dari control room (atau tes otomatis).
+  app.post('/api/test/duel', (req, res) => {
+    const body = req.body ?? {};
+    if (!config.duelEnabled) {
+      res.status(409).json({ error: 'Duel Penyihir dinonaktifkan (DUEL_ENABLED=false di .env).' });
+      return;
+    }
+    const checkTeam = (raw) => {
+      if (raw === undefined || raw === null || raw === '') return { value: undefined, valid: true };
+      const normalized = normalizeTeamId(raw);
+      if (!normalized) return { value: null, valid: false };
+      return { value: normalized, valid: true };
+    };
+    const teamA = checkTeam(body.teamA);
+    const teamB = checkTeam(body.teamB);
+    if (!teamA.valid || !teamB.valid) {
+      res.status(400).json({ error: `Tim tidak dikenal. Pilih salah satu: ${TEAM_IDS.join(', ')}.` });
+      return;
+    }
+    const giftIdr = Math.max(0, Math.min(100000000, Math.round(Number(body.giftIdr) || 0)));
+    const giftIdrB = Math.max(0, Math.min(100000000, Math.round(Number(body.giftIdrB) || 0)));
+    const duel = runDuel({
+      username: sanitizeUsername(body.username),
+      opponent: body.opponent === undefined ? undefined : sanitizeUsername(body.opponent),
+      teamA: teamA.value,
+      teamB: teamB.value,
+      giftIdrA: giftIdr,
+      giftIdrB,
+      reason: normalizeComment(body.reason, 40) || 'control',
+    });
+    if (!duel) {
+      res.status(409).json({ error: 'Duel tidak dapat dimulai.' });
+      return;
+    }
+    res.json({ ok: true, duel, state: store.getState() });
+  });
+
   app.post('/api/reset', (req, res) => {
     const state = store.reset();
     royalUsers.clear();
     liveQueue.clear();
+    resetEngagementRuntime();
     broadcast({ type: 'state', state });
-    res.json({ ok: true, state });
+    broadcastPoll();
+    res.json({ ok: true, state, poll: pollSnapshot() });
   });
 
   // Text-to-Speech server-side (Edge Read Aloud). Overlay memakai ini dulu; kalau gagal,
@@ -569,6 +978,10 @@ export function createHogwartsApp(options = {}) {
             teams: getTeamsInfo(),
             celebration: getCelebrationInfo(celebrationConfig),
             theme: themeOverride,
+            poll: pollSnapshot(),
+            giftEffects: { cooldownMs: config.giftEffectCooldownMs },
+            duel: { enabled: config.duelEnabled, durationMs: config.duelDurationMs },
+            commands: { cooldowns: { ...CHAT_COMMAND_COOLDOWNS }, help: CHAT_COMMAND_HELP },
           });
         } else if (nextRole === 'control') {
           safeSend(ws, {
@@ -577,6 +990,7 @@ export function createHogwartsApp(options = {}) {
             queue: liveQueue.snapshot(),
             status: getStatus(),
             recent: store.getState().recent,
+            poll: pollSnapshot(),
           });
         }
 
