@@ -55,7 +55,7 @@ Prioritas: **P0** = Quick Win gelombang 1, **P1** = gelombang 2, **P2** = pengem
 | HC-02 | Setiap gift menambah poin untuk tim **Royal Champion** (lenient/penyawer): `poin = clamp(round(amountIdr / 5000), 5, 250)` — gift Rp 50.000 = 10 poin, Rp 100.000 = 20 poin. Gift tetap memicu Royal Champion 15 menit + pesta seperti sebelumnya. | P0 |
 | HC-03 | Skor disimpan per periode: **mingguan** (mulai Senin 00:00 waktu lokal), **bulanan** (tanggal 1), plus **lifetime**. Rollover otomatis mengarsipkan juara periode sebelumnya (`lastChampion`) lalu mereset poin periode baru. | P0 |
 | HC-04 | HUD menampilkan **bar skor 6 tim** (Piala Asrama) dengan poin minggu berjalan, penanda juara mingguan 👑 & bulanan 🏆, animasi bump saat poin bertambah. | P0 |
-| HC-05 | Portal tim yang memimpin minggu berjalan (atau bulanan) mendapat **aksen emas** di 3D: cincin emas tambahan, glow emas, dan mahkota berputar di atas portal. | P0 |
+| HC-05 | Selama ada pemimpin minggu/bulan berjalan, **portal utama fasad** mendapat **aksen emas** di 3D: cincin emas pada lengkungan luar + glow emas berdenyut; tersembunyi saat belum ada poin. | P0 |
 | HC-06 | Control room menampilkan ringkasan Piala Asrama & reset data ikut mereset poin. | P1 |
 | HC-07 | Riwayat juara beberapa periode terakhir + Hall of Fame Piala Asrama. | P2 |
 
@@ -139,7 +139,7 @@ Prioritas: **P0** = Quick Win gelombang 1, **P1** = gelombang 2, **P2** = pengem
 - **Rollover otomatis** (dicek saat load, `getState`, `record`, dan penambahan poin gift): bila `week.key`/`month.key` berbeda dari periode sekarang → tentukan juara periode lama (poin tertinggi; seri → urutan tim `TEAM_IDS`), simpan ke `lastChampion` (`team`, `points`, `key`, `endedAt`), reset poin periode itu ke 0, naikkan `revision`, simpan.
 - **Pemimpin berjalan**: tim dengan poin tertinggi di `week.points` / `month.points` (hanya jika > 0).
 - **HUD** (`#houseCup`): 6 sel tim (emblem, nama, poin minggu, bar relatif terhadap poin tertinggi) + label juara berjalan `👑 Minggu ini: <tim> · <poin>` dan `🏆 Bulan ini: <tim> · <poin>`. Saat poin tim bertambah, sel beranimasi bump dan menampilkan delta (`+10`, `+12`, …). Di layout portrait panel disusun grid 3×2 di kolom kiri.
-- **3D**: `scene.setHouseCup({ weekLeader, monthLeader })`. Portal pemimpin minggu/bulanan menampilkan **cincin emas di atas lengkungan**, **cahaya emas**, dan **mahkota emas berputar** di puncak portal. Debug: `window.__hogwarts3d.debug().houseCup = { weekLeader, monthLeader, goldPortals: [...], crowns: n }`.
+- **3D**: `scene.setHouseCup({ weekLeader, monthLeader })`. Selama ada pemimpin minggu/bulanan, portal utama fasad (label & warnanya mengikuti tim aktif) menampilkan **cincin emas di lengkungan luar** dan **cahaya emas berdenyut**; grup emas disembunyikan saat belum ada poin. Debug: `window.__hogwarts3d.debug().houseCup = { weekLeader, monthLeader, goldPortals, goldVisible, crowns }` (`goldPortals` = daftar unik pemimpin berjalan; `goldVisible` = grup emas portal utama tampil).
 - **Debug HUD**: `window.__hogwartsHud` (`view`, `layout`, `houseCup()`, `clip()`); panel `#houseCup` memuat `data-week-leader`, `data-month-leader`, dengan `.cup-pts`, `.cup-delta`, dan `.cup-fill` per tim.
 - **Reset data** (`POST /api/reset`) mengosongkan poin & juara.
 
@@ -147,7 +147,7 @@ Prioritas: **P0** = Quick Win gelombang 1, **P1** = gelombang 2, **P2** = pengem
 1. `POST /api/test/manual` `{decision:'allow', team:'gryffindor'}` → `state.houseCup.week.points.gryffindor` naik 10 (dan month/lifetime).
 2. `POST /api/test/gift` `{diamondCount:300}` → `royal` +12 poin (Rp 60.000 / 5.000); gift 1 diamond → minimal +5.
 3. Rollover dengan jam yang dimanipulasi (unit test `createStore({ now })`): poin minggu lalu pindah ke `lastChampion`, poin minggu baru 0; hal sama untuk bulan.
-4. HUD memperbarui bar & juara dari pesan `state`/`decision`; portal pemimpin menyalakan aksen emas (terlihat di screenshot & debug).
+4. HUD memperbarui bar & juara dari pesan `state`/`decision`; portal utama menyalakan aksen emas saat ada pemimpin (terlihat di screenshot & debug `houseCup.goldVisible`).
 5. `npm test` lulus (termasuk tes baru `test/housecup.test.js`).
 
 ### 8.2 Split endpoint & 9:16 (OB-01…OB-03)

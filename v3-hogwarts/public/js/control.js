@@ -653,7 +653,7 @@ async function handleReset() {
     state.playedCelebrationIds.clear();
     resetTeamAfterSend();
     if (data.state) applyState(data.state, { animate: false });
-    showToast('Data Hogwarts sudah direset. 6 portal bersih kembali!');
+    showToast('Data Hogwarts sudah direset. Portal Hogwarts bersih kembali!');
   } catch (error) {
     showToast(error?.message || 'Gagal mereset data.', 'error');
   } finally {

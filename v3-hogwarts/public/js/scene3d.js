@@ -2088,9 +2088,9 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
     return g;
   }
   for (const [tx, ty, tz, sc, tint, rot] of [
-    [-1.7, 0.345, 0.16, 1.0, 0x567f46, 0.4],
+    [-0.35, 0.345, 0.16, 1.0, 0x567f46, 0.4],
     [0.5, 0.345, 0.14, 0.9, 0x4d7244, -0.8],
-    [2.7, 0.345, 0.16, 1.05, 0x6a7a3c, 2.1],
+    [1.35, 0.345, 0.16, 1.05, 0x6a7a3c, 2.1],
   ]) {
     const toad = createToad(tint);
     toad.position.set(tx, ty, tz);
@@ -2950,7 +2950,6 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
     moodSince: 0,
     portalActive: { team: null, life: 0, maxLife: 2.3 },
     portalTeam: 'neutral',
-    portalLastTeam: 'neutral',
     shake: 0,
     darkAlarm: false,
     alarmT: 0,
@@ -3251,7 +3250,6 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
     state.lastCitizens = list;
     if (reset) {
       state.resetRequested = true;
-      state.portalLastTeam = 'neutral';
       setPortalTheme('neutral');
     }
 
@@ -4112,6 +4110,9 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
       const shrink = u > 0.86 ? Math.max(0.06, 1 - (u - 0.86) / 0.14) : 1;
       g.scale.setScalar(base * shrink);
       if (u >= 1) {
+        // Karakter sudah tersedot masuk: portal kembali ke warna & papan nama netral.
+        setPortalTheme('neutral');
+        state.portalActive.life = Math.min(state.portalActive.life, 0.35);
         promoteEntrant();
         removeEntrant();
         return;
@@ -4521,6 +4522,7 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
     state.talkTime = 0;
     state.portalActive.team = null;
     state.portalActive.life = 0;
+    setPortalTheme('neutral');
     state.houseBeam.life = 0;
     houseBeam.visible = false;
     state.camMode = 'wide';
@@ -4577,7 +4579,6 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
       const team = TEAM_SCENE[teamId] || TEAM_SCENE.gryffindor;
       state.portalActive.team = teamId;
       state.portalActive.life = state.portalActive.maxLife;
-      state.portalLastTeam = teamId;
       setPortalTheme(teamId);
       state.gateFlash = 1;
       const beamColor = team.portal;
@@ -4627,6 +4628,7 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
     } else if (kind === 'reject') {
       state.shake = 0.13;
       state.portalActive.life = 0;
+      setPortalTheme('neutral');
       spawnPuffs(new THREE.Vector3(SORT_SPOT.x, SORT_SPOT.y + 0.15, SORT_SPOT.z + 0.1), 12, 1.0);
       if (e) {
         e.state = 'rejectReturn';
@@ -4686,8 +4688,8 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
       removeEntrant();
     }
     state.houseBeam.life = Math.min(state.houseBeam.life, 0.3);
-    if (state.portalActive.life > 1.1) state.portalActive.life = 1.1;
-    setPortalTheme(state.portalLastTeam || 'neutral');
+    if (state.portalActive.life > 0.3) state.portalActive.life = 0.3;
+    setPortalTheme('neutral');
   }
 
   // ── Loop render ────────────────────────────────────────────────────────────
@@ -4851,8 +4853,9 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
         houseCup: {
           weekLeader: state.houseCup.weekLeader,
           monthLeader: state.houseCup.monthLeader,
-          goldPortals: TEAM_IDS.filter((id) => portals[id].champion.group.visible),
-          crowns: TEAM_IDS.filter((id) => portals[id].champion.group.visible && portals[id].champion.crown.visible).length,
+          goldPortals: [...new Set([state.houseCup.weekLeader, state.houseCup.monthLeader].filter(Boolean))],
+          goldVisible: Boolean(portals.gryffindor?.champion?.group?.visible),
+          crowns: 0,
         },
         projected: {
           moon: projectPoint(moonGroup.position),
@@ -4898,7 +4901,6 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
         },
         activePortal: state.portalActive.life > 0 ? state.portalActive.team : null,
         portalTheme: state.portalTeam,
-        portalLastTeam: state.portalLastTeam,
         portal: {
           label: state.portalTeam === 'neutral' ? 'Portal Hogwarts' : TEAM_SCENE[state.portalTeam]?.label || 'Portal Hogwarts',
           x: PORTAL_HOME.x,

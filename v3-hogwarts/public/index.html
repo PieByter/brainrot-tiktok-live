@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Control room overlay TikTok Live Hogwarts 3D — atur, uji, dan pantau Kepala Hogwarts, Sorting Hat, 6 portal tim berwarna, tema pagi & malam, burung hantu di kayu T, serta ghoul yang melayang seperti hantu.">
+  <meta name="description" content="Control room overlay TikTok Live Hogwarts 3D — atur, uji, dan pantau Kepala Hogwarts, Sorting Hat, portal ajaib yang berubah warna sesuai tim, tema pagi & malam, burung hantu di kayu T, serta ghoul yang melayang seperti hantu.">
   <title>Hogwarts 3D — Control Room</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/fonts.css">
@@ -53,8 +53,8 @@
     <section class="hero">
       <div class="hero-copy">
         <div class="eyebrow">LIVE 3D MAGIC GATEKEEPER OVERLAY</div>
-        <h1>Atur 6 portal <span>Hogwarts</span> dari sini.</h1>
-        <p>Uji keputusan Kepala Hogwarts, pilih tim untuk Sorting Hat, lihat 6 portal tim berwarna, tema pagi &amp; malam, burung hantu di kayu T &amp; ghoul melayang seperti hantu di Hogwarts, lalu tempel overlay-nya ke OBS atau TikTok LIVE Studio.</p>
+        <h1>Atur portal <span>Hogwarts</span> dari sini.</h1>
+        <p>Uji keputusan Kepala Hogwarts, pilih tim untuk Sorting Hat, lihat portal ajaib yang berubah warna sesuai tim, tema pagi &amp; malam, burung hantu di kayu T &amp; ghoul melayang seperti hantu di Hogwarts, lalu tempel overlay-nya ke OBS atau TikTok LIVE Studio.</p>
       </div>
       <div class="hero-actions">
         <button class="btn btn-ghost" id="btnReset" type="button">
@@ -76,7 +76,7 @@
           <div class="panel-head">
             <div>
               <h2 id="composerTitle"><span class="step-dot">1</span> Kirim Komentar Uji</h2>
-              <p>Simulasikan penonton yang datang ke 6 portal Hogwarts. Pilih tim atau biarkan Sorting Hat yang memutuskan.</p>
+              <p>Simulasikan penonton yang datang ke portal Hogwarts. Pilih tim atau biarkan Sorting Hat yang memutuskan.</p>
             </div>
             <span class="mini-badge">UJI COBA</span>
           </div>
@@ -192,7 +192,7 @@
               Ban
             </button>
           </div>
-          <p class="composer-note">Tombol manual langsung mengirim keputusan ke overlay. <b>Izinkan</b> = masuk Hogwarts lewat portal timnya (terpilih atau otomatis). <b>Tolak</b> = tetap di luar portal. <b>Ban</b> = diusir dengan kutukan Death Eaters. Pilihan tim &amp; Mode Royal Champion otomatis kembali ke awal setelah terkirim.</p>
+          <p class="composer-note">Tombol manual langsung mengirim keputusan ke overlay. <b>Izinkan</b> = masuk Hogwarts lewat portal ajaib (warnanya berubah sesuai tim yang dipilih atau otomatis). <b>Tolak</b> = tetap di luar portal. <b>Ban</b> = diusir dengan kutukan Death Eaters. Pilihan tim &amp; Mode Royal Champion otomatis kembali ke awal setelah terkirim.</p>
         </section>
 
         <section class="panel celebration-panel" aria-labelledby="celebrationTitle">
@@ -297,7 +297,7 @@
           </div>
 
           <div class="preview-scene-strip" role="note" aria-label="Suasana panggung">
-            <span class="scene-pill">🌀 6 portal tim berwarna</span>
+            <span class="scene-pill">🌀 1 portal ajaib berubah warna</span>
             <span class="scene-pill">🌙 Malam berbintang • ☀️ Pagi hangat</span>
             <span class="scene-pill">👻 Ghoul melayang seperti hantu</span>
             <span class="scene-pill">🦉 Burung hantu • 🐈 Kucing • 🐸 Kodok</span>
@@ -319,7 +319,7 @@
           </div>
 
           <p class="preview-note">
-            <b>Pagi &amp; Malam Hogwarts:</b> dua tema bergantian otomatis mengikuti jam lokal — <b>malam</b> dengan langit gelap berbintang, bulan, dan burung hantu melek di kayu T; <b>pagi</b> dengan langit biru hangat, matahari terbit, dan burung hantu tidur dengan Zzz melayang (tambahkan <code>?time=pagi</code> atau <code>?time=malam</code> di URL overlay untuk memaksa). Enam portal tim berwarna menyala di fasad istana (Gryffindor, Hufflepuff, Slytherin, Ravenclaw, Royal Champion, Death Eaters), ditemani ghoul yang melayang seperti hantu, burung hantu di <b>kayu bentuk T di kiri Kepala Hogwarts</b>, kucing, kodok, hewan-hewan sihir lain, dan Kepala Hogwarts berjubah putih serta topi sihir putih. Nyalakan <b>Suara: On</b> untuk mendengar efek &amp; TTS di control room; biarkan <b>Suara: Off</b> kalau OBS sudah mengambil audio <code>/overlay</code>.
+            <b>Pagi &amp; Malam Hogwarts:</b> dua tema bergantian otomatis mengikuti jam lokal — <b>malam</b> dengan langit gelap berbintang, bulan, dan burung hantu melek di kayu T; <b>pagi</b> dengan langit biru hangat, matahari terbit, dan burung hantu tidur dengan Zzz melayang (tambahkan <code>?time=pagi</code> atau <code>?time=malam</code> di URL overlay untuk memaksa). Satu portal ajaib raksasa menyala di lengkungan fasad istana dan warnanya berubah sesuai tim yang dipilih (Gryffindor merah, Hufflepuff kuning, Slytherin hijau, Ravenclaw biru, Royal Champion ungu, Death Eaters hijau neon–ungu), ditemani ghoul yang melayang seperti hantu, burung hantu di <b>kayu bentuk T di kiri Kepala Hogwarts</b>, kucing, kodok, hewan-hewan sihir lain, dan Kepala Hogwarts berjubah putih serta topi sihir putih. Nyalakan <b>Suara: On</b> untuk mendengar efek &amp; TTS di control room; biarkan <b>Suara: Off</b> kalau OBS sudah mengambil audio <code>/overlay</code>.
           </p>
         </section>
 
@@ -365,7 +365,7 @@
     </div>
 
     <footer class="page-foot">
-      Hogwarts 3D · Overlay interaktif malam sihir · 6 portal tim: 4 standar + Royal Champion + Death Eaters · Data tersimpan lokal di <code>data/state.json</code>
+      Hogwarts 3D · Overlay interaktif malam sihir · 1 portal ajaib berubah warna · 6 tim: 4 standar + Royal Champion + Death Eaters · Data tersimpan lokal di <code>data/state.json</code>
     </footer>
   </main>
 

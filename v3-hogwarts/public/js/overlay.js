@@ -161,8 +161,8 @@ if (VIEW !== 'hud') {
 // ── Tema pagi/malam: sinkronkan copy kartu idle + atribut tema di #stage ────
 const idleTitle = $('idleTitle');
 const IDLE_TITLES = {
-  pagi: 'Enam portal tim bersinar di pagi Hogwarts — portal mana yang memanggilmu?',
-  malam: 'Enam portal tim menyala di malam Hogwarts — portal mana yang memanggilmu?',
+  pagi: 'Portal ajaib bersinar di pagi Hogwarts — tim mana yang memanggilmu?',
+  malam: 'Portal ajaib menyala di malam Hogwarts — tim mana yang memanggilmu?',
 };
 let appliedTheme = '';
 function syncThemeChrome() {
@@ -1149,7 +1149,7 @@ async function present(decision, stateSnapshot, run) {
   const spoke = await performSpeech(decision, run);
   if (!spoke || run.cancelled) return;
 
-  // 3. Setelah selesai bicara: putusan diumumkan, tim diungkap, portal tim menyala (jika allow).
+  // 3. Setelah selesai bicara: putusan diumumkan, tim diungkap, portal berubah warna sesuai tim (jika allow).
   revealDecision(decision, stateSnapshot);
 
   // 4. Tahan adegan hasil putusan sebelum idle / keputusan berikutnya.
