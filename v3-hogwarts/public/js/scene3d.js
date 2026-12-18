@@ -833,6 +833,8 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
     alpha: false,
     powerPreference: 'high-performance',
     stencil: false,
+    // Supaya drawImage(canvas) untuk kanvas komposisi klip selalu membaca frame terbaru (bukan buffer kosong/stale).
+    preserveDrawingBuffer: true,
   });
   // Resolusi internal 3D sedikit di bawah 1080p (HUD tetap tajam) + bayangan statis.
   renderer.setPixelRatio(preview ? 0.72 : 0.82);
@@ -4034,8 +4036,8 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
 
   // ── Duel Penyihir: 2 karakter saling tembak sihir ±6 dtk, pemenang dirayakan ──
   const DUEL_POS = {
-    challenger: new THREE.Vector3(-1.55, 0.035, 4.75),
-    opponent: new THREE.Vector3(2.65, 0.035, 4.75),
+    challenger: new THREE.Vector3(-1.25, 0.035, 4.75),
+    opponent: new THREE.Vector3(2.05, 0.035, 4.75),
   };
 
   function spawnDuelBolt(from, to, colorHex, accentHex, onEnd, { life = 0.24, size = 0.92 } = {}) {
