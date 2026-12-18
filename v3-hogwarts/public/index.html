@@ -283,11 +283,17 @@
               <h2 id="previewTitle"><span class="step-dot">2</span> Preview Overlay 3D</h2>
               <span class="live-chip"><i></i> TAYANG LANGSUNG</span>
             </div>
-            <button class="sound-btn" id="btnSound" type="button" aria-pressed="false" title="Nyalakan efek suara & TTS di control room ini">
-              <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2.5l4.5 4V5L7.5 9H5a1 1 0 0 0-1 1Zm11-2.2a5.5 5.5 0 0 1 0 8.4M18 5a9 9 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2.5l4.5 4V5L7.5 9H5a1 1 0 0 0-1 1Zm11.5-.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span id="soundLabel">Suara: Off</span>
-            </button>
+            <div class="preview-actions">
+              <button class="sound-btn clip-btn" id="btnClip" type="button" title="Rekam 15 detik terakhir dari preview 3D sebagai file WebM (klip cepat untuk TikTok)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9.2l5 2.8-5 2.8z" fill="currentColor"/></svg>
+                <span id="clipLabel">Rekam klip 15 dtk</span>
+              </button>
+              <button class="sound-btn" id="btnSound" type="button" aria-pressed="false" title="Nyalakan efek suara & TTS di control room ini">
+                <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2.5l4.5 4V5L7.5 9H5a1 1 0 0 0-1 1Zm11-2.2a5.5 5.5 0 0 1 0 8.4M18 5a9 9 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2.5l4.5 4V5L7.5 9H5a1 1 0 0 0-1 1Zm11.5-.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span id="soundLabel">Suara: Off</span>
+              </button>
+            </div>
           </div>
 
           <div class="preview-scene-strip" role="note" aria-label="Suasana panggung">

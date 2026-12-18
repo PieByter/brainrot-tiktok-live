@@ -1459,3 +1459,279 @@ body { background: #040712; }
   0% { box-shadow: 0 0 0 0 rgba(245, 199, 107, 0.5); }
   80%, 100% { box-shadow: 0 0 0 9px rgba(245, 199, 107, 0); }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PIALA ASRAMA (HOUSE CUP) — bar skor 6 tim, juara mingguan & bulanan
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.house-cup {
+  position: absolute;
+  left: 42px;
+  top: 114px;
+  width: 1396px;
+  height: 76px;
+  z-index: 46;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 14px 8px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(12, 18, 47, 0.86), rgba(6, 10, 29, 0.9));
+  border: 1.5px solid rgba(245, 199, 107, 0.3);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+.house-cup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 17px;
+  flex: none;
+}
+.house-cup-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Bungee', sans-serif;
+  font-size: 12.5px;
+  letter-spacing: 0.7px;
+  color: #ffe4a3;
+  white-space: nowrap;
+  text-shadow: 0 2px 0 rgba(4, 7, 20, 0.6);
+}
+.cup-trophy { font-size: 13px; filter: drop-shadow(0 0 6px rgba(255, 200, 87, 0.65)); }
+.cup-sub {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  font-size: 9.5px;
+  letter-spacing: 0.5px;
+  color: rgba(255, 244, 221, 0.48);
+  text-transform: uppercase;
+}
+.house-cup-champs { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.cup-champ {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 244, 221, 0.78);
+  white-space: nowrap;
+}
+.cup-champ--week { border-color: rgba(255, 200, 87, 0.42); color: #ffe3a1; background: rgba(255, 200, 87, 0.1); }
+.cup-champ--month { border-color: rgba(183, 148, 255, 0.38); color: #e3d5ff; background: rgba(124, 77, 255, 0.12); }
+.cup-bars {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+.cup-team {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 2px 7px 4px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
+  transition: border-color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+}
+.cup-team-top { display: flex; align-items: center; gap: 4px; min-width: 0; line-height: 1; }
+.cup-emblem { font-size: 12px; flex: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
+.cup-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+  color: rgba(255, 244, 221, 0.86);
+}
+.cup-pts { flex: none; font-family: 'Bungee', sans-serif; font-size: 12px; color: #fff6e2; }
+.cup-delta {
+  flex: none;
+  font-size: 10px;
+  font-weight: 900;
+  color: #8dffb8;
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.cup-delta.is-show { opacity: 1; transform: translateY(0); }
+.cup-bar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.085); overflow: hidden; }
+.cup-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--team-color, #ffd166), var(--team-accent, #fff3c4));
+  box-shadow: 0 0 10px rgba(255, 220, 140, 0.4);
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cup-team.is-week-leader {
+  border-color: rgba(255, 205, 95, 0.78);
+  background: linear-gradient(180deg, rgba(255, 200, 87, 0.17), rgba(255, 200, 87, 0.04));
+  box-shadow: 0 0 0 1px rgba(255, 205, 95, 0.22), 0 0 16px rgba(255, 190, 60, 0.28);
+}
+.cup-team.is-month-leader .cup-pts { color: #e9dcff; text-shadow: 0 0 10px rgba(170, 120, 255, 0.65); }
+.cup-team.is-bumped { animation: cupBump 0.62s cubic-bezier(0.2, 1.3, 0.35, 1) both; }
+@keyframes cupBump {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.075); }
+  100% { transform: scale(1); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SPLIT VIEW: /scene (3D saja) & /hud (HUD saja, latar transparan)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+html[data-view="scene"] .brand,
+html[data-view="scene"] .prompt-ribbon,
+html[data-view="scene"] .top-stats,
+html[data-view="scene"] .house-cup,
+html[data-view="scene"] .board,
+html[data-view="scene"] .decision-card,
+html[data-view="scene"] .gate-stamp,
+html[data-view="scene"] .celebration-banner,
+html[data-view="scene"] .offline-note {
+  display: none !important;
+}
+
+html[data-view="hud"],
+html[data-view="hud"] body {
+  background: transparent !important;
+}
+html[data-view="hud"] .viewport {
+  background: transparent !important;
+}
+html[data-view="hud"] .stage {
+  background: transparent !important;
+}
+html[data-view="hud"] .scene3d,
+html[data-view="hud"] .scene-vignette,
+html[data-view="hud"] .scene-loading,
+html[data-view="hud"] .alarm-tint {
+  display: none !important;
+}
+html[data-view="hud"] .offline-note {
+  background: rgba(8, 12, 35, 0.92);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LAYOUT PORTRAIT 9:16 (?layout=portrait) — stage 1080×1920
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+html[data-layout="portrait"] .stage-scale { width: 1080px; height: 1920px; }
+html[data-layout="portrait"] .stage { width: 1080px; height: 1920px; }
+html[data-layout="portrait"] .scene3d { width: 1080px; height: 1920px; }
+
+html[data-layout="portrait"] .brand {
+  left: 20px;
+  top: 16px;
+  transform: scale(0.86);
+  transform-origin: top left;
+}
+html[data-layout="portrait"] .prompt-ribbon {
+  left: 24px;
+  top: 98px;
+  width: 1032px;
+  height: 54px;
+  padding: 0 14px;
+  gap: 8px;
+  font-size: 16px;
+}
+html[data-layout="portrait"] .prompt-ribbon svg { width: 22px; height: 22px; }
+html[data-layout="portrait"] .top-stats {
+  left: 24px;
+  top: 164px;
+  width: 1032px;
+  height: 86px;
+}
+html[data-layout="portrait"] .house-cup {
+  left: 24px;
+  top: 1368px;
+  width: 632px;
+  height: 254px;
+  padding: 11px 14px 13px;
+  gap: 8px;
+  border-radius: 20px;
+}
+html[data-layout="portrait"] .house-cup-head {
+  height: auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+html[data-layout="portrait"] .house-cup-title { font-size: 14px; }
+html[data-layout="portrait"] .house-cup-champs { flex-wrap: wrap; gap: 5px; }
+html[data-layout="portrait"] .cup-champ { font-size: 11.5px; padding: 3px 10px; }
+html[data-layout="portrait"] .cup-bars {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+html[data-layout="portrait"] .cup-team { padding: 6px 10px 8px; gap: 6px; border-radius: 12px; }
+html[data-layout="portrait"] .cup-emblem { font-size: 15px; }
+html[data-layout="portrait"] .cup-name { font-size: 12.5px; }
+html[data-layout="portrait"] .cup-pts { font-size: 15px; }
+html[data-layout="portrait"] .cup-delta { font-size: 11px; }
+html[data-layout="portrait"] .cup-bar { height: 9px; }
+
+html[data-layout="portrait"] .board {
+  left: 680px;
+  top: 266px;
+  width: 376px;
+  height: 1280px;
+}
+html[data-layout="portrait"] .decision-card {
+  left: 24px;
+  top: 1648px;
+  width: 1032px;
+  height: 250px;
+  padding: 14px 18px;
+}
+html[data-layout="portrait"] .entrant-block { width: 252px; padding-right: 14px; gap: 10px; }
+html[data-layout="portrait"] .card-avatar { width: 58px; height: 58px; font-size: 24px; }
+html[data-layout="portrait"] .card-name { font-size: 19px; }
+html[data-layout="portrait"] .message-block { padding: 0 14px; gap: 6px; }
+html[data-layout="portrait"] .comment-text { font-size: 16px; }
+html[data-layout="portrait"] .reply-text { font-size: 17px; }
+html[data-layout="portrait"] .outcome { width: 186px; padding-left: 14px; }
+html[data-layout="portrait"] .idle-icon { width: 58px; height: 58px; }
+html[data-layout="portrait"] .idle-title { font-size: 18.5px; }
+html[data-layout="portrait"] .idle-sub { font-size: 13px; }
+html[data-layout="portrait"] .idle-badge { font-size: 10.5px; padding: 6px 10px; }
+
+html[data-layout="portrait"] .gate-stamp {
+  left: 348px;
+  top: 760px;
+  padding: 8px 20px 10px;
+}
+html[data-layout="portrait"] .gate-stamp-text { font-size: 44px; }
+html[data-layout="portrait"] .gate-stamp[data-decision="ban"] .gate-stamp-text { font-size: 40px; }
+
+html[data-layout="portrait"] .celebration-banner {
+  left: 24px;
+  top: 1196px;
+  width: 632px;
+  height: 112px;
+  padding: 8px 44px 11px;
+  gap: 3px;
+}
+html[data-layout="portrait"] .celebration-title { font-size: 29px; letter-spacing: 0.8px; }
+html[data-layout="portrait"] .celebration-sub { font-size: 12px; padding: 3px 11px 2px; }
+html[data-layout="portrait"] .celeb-emoji { font-size: 26px; margin-top: -20px; }
+html[data-layout="portrait"] .celeb-emoji--left { left: 12px; }
+html[data-layout="portrait"] .celeb-emoji--right { right: 12px; }
+
+html[data-layout="portrait"] .offline-note { bottom: 14px; font-size: 13px; }

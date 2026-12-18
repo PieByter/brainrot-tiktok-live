@@ -103,6 +103,9 @@ const el = {
   previewUrlText: $('previewUrlText'),
   btnSound: $('btnSound'),
   soundLabel: $('soundLabel'),
+  btnClip: $('btnClip'),
+  clipLabel: $('clipLabel'),
+  overlayPreview: $('overlayPreview'),
   btnVip: $('btnVip'),
   btnCelebrationSpell: $('btnCelebrationSpell'),
   btnCelebrationBall: $('btnCelebrationBall'),
@@ -155,6 +158,8 @@ const state = {
   playedCelebrationIds: new Set(),
   toastTimer: null,
   copyTimers: new Map(),
+  pendingClipRequestId: null,
+  clipTimeoutTimer: null,
 };
 
 // ── Toast & error form ─────────────────────────────────────────────────────
@@ -788,8 +793,9 @@ function connectSocket() {
       );
     } else if (message.type === 'celebration' && message.celebration) {
       const celebration = message.celebration;
+      const cupBonus = Number(celebration.cupPoints) > 0 ? ` • +${celebration.cupPoints} poin Piala Asrama Royal` : '';
       showToast(
-        `${celebration.label || 'PESTA'}! @${celebration.username} kirim ${celebration.giftName || 'gift'} (${formatRupiah(celebration.amountIdr)}) • ${celebration.tier === 'ball' ? 'Royal Ball' : 'Pesta Sihir'} ${Math.round((Number(celebration.durationMs) || 9000) / 1000)} dtk!`,
+        `${celebration.label || 'PESTA'}! @${celebration.username} kirim ${celebration.giftName || 'gift'} (${formatRupiah(celebration.amountIdr)}) • ${celebration.tier === 'ball' ? 'Royal Ball' : 'Pesta Sihir'} ${Math.round((Number(celebration.durationMs) || 9000) / 1000)} dtk!${cupBonus}`,
         'celebration',
       );
     }
@@ -877,8 +883,59 @@ el.btnReset.addEventListener('click', handleReset);
 el.btnCopyUrl.addEventListener('click', () => copyOverlayUrl(el.btnCopyUrl, el.copyUrlLabel, 'Salin URL OBS'));
 el.btnCopyUrl2.addEventListener('click', () => copyOverlayUrl(el.btnCopyUrl2, null, 'Salin'));
 el.btnSound.addEventListener('click', handleSoundToggle);
+el.btnClip?.addEventListener('click', handleClipRequest);
 el.btnCelebrationSpell?.addEventListener('click', () => handleCelebrationTest('spell'));
 el.btnCelebrationBall?.addEventListener('click', () => handleCelebrationTest('ball'));
+
+// ── Klip cepat 15 detik terakhir dari preview (rolling recorder di overlay) ──
+
+function downloadBlobInBrowser(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+function handleClipRequest() {
+  const frame = el.overlayPreview || $('overlayPreview');
+  if (!frame?.contentWindow) {
+    showToast('Preview overlay belum siap.', 'error');
+    return;
+  }
+  const requestId = `clip-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  state.pendingClipRequestId = requestId;
+  clearTimeout(state.clipTimeoutTimer);
+  frame.contentWindow.postMessage({ type: 'hogwarts:clip-request', requestId }, window.location.origin);
+  showToast('🎬 Menyiapkan klip 15 detik terakhir dari preview…');
+  if (el.btnClip) el.btnClip.classList.add('is-busy');
+  state.clipTimeoutTimer = setTimeout(() => {
+    if (state.pendingClipRequestId !== requestId) return;
+    state.pendingClipRequestId = null;
+    el.btnClip?.classList.remove('is-busy');
+    showToast('Klip belum siap — preview 3D perlu berjalan beberapa detik setelah dimuat.', 'error');
+  }, 8000);
+}
+
+function handleClipReady(data) {
+  if (data.requestId && state.pendingClipRequestId && data.requestId !== state.pendingClipRequestId) return;
+  state.pendingClipRequestId = null;
+  clearTimeout(state.clipTimeoutTimer);
+  el.btnClip?.classList.remove('is-busy');
+  if (!data.ok || !(data.blob instanceof Blob)) {
+    showToast(String(data.error || 'Gagal membuat klip.'), 'error');
+    return;
+  }
+  const filename = String(data.filename || `hogwarts-clip-${Date.now()}.webm`);
+  downloadBlobInBrowser(data.blob, filename);
+  const duration = Math.max(0, Number(data.durationMs) || 0);
+  const sizeMb = (Math.max(0, Number(data.size) || data.blob.size) / 1048576).toFixed(1);
+  showToast(`🎬 Klip tersimpan: ${filename} (${(duration / 1000).toFixed(1)} dtk, ${sizeMb} MB). Cek folder Download.`, 'allow');
+}
 
 // Suara control room dipicu oleh pesan dari iframe preview:
 // - hogwarts:speak       → Kepala Hogwarts mulai membaca komentar + balasan (TTS)
@@ -889,6 +946,10 @@ window.addEventListener('message', (event) => {
   if (event.origin !== window.location.origin) return;
   const data = event.data;
   if (!data || typeof data !== 'object') return;
+  if (data.type === 'hogwarts:clip-ready') {
+    handleClipReady(data);
+    return;
+  }
   if (
     data.type !== 'hogwarts:speak' &&
     data.type !== 'hogwarts:reveal' &&

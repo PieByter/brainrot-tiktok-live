@@ -5,6 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hogwarts 3D — Overlay Live</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <script>
+    // Deteksi dini view (/overlay | /scene | /hud) & layout (?layout=portrait) sebelum CSS dirender.
+    (function () {
+      try {
+        var p = new URLSearchParams(location.search);
+        var path = location.pathname.replace(/\/+$/, '');
+        var view = String(p.get('view') || '').toLowerCase();
+        if (view !== 'scene' && view !== 'hud') view = path === '/scene' ? 'scene' : path === '/hud' ? 'hud' : 'overlay';
+        var layout = String(p.get('layout') || p.get('ratio') || '').toLowerCase();
+        var portrait = ['portrait', 'vertical', '9:16', '9x16', 'story'].indexOf(layout) !== -1;
+        document.documentElement.dataset.view = view;
+        document.documentElement.dataset.layout = portrait ? 'portrait' : 'landscape';
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/overlay.css">
 </head>
@@ -91,6 +106,18 @@
             <div class="stat-text"><strong id="statBan">0</strong><span class="stat-label">DIBANNED</span></div>
           </div>
         </div>
+
+        <!-- ══════════ Piala Asrama (House Cup) — bar skor 6 tim ══════════ -->
+        <section class="house-cup" id="houseCup" aria-label="Piala Asrama Hogwarts" data-week-leader="" data-month-leader="">
+          <div class="house-cup-head">
+            <div class="house-cup-title"><span class="cup-trophy" aria-hidden="true">🏆</span> PIALA ASRAMA <span class="cup-sub">poin minggu ini</span></div>
+            <div class="house-cup-champs">
+              <span class="cup-champ cup-champ--week" id="cupWeekChamp">👑 Minggu ini: —</span>
+              <span class="cup-champ cup-champ--month" id="cupMonthChamp">🏆 Bulan ini: —</span>
+            </div>
+          </div>
+          <div class="cup-bars" id="cupBars"></div>
+        </section>
 
         <!-- ══════════ Papan penyihir, peta tim & hall of shame ══════════ -->
         <aside class="board">

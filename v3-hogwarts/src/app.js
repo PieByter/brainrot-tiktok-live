@@ -7,7 +7,7 @@ import express from 'express';
 import { WebSocketServer, WebSocket } from 'ws';
 
 import { loadConfig } from './config.js';
-import { createStore } from './store.js';
+import { createStore, giftHouseCupPoints } from './store.js';
 import { SequentialQueue } from './queue.js';
 import { createTikTokService } from './tiktok.js';
 import { createTtsService, MAX_TTS_TEXT_LENGTH } from './tts.js';
@@ -157,6 +157,11 @@ export function createHogwartsApp(options = {}) {
       amountIdr: evaluated.amountIdr,
     };
 
+    // Piala Asrama: setiap gift menambah poin untuk tim Royal Champion (penyawer).
+    const cupPoints = giftHouseCupPoints(evaluated.amountIdr);
+    const cupState = store.addHouseCupPoints('royal', cupPoints);
+    if (cupState) broadcast({ type: 'state', state: cupState });
+
     let celebration = null;
     if (evaluated.tier) {
       celebration = {
@@ -172,6 +177,7 @@ export function createHogwartsApp(options = {}) {
         accent: TEAMS.royal.accent,
         diamonds: evaluated.diamonds,
         amountIdr: evaluated.amountIdr,
+        cupPoints,
         ts: Date.now(),
       };
       broadcast({ type: 'celebration', celebration });
@@ -179,8 +185,11 @@ export function createHogwartsApp(options = {}) {
         `[celebration] @${username} kirim ${giftName} (${evaluated.diamonds} diamond ≈ Rp ${evaluated.amountIdr.toLocaleString('id-ID')}) → ${celebration.label} ${celebration.durationMs} ms.`,
       );
     }
-    logger.log(`[royal] @${username} menjadi Royal Champion 15 menit (gift: ${giftName}).`);
-    return { gift, celebration, ...(updatedState ? { state: updatedState } : {}) };
+    logger.log(
+      `[royal] @${username} menjadi Royal Champion 15 menit (gift: ${giftName}). Piala Asrama: Royal +${cupPoints} poin.`,
+    );
+    const finalState = cupState ?? updatedState ?? store.getState();
+    return { gift, celebration, houseCup: { team: 'royal', points: cupPoints }, state: finalState };
   }
 
   const tiktok = createTikTokService({
@@ -478,9 +487,12 @@ export function createHogwartsApp(options = {}) {
 
   // ── Static files ────────────────────────────────────────────────────────
 
-  app.get('/overlay', (req, res) => {
+  const sendOverlay = (req, res) => {
     res.sendFile(path.join(config.publicDir, 'overlay.html'));
-  });
+  };
+  app.get('/overlay', sendOverlay);
+  app.get('/scene', sendOverlay);
+  app.get('/hud', sendOverlay);
   app.get('/favicon.ico', (req, res) => {
     res.type('image/svg+xml').sendFile(path.join(config.publicDir, 'assets', 'favicon.svg'));
   });

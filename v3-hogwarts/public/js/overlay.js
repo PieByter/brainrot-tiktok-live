@@ -5,6 +5,10 @@ import { createHogwartsScene } from './scene3d.js';
 
 const params = new URLSearchParams(window.location.search);
 const isPreview = params.get('preview') === '1';
+const VIEW = document.documentElement.dataset.view || 'overlay';
+const IS_PORTRAIT = document.documentElement.dataset.layout === 'portrait';
+const STAGE_W = IS_PORTRAIT ? 1080 : 1920;
+const STAGE_H = IS_PORTRAIT ? 1920 : 1080;
 const audioDisabled = params.get('audio') === '0';
 const ttsAllowed = params.get('tts') !== '0';
 const audio = createAudioKit({
@@ -119,11 +123,15 @@ const celebrationTitle = $('celebrationTitle');
 const celebrationSub = $('celebrationSub');
 const celebrationEmojiLeft = $('celebrationEmojiLeft');
 const celebrationEmojiRight = $('celebrationEmojiRight');
+const houseCupEl = $('houseCup');
+const cupBars = $('cupBars');
+const cupWeekChamp = $('cupWeekChamp');
+const cupMonthChamp = $('cupMonthChamp');
 
-// ── Skala panggung 1920×1080 ────────────────────────────────────────────────
+// ── Skala panggung: 1920×1080 (landscape) atau 1080×1920 (portrait 9:16) ────
 
 function fitStage() {
-  const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+  const scale = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
   stageScale.style.transform = `scale(${scale})`;
 }
 window.addEventListener('resize', fitStage);
@@ -132,17 +140,22 @@ fitStage();
 // ── Panggung 3D ─────────────────────────────────────────────────────────────
 
 let scene = null;
-try {
-  scene = await createHogwartsScene({ canvas, preview: isPreview });
+if (VIEW !== 'hud') {
+  try {
+    scene = await createHogwartsScene({ canvas, preview: isPreview, layout: IS_PORTRAIT ? 'portrait' : 'landscape' });
+    sceneLoading.classList.add('is-hidden');
+    window.__hogwarts3d = {
+      debug: () => scene?.debug?.(),
+      setVisible: (name, visible) => scene?.setDebugVisible?.(name, visible),
+      probe: (nx, ny) => scene?.probe?.(nx, ny) ?? [],
+    };
+  } catch (error) {
+    console.error('[overlay] Gagal membuat panggung 3D:', error);
+    sceneLoading.innerHTML = '<span>Panggung 3D tidak tersedia (WebGL gagal dimuat).</span>';
+  }
+} else {
+  // Mode HUD saja: tidak membuat WebGL; latar transparan untuk ditumpuk di atas /scene.
   sceneLoading.classList.add('is-hidden');
-  window.__hogwarts3d = {
-    debug: () => scene?.debug?.(),
-    setVisible: (name, visible) => scene?.setDebugVisible?.(name, visible),
-    probe: (nx, ny) => scene?.probe?.(nx, ny) ?? [],
-  };
-} catch (error) {
-  console.error('[overlay] Gagal membuat panggung 3D:', error);
-  sceneLoading.innerHTML = '<span>Panggung 3D tidak tersedia (WebGL gagal dimuat).</span>';
 }
 
 // ── Tema pagi/malam: sinkronkan copy kartu idle + atribut tema di #stage ────
@@ -161,6 +174,220 @@ function syncThemeChrome() {
 }
 syncThemeChrome();
 setInterval(syncThemeChrome, 700);
+
+// ── Perekam klip 15 detik terakhir (rolling canvas capture → WebM) ─────────
+
+function createClipRecorder() {
+  if (VIEW === 'hud' || params.get('record') === '0') return null;
+  if (typeof MediaRecorder === 'undefined' || typeof canvas.captureStream !== 'function') return null;
+  const rawSeconds = Number(params.get('clip'));
+  const seconds = Math.min(30, Math.max(3, Number.isFinite(rawSeconds) && rawSeconds > 0 ? rawSeconds : 15));
+  let stream;
+  try {
+    stream = canvas.captureStream(30);
+  } catch {
+    return null;
+  }
+  let mimeType = '';
+  for (const candidate of ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) {
+    try {
+      if (!MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(candidate)) {
+        mimeType = candidate;
+        break;
+      }
+    } catch {
+      // coba kandidat berikutnya
+    }
+  }
+  let recorder = null;
+  let chunks = [];
+  let segmentStartedAt = 0;
+  let rotateTimer = null;
+  let lastSegment = null;
+  let pendingStop = null;
+  let started = false;
+
+  function beginSegment() {
+    if (!started) return;
+    chunks = [];
+    segmentStartedAt = performance.now();
+    try {
+      const options = { videoBitsPerSecond: 6000000 };
+      if (mimeType) options.mimeType = mimeType;
+      recorder = new MediaRecorder(stream, options);
+    } catch {
+      recorder = null;
+      return;
+    }
+    recorder.addEventListener('dataavailable', (event) => {
+      if (event.data && event.data.size > 0) chunks.push(event.data);
+    });
+    recorder.addEventListener('stop', () => {
+      const endedAt = performance.now();
+      const type = recorder?.mimeType || mimeType || 'video/webm';
+      const blob = new Blob(chunks, { type });
+      chunks = [];
+      const startedAt = segmentStartedAt;
+      if (blob.size > 0) lastSegment = { blob, durationMs: endedAt - startedAt, endedAt, startedAt };
+      recorder = null;
+      if (rotateTimer) {
+        clearTimeout(rotateTimer);
+        rotateTimer = null;
+      }
+      const resolve = pendingStop;
+      pendingStop = null;
+      beginSegment();
+      if (resolve) resolve(lastSegment);
+    });
+    try {
+      recorder.start();
+    } catch {
+      recorder = null;
+      return;
+    }
+    if (rotateTimer) clearTimeout(rotateTimer);
+    rotateTimer = setTimeout(() => {
+      rotateTimer = null;
+      if (recorder && recorder.state === 'recording') {
+        try {
+          recorder.stop();
+        } catch {
+          // abaikan
+        }
+      }
+    }, seconds * 1000);
+  }
+
+  function stopCurrent() {
+    return new Promise((resolve) => {
+      if (!recorder || recorder.state !== 'recording') {
+        resolve(lastSegment);
+        return;
+      }
+      pendingStop = resolve;
+      try {
+        recorder.stop();
+      } catch {
+        pendingStop = null;
+        resolve(lastSegment);
+      }
+    });
+  }
+
+  function start() {
+    if (started) return;
+    started = true;
+    beginSegment();
+  }
+
+  async function requestClip() {
+    if (!started) start();
+    if (!recorder) return lastSegment;
+    const elapsed = performance.now() - segmentStartedAt;
+    // Segmen berjalan sudah ≥ separuh durasi (atau belum ada segmen lengkap) → finalisasi sekarang.
+    if (elapsed >= (seconds * 1000) / 2 || !lastSegment) return stopCurrent();
+    return lastSegment;
+  }
+
+  function state() {
+    return {
+      supported: true,
+      started,
+      seconds,
+      recording: recorder?.state === 'recording',
+      segmentMs: started ? Math.round(performance.now() - segmentStartedAt) : 0,
+      lastDurationMs: lastSegment ? Math.round(lastSegment.durationMs) : 0,
+      lastSize: lastSegment?.blob?.size || 0,
+    };
+  }
+
+  return { start, requestClip, state, seconds };
+}
+
+const clipRecorder = createClipRecorder();
+if (clipRecorder) clipRecorder.start();
+
+window.__hogwartsClip = {
+  supported: Boolean(clipRecorder),
+  seconds: clipRecorder?.seconds ?? 0,
+  state: () => (clipRecorder ? clipRecorder.state() : { supported: false }),
+  requestClip: async () => {
+    if (!clipRecorder) return null;
+    const segment = await clipRecorder.requestClip();
+    if (!segment?.blob) return null;
+    return {
+      blob: segment.blob,
+      durationMs: Math.round(segment.durationMs),
+      size: segment.blob.size,
+      type: segment.blob.type,
+    };
+  },
+};
+
+function downloadBlobFile(blob, filename) {
+  try {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  } catch {
+    // abaikan
+  }
+}
+
+window.addEventListener('message', async (event) => {
+  if (event.origin !== window.location.origin) return;
+  const data = event.data;
+  if (!data || typeof data !== 'object' || data.type !== 'hogwarts:clip-request') return;
+  const requestId = String(data.requestId || '');
+  try {
+    if (!clipRecorder) {
+      postToParent({
+        type: 'hogwarts:clip-ready',
+        requestId,
+        ok: false,
+        error: 'Perekam klip tidak tersedia di tampilan HUD saja. Gunakan /overlay atau /scene.',
+      });
+      return;
+    }
+    const clip = await window.__hogwartsClip.requestClip();
+    if (!clip?.blob) {
+      postToParent({
+        type: 'hogwarts:clip-ready',
+        requestId,
+        ok: false,
+        error: 'Klip belum siap — tunggu beberapa detik setelah overlay dimuat.',
+      });
+      return;
+    }
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const filename = `hogwarts-${stamp}.webm`;
+    postToParent({
+      type: 'hogwarts:clip-ready',
+      requestId,
+      ok: true,
+      blob: clip.blob,
+      filename,
+      durationMs: clip.durationMs,
+      size: clip.size,
+    });
+    if (window.parent === window) downloadBlobFile(clip.blob, filename);
+  } catch {
+    postToParent({ type: 'hogwarts:clip-ready', requestId, ok: false, error: 'Gagal membuat klip.' });
+  }
+});
+
+window.__hogwartsHud = {
+  view: VIEW,
+  layout: IS_PORTRAIT ? 'portrait' : 'landscape',
+  houseCup: () => cupSummary,
+  clip: () => (clipRecorder ? clipRecorder.state() : { supported: false }),
+};
 
 // ── State & papan skor ──────────────────────────────────────────────────────
 
@@ -207,6 +434,129 @@ function updateTeamCounts(citizens) {
     if (!el) continue;
     el.textContent = teamId === 'royal' ? `★${counts[teamId]}` : String(counts[teamId]);
   }
+}
+
+// ── Piala Asrama (House Cup): bar skor 6 tim, juara mingguan & bulanan ──────
+
+const cupBarsEls = new Map();
+let cupPrevWeekPoints = null;
+let cupSummary = {
+  weekLeader: null,
+  monthLeader: null,
+  weekPoints: {},
+  monthPoints: {},
+  lifetime: {},
+  weekKey: null,
+  monthKey: null,
+  lastWeekChampion: null,
+  lastMonthChampion: null,
+};
+
+function leaderOfPoints(points) {
+  let team = null;
+  let best = 0;
+  for (const id of TEAM_IDS) {
+    const value = Number(points?.[id]) || 0;
+    if (value > best) {
+      best = value;
+      team = id;
+    }
+  }
+  return team ? { team, points: best } : null;
+}
+
+function buildHouseCup() {
+  if (!cupBars) return;
+  const fragment = document.createDocumentFragment();
+  for (const teamId of TEAM_IDS) {
+    const meta = TEAM_META[teamId];
+    const cell = makeEl('div', 'cup-team');
+    cell.dataset.team = teamId;
+    cell.style.setProperty('--team-color', meta.color);
+    cell.style.setProperty('--team-accent', meta.accent);
+    const top = makeEl('div', 'cup-team-top');
+    const emblem = makeEl('span', 'cup-emblem', meta.emblem);
+    const name = makeEl('span', 'cup-name', meta.label);
+    const delta = makeEl('span', 'cup-delta', '');
+    const pts = makeEl('span', 'cup-pts', '0');
+    top.append(emblem, name, delta, pts);
+    const bar = makeEl('div', 'cup-bar');
+    const fill = makeEl('i', 'cup-fill');
+    bar.appendChild(fill);
+    cell.append(top, bar);
+    fragment.appendChild(cell);
+    cupBarsEls.set(teamId, { cell, pts, fill, delta, deltaTimer: 0 });
+  }
+  cupBars.replaceChildren(fragment);
+}
+
+function renderHouseCup(rawCup, { animate = true } = {}) {
+  const cup = rawCup && typeof rawCup === 'object' ? rawCup : null;
+  const readPoints = (raw) => {
+    const out = {};
+    for (const id of TEAM_IDS) out[id] = Math.max(0, Math.floor(Number(raw?.[id]) || 0));
+    return out;
+  };
+  const weekPoints = readPoints(cup?.week?.points);
+  const monthPoints = readPoints(cup?.month?.points);
+  const lifetime = readPoints(cup?.lifetime);
+  const weekLeader = leaderOfPoints(weekPoints);
+  const monthLeader = leaderOfPoints(monthPoints);
+  cupSummary = {
+    weekLeader,
+    monthLeader,
+    weekPoints,
+    monthPoints,
+    lifetime,
+    weekKey: typeof cup?.week?.key === 'string' ? cup.week.key : null,
+    monthKey: typeof cup?.month?.key === 'string' ? cup.month.key : null,
+    lastWeekChampion: cup?.week?.lastChampion ?? null,
+    lastMonthChampion: cup?.month?.lastChampion ?? null,
+  };
+
+  const maxWeek = weekLeader?.points || 0;
+  cupBarsEls.forEach((els, teamId) => {
+    const points = weekPoints[teamId] || 0;
+    els.pts.textContent = String(points);
+    const pct = maxWeek > 0 ? Math.max(points > 0 ? 7 : 0, Math.round((points / maxWeek) * 100)) : 0;
+    els.fill.style.width = `${pct}%`;
+    els.cell.classList.toggle('is-week-leader', weekLeader?.team === teamId);
+    els.cell.classList.toggle('is-month-leader', monthLeader?.team === teamId);
+    if (animate && cupPrevWeekPoints) {
+      const previous = cupPrevWeekPoints[teamId] || 0;
+      if (points > previous) {
+        els.delta.textContent = `+${points - previous}`;
+        els.cell.classList.remove('is-bumped');
+        els.delta.classList.remove('is-show');
+        void els.cell.offsetWidth;
+        els.cell.classList.add('is-bumped');
+        els.delta.classList.add('is-show');
+        clearTimeout(els.deltaTimer);
+        els.deltaTimer = setTimeout(() => {
+          els.cell.classList.remove('is-bumped');
+          els.delta.classList.remove('is-show');
+        }, 1700);
+      }
+    }
+  });
+  cupPrevWeekPoints = { ...weekPoints };
+
+  if (houseCupEl) {
+    houseCupEl.dataset.weekLeader = weekLeader?.team || '';
+    houseCupEl.dataset.monthLeader = monthLeader?.team || '';
+  }
+  const label = (leader) =>
+    leader
+      ? `${TEAM_META[leader.team]?.emblem || ''} ${TEAM_META[leader.team]?.label || leader.team} · ${leader.points}`
+      : 'belum ada poin';
+  if (cupWeekChamp) cupWeekChamp.textContent = `👑 Minggu ini: ${label(weekLeader)}`;
+  if (cupMonthChamp) cupMonthChamp.textContent = `🏆 Bulan ini: ${label(monthLeader)}`;
+
+  scene?.setHouseCup?.({
+    weekLeader: weekLeader?.team || null,
+    monthLeader: monthLeader?.team || null,
+  });
+  return cupSummary;
 }
 
 function updateStat(el, previous, next, animate) {
@@ -308,6 +658,7 @@ function applyState(state, { animate = true, syncScene = true } = {}) {
   }
 
   updateTeamCounts(citizens);
+  renderHouseCup(state.houseCup, { animate });
   const shownCitizens = renderBoardList({ container: citizenList, items: citizens, max: limits.citizens, type: 'citizen', known: knownCitizenIds, animate });
   const shownBanned = renderBoardList({ container: shameList, items: banned, max: limits.banned, type: 'shame', known: knownBannedIds, animate });
   citizenCount.textContent = `${shownCitizens}/${limits.citizens}`;
@@ -1121,6 +1472,7 @@ setTimeout(unlockAudio, 500);
 // ── Boot ───────────────────────────────────────────────────────────────────
 
 buildTeamGrid();
+buildHouseCup();
 applyState(
   { revision: 0, stats: { allow: 0, reject: 0, ban: 0 }, citizens: [], banned: [], recent: [], updatedAt: null },
   { animate: false, syncScene: true },

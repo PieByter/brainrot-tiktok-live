@@ -546,7 +546,11 @@ test('API & WebSocket Hogwarts 3D', async (t) => {
     const revBefore = joined.data.state.revision;
 
     const pendingState = overlay.waitFor(
-      (message) => message.type === 'state' && message.state?.citizens?.[0]?.vip === true,
+      (message) =>
+        message.type === 'state' &&
+        message.state?.citizens?.[0]?.username === 'warga_gift' &&
+        message.state?.citizens?.[0]?.vip === true &&
+        (message.state?.houseCup?.week?.points?.royal ?? 0) >= 5,
     );
     const gift = await postJson(base, '/api/test/gift', {
       username: 'warga_gift',
@@ -562,7 +566,10 @@ test('API & WebSocket Hogwarts 3D', async (t) => {
     assert.equal(gift.data.state.citizens[0].teamLabel, 'Royal Champion');
     assert.equal(gift.data.state.citizens.length, 1);
     assert.equal(gift.data.state.recent.find((item) => item.username === 'warga_gift').team, 'royal');
-    assert.equal(gift.data.state.revision, revBefore + 1);
+    // Dua perubahan tercatat: (1) warga naik jadi Royal Champion, (2) Piala Asrama Royal +5 poin.
+    assert.equal(gift.data.state.revision, revBefore + 2);
+    assert.equal(gift.data.state.houseCup.week.points.royal, 5);
+    assert.equal(gift.data.houseCup.points, 5);
     const wsState = await pendingState;
     assert.equal(wsState.state.citizens[0].username, 'warga_gift');
     assert.equal(wsState.state.citizens[0].team, 'royal');

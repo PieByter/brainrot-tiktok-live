@@ -1283,3 +1283,11 @@ body.control-body::before {
   .team-picker { grid-template-columns: 1fr; }
   .celebration-test-actions { grid-template-columns: 1fr; }
 }
+
+/* ── Tombol klip 15 dtk di header preview ────────────────────────────────── */
+.preview-actions { display: flex; align-items: center; gap: 8px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+.clip-btn { border-color: rgba(124, 77, 255, 0.4); background: rgba(124, 77, 255, 0.14); color: #e6dcff; }
+.clip-btn:hover { background: rgba(124, 77, 255, 0.24); border-color: rgba(165, 130, 255, 0.6); }
+.clip-btn.is-busy { opacity: 0.65; pointer-events: none; }
+.clip-btn.is-busy svg { animation: clipPulse 0.9s ease-in-out infinite alternate; }
+@keyframes clipPulse { from { opacity: 0.45; transform: scale(0.94); } to { opacity: 1; transform: scale(1.06); } }
