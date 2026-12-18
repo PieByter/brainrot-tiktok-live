@@ -42,7 +42,7 @@ const SPELL_TITLES = { spell: 'PESTA SIHIR!', ball: 'ROYAL BALL!' };
 const CELEBRATION_QUEUE_MAX = 3;
 const CELEBRATION_GAP_MS = 420;
 const CELEBRATION_BALL_RETURN_MS = 1280;
-const REVIEW_MS = 1200;
+const REVIEW_MS = 1500;
 const HOLD_MS = { allow: 3300, reject: 2700, ban: 3000 };
 const rupiahFormatter = new Intl.NumberFormat('id-ID');
 

@@ -117,6 +117,11 @@ const el = {
 const overlayUrl = new URL('/overlay', window.location.origin).href;
 el.obsUrlCode.textContent = overlayUrl;
 el.previewUrlText.textContent = `${window.location.host}/overlay`;
+// Teruskan mode waktu (?time=siang|malam) ke iframe preview agar mode burung hantu bisa dicoba.
+const previewTime = new URLSearchParams(window.location.search).get('time');
+if (previewTime) {
+  document.getElementById('overlayPreview')?.setAttribute('src', `/overlay?preview=1&audio=0&time=${encodeURIComponent(previewTime)}`);
+}
 
 // Suara hanya diputar di control room saat toggle "Suara: On" aktif.
 const controlAudio = createAudioKit({ sfx: true, tts: true });

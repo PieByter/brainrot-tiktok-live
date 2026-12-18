@@ -1784,25 +1784,95 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     ghouls.push({ group, path, baseScale: path.scale });
   }
 
-  // ── Burung hantu terbang ──────────────────────────────────────────────────
+  // ── Burung hantu: melek & terbang saat malam, tidur dengan Zzz melayang saat siang ──
+  // Waktu mengikuti jam lokal (siang 06.00–18.00, malam 18.00–06.00) dan bisa dipaksa
+  // lewat URL ?time=siang / ?time=malam.
+  const owlClock = { override: readOwlTimeOverride(), mode: 'night', blend: 0, nextCheck: 0, hour: new Date().getHours() };
+  function readOwlTimeOverride() {
+    try {
+      const q = new URLSearchParams(window.location.search);
+      const raw = String(q.get('time') || q.get('waktu') || '').trim().toLowerCase();
+      if (['day', 'siang', 'pagi'].includes(raw)) return 'day';
+      if (['night', 'malam'].includes(raw)) return 'night';
+    } catch {
+      // abaikan URL yang tidak bisa dibaca
+    }
+    return null;
+  }
+  function resolveOwlMode() {
+    if (owlClock.override) return owlClock.override;
+    const hour = new Date().getHours();
+    owlClock.hour = hour;
+    return hour >= 6 && hour < 18 ? 'day' : 'night';
+  }
+  owlClock.mode = resolveOwlMode();
+  owlClock.blend = owlClock.mode === 'day' ? 1 : 0;
+  const owlDebug = { visible: true };
+
   const owls = [];
+  const OWL_ZZZ_COUNT = 5;
+  function createZzzTexture() {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.font = '900 92px "Arial Black", Impact, "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 16;
+    ctx.strokeStyle = 'rgba(10, 16, 44, 0.95)';
+    ctx.strokeText('Z', 64, 68);
+    const grad = ctx.createLinearGradient(0, 16, 0, 112);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.55, '#ffedb0');
+    grad.addColorStop(1, '#ffc44f');
+    ctx.fillStyle = grad;
+    ctx.fillText('Z', 64, 68);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  }
+  const zzzTex = createZzzTexture();
+
   function createOwl(scale = 1, color = 0xf0ead8) {
     const g = new THREE.Group();
     const featherMat = mat(color, { roughness: 0.9, emissive: 0x1a2140, emissiveIntensity: 0.22 });
     const bellyMat = mat(0xfff7e6, { roughness: 0.92, emissive: 0x1b2140, emissiveIntensity: 0.2 });
     const darkFeather = mat(0x4b4356, { roughness: 0.9 });
+    const talonMat = mat(0xb98a4a, { roughness: 0.8, emissive: 0x2a1c08, emissiveIntensity: 0.25 });
+    const lidMat = mat(0x2c2420, { roughness: 0.8 });
     addMesh(g, sphereGeo(0.24, 16, 12), featherMat, 0, 0, 0, { cast: false, scale: [0.88, 0.92, 1.22] });
     addMesh(g, sphereGeo(0.18, 12, 10), bellyMat, 0, -0.05, 0.11, { cast: false, scale: [0.82, 0.92, 0.95] });
+    // Cakar kecil untuk bertengger.
+    for (const side of [-1, 1]) {
+      addMesh(g, sphereGeo(0.05, 8, 6), talonMat, side * 0.085, -0.225, 0.08, { cast: false, scale: [1, 0.62, 1.45] });
+    }
     const head = new THREE.Group();
     head.position.set(0, 0.17, 0.24);
     g.add(head);
     addMesh(head, sphereGeo(0.18, 16, 12), featherMat, 0, 0, 0, { cast: false, scale: [1.05, 0.95, 0.95] });
     for (const side of [-1, 1]) {
       addMesh(head, coneGeo(0.06, 0.16, 5), featherMat, side * 0.11, 0.17, -0.02, { cast: false, rz: -side * 0.25 });
-      addMesh(head, sphereGeo(0.065, 10, 8), basic(0xffd15c), side * 0.075, 0.03, 0.145, { cast: false, scale: [1, 1, 0.45] });
-      addMesh(head, sphereGeo(0.035, 8, 6), basic(0x19172c), side * 0.075, 0.03, 0.18, { cast: false });
     }
     addMesh(head, coneGeo(0.045, 0.12, 5), goldMat, 0, -0.035, 0.2, { cast: false, rx: Math.PI / 2 });
+    // Mata melek (malam): lingkaran kuning hangat + pupil gelap.
+    const eyesOpen = new THREE.Group();
+    eyesOpen.userData.dynamic = true;
+    head.add(eyesOpen);
+    for (const side of [-1, 1]) {
+      addMesh(eyesOpen, sphereGeo(0.065, 10, 8), basic(0xffd15c), side * 0.075, 0.03, 0.145, { cast: false, scale: [1, 1, 0.45] });
+      addMesh(eyesOpen, sphereGeo(0.035, 8, 6), basic(0x19172c), side * 0.075, 0.03, 0.18, { cast: false });
+    }
+    // Mata terpejam (siang): lengkung gelap seperti bulan sabit tidur.
+    const eyesClosed = new THREE.Group();
+    eyesClosed.userData.dynamic = true;
+    head.add(eyesClosed);
+    for (const side of [-1, 1]) {
+      addMesh(eyesClosed, new THREE.TorusGeometry(0.058, 0.017, 6, 10, Math.PI), lidMat, side * 0.075, 0.05, 0.182, { cast: false, rz: Math.PI });
+    }
     // Sayap.
     const wingL = new THREE.Group();
     const wingR = new THREE.Group();
@@ -1821,7 +1891,9 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     head.userData.dynamic = true;
     mergeObjectByMaterial(g);
     mergeObjectByMaterial(head);
-    return { group: g, wingL, wingR, head };
+    mergeObjectByMaterial(eyesOpen);
+    mergeObjectByMaterial(eyesClosed);
+    return { group: g, wingL, wingR, head, eyesOpen, eyesClosed };
   }
   const OWL_PATHS = [
     { cx: -8.5, cz: -5.5, rx: 3.0, rz: 1.5, y: 6.8, speed: 0.38, phase: 0.4, scale: 0.92, color: 0xf2ede0 },
@@ -1830,11 +1902,32 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     { cx: -9.6, cz: -7.0, rx: 2.2, rz: 1.2, y: 5.8, speed: 0.46, phase: 1.2, scale: 0.68, color: 0xbda57f },
     { cx: -2.8, cz: -7.5, rx: 4.4, rz: 2.0, y: 7.4, speed: -0.3, phase: 5.5, scale: 0.72, color: 0xf4f1e8 },
   ];
-  for (const path of OWL_PATHS) {
+  // Tempat bertengger saat siang: puncak papan nama portal baris atas & pilaster fasad.
+  const OWL_PERCHES = [
+    { x: -1.02, top: 5.72, z: 0.14, yaw: 0.18 },
+    { x: -2.55, top: 5.726, z: 0.5, yaw: -0.18 },
+    { x: 0.5, top: 5.726, z: 0.5, yaw: 0.06 },
+    { x: 2.02, top: 5.72, z: 0.14, yaw: -0.22 },
+    { x: 3.25, top: 5.726, z: 0.5, yaw: 0.2 },
+  ];
+  OWL_PATHS.forEach((path, index) => {
     const owl = createOwl(path.scale, path.color);
     scene.add(owl.group);
-    owls.push({ ...owl, path });
-  }
+    const spec = OWL_PERCHES[index] || OWL_PERCHES[OWL_PERCHES.length - 1];
+    const perch = { x: spec.x, y: spec.top + 0.25 * path.scale, z: spec.z, yaw: spec.yaw };
+    // Satu set huruf "Z" melayang per burung hantu (tampil hanya saat tidur).
+    const zzz = [];
+    for (let k = 0; k < OWL_ZZZ_COUNT; k += 1) {
+      const zm = new THREE.SpriteMaterial({ map: zzzTex, transparent: true, opacity: 0, depthWrite: false, depthTest: false, fog: false });
+      const zs = new THREE.Sprite(zm);
+      zs.visible = false;
+      zs.renderOrder = 30;
+      scene.add(zs);
+      zzz.push(zs);
+    }
+    const zzzDir = index === 0 || index === 1 ? -1 : 1;
+    owls.push({ ...owl, path, index, perch, zzz, zzzDir, zzzPhase: (index * 0.19) % 1 });
+  });
 
   // ── Kucing & kodok Hogwarts ────────────────────────────────────────────────
   function createCat(color = 0x1b1d2e, eyeColor = 0xd6ff7a) {
@@ -4140,21 +4233,73 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
       ghost.tailGlow.scale.set(tailScale, tailScale, 1);
     }
 
-    // Burung hantu terbang.
+    // Burung hantu: malam (18.00–06.00) melek & terbang; siang (06.00–18.00) tidur di fasad dengan Zzz melayang.
+    if (t >= owlClock.nextCheck) {
+      owlClock.nextCheck = t + 12;
+      owlClock.mode = resolveOwlMode();
+    }
+    const owlSleepTarget = owlClock.mode === 'day' ? 1 : 0;
+    owlClock.blend = damp(owlClock.blend, owlSleepTarget, 3.2, dt);
+    if (Math.abs(owlClock.blend - owlSleepTarget) < 0.003) owlClock.blend = owlSleepTarget;
+    const owlSleep = owlClock.blend;
+    const owlEyesClosed = owlSleep >= 0.5;
     for (const owl of owls) {
       const p = owl.path;
       const a = t * p.speed + p.phase;
-      const x = p.cx + Math.cos(a) * p.rx;
-      const z = p.cz + Math.sin(a) * p.rz;
-      const y = p.y + Math.sin(t * 1.5 + p.phase) * 0.17;
+      // Posisi terbang (malam).
+      const flyX = p.cx + Math.cos(a) * p.rx;
+      const flyZ = p.cz + Math.sin(a) * p.rz;
+      const flyY = p.y + Math.sin(t * 1.5 + p.phase) * 0.17;
       const dx = -Math.sin(a) * p.rx * p.speed;
       const dz = Math.cos(a) * p.rz * p.speed;
+      // Posisi bertengger (siang) di puncak papan nama portal / pilaster fasad.
+      const breath = Math.sin(t * 1.55 + p.phase);
+      const x = lerp(flyX, owl.perch.x, owlSleep);
+      const y = lerp(flyY, owl.perch.y + breath * 0.012, owlSleep);
+      const z = lerp(flyZ, owl.perch.z, owlSleep);
+      const flyYaw = Math.atan2(dx, dz);
+      const perchYaw = owl.perch.yaw + Math.sin(t * 0.45 + p.phase) * 0.18;
+      const yawDiff = Math.atan2(Math.sin(perchYaw - flyYaw), Math.cos(perchYaw - flyYaw));
       owl.group.position.set(x, y, z);
-      owl.group.rotation.set(0, Math.atan2(dx, dz), Math.sin(a * 2) * 0.08);
-      const flap = 0.22 + Math.sin(t * 11 + p.phase) * 0.62;
-      owl.wingL.rotation.z = -flap;
-      owl.wingR.rotation.z = flap;
-      owl.head.rotation.y = Math.sin(t * 0.9 + p.phase) * 0.18;
+      owl.group.rotation.set(
+        0.1 * owlSleep,
+        flyYaw + yawDiff * owlSleep,
+        Math.sin(a * 2) * 0.08 * (1 - owlSleep) + Math.sin(t * 0.9 + p.phase) * 0.04 * owlSleep,
+      );
+      // Sayap: mengepak saat terbang, terlipat rapi ke samping tubuh saat tidur.
+      const wingFlap = 0.22 + Math.sin(t * 11 + p.phase) * 0.62;
+      owl.wingL.rotation.z = lerp(-wingFlap, 0.86, owlSleep);
+      owl.wingR.rotation.z = lerp(wingFlap, -0.86, owlSleep);
+      owl.wingL.rotation.x = -0.12 * owlSleep;
+      owl.wingR.rotation.x = -0.12 * owlSleep;
+      const wingScale = lerp(1, 0.5, owlSleep);
+      owl.wingL.scale.set(wingScale, 1, lerp(1, 0.86, owlSleep));
+      owl.wingR.scale.set(wingScale, 1, lerp(1, 0.86, owlSleep));
+      owl.head.rotation.set(
+        0.22 * owlSleep + breath * 0.018 * owlSleep,
+        Math.sin(t * 0.9 + p.phase) * 0.18 * (1 - owlSleep) + Math.sin(t * 0.5 + p.phase) * 0.08 * owlSleep,
+        0.16 * owlSleep,
+      );
+      owl.eyesOpen.visible = !owlEyesClosed;
+      owl.eyesClosed.visible = owlEyesClosed;
+      // Zzzz melayang naik & bergoyang dari kepala burung hantu yang tidur.
+      const showZzz = owlDebug.visible && owlSleep > 0.02;
+      const headY = y + 0.36 * p.scale;
+      const dir = owl.zzzDir;
+      for (let k = 0; k < owl.zzz.length; k += 1) {
+        const zs = owl.zzz[k];
+        if (!showZzz) {
+          zs.visible = false;
+          continue;
+        }
+        const u = (t * 0.36 + k / owl.zzz.length + owl.zzzPhase) % 1;
+        const sway = Math.sin(u * 6.2 + k * 1.6 + p.phase) * 0.08;
+        zs.visible = true;
+        zs.position.set(x + dir * (0.08 + u * 0.46) + sway, headY + 0.05 + u * 0.98, z + 0.3);
+        const size = (0.2 + u * 0.28) * (0.82 + p.scale * 0.25);
+        zs.scale.set(size, size, 1);
+        zs.material.opacity = clamp(Math.sin(Math.PI * u) * 1.25, 0, 0.96) * owlSleep;
+      }
     }
 
     // Kucing di tembok & halaman.
@@ -4503,7 +4648,13 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
       else if (name === 'patronus') patronusRoot.visible = visible;
       else if (name === 'clouds') clouds.forEach((c) => { c.visible = visible; });
       else if (name === 'ghouls') ghouls.forEach((g) => { g.group.visible = visible; });
-      else if (name === 'owls') owls.forEach((o) => { o.group.visible = visible; });
+      else if (name === 'owls') {
+        owlDebug.visible = visible;
+        owls.forEach((o) => {
+          o.group.visible = visible;
+          if (!visible) o.zzz.forEach((z) => { z.visible = false; });
+        });
+      }
       else if (name === 'candles') candleRoot.visible = visible;
       else if (name === 'dais') { daisRuneOuter.visible = visible; daisRuneInner.visible = visible; daisGlow.visible = visible; }
       else if (name === 'castle') castleRoot.visible = visible;
@@ -4605,7 +4756,18 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
           ghost: true,
           broom: false,
         })),
-        owls: owls.map((o) => ({ x: Number(o.group.position.x.toFixed(2)), y: Number(o.group.position.y.toFixed(2)), z: Number(o.group.position.z.toFixed(2)) })),
+        timeOfDay: owlClock.mode,
+        owlSleep: Number(owlClock.blend.toFixed(3)),
+        owlTimeSource: owlClock.override ? 'override' : 'auto',
+        zzzVisible: owls.reduce((n, o) => n + o.zzz.filter((z) => z.visible && z.material.opacity > 0.04).length, 0),
+        owls: owls.map((o) => ({
+          x: Number(o.group.position.x.toFixed(2)),
+          y: Number(o.group.position.y.toFixed(2)),
+          z: Number(o.group.position.z.toFixed(2)),
+          sleeping: o.eyesClosed.visible,
+          eyes: o.eyesClosed.visible ? 'closed' : 'open',
+          zzz: o.zzz.filter((z) => z.visible && z.material.opacity > 0.04).length,
+        })),
         cats: [
           { id: 'wall', x: Number(wallCat.position.x.toFixed(2)), y: Number(wallCat.position.y.toFixed(2)), z: Number(wallCat.position.z.toFixed(2)) },
           { id: 'court', x: Number(courtCat.position.x.toFixed(2)), y: Number(courtCat.position.y.toFixed(2)), z: Number(courtCat.position.z.toFixed(2)) },
