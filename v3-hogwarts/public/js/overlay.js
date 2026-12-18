@@ -7,6 +7,7 @@ const params = new URLSearchParams(window.location.search);
 const isPreview = params.get('preview') === '1';
 const VIEW = document.documentElement.dataset.view || 'overlay';
 const IS_PORTRAIT = document.documentElement.dataset.layout === 'portrait';
+const HUD_LAYOUT = document.documentElement.dataset.hud === 'right' ? 'right' : 'top';
 const STAGE_W = IS_PORTRAIT ? 1080 : 1920;
 const STAGE_H = IS_PORTRAIT ? 1920 : 1080;
 const audioDisabled = params.get('audio') === '0';
@@ -142,7 +143,7 @@ fitStage();
 let scene = null;
 if (VIEW !== 'hud') {
   try {
-    scene = await createHogwartsScene({ canvas, preview: isPreview, layout: IS_PORTRAIT ? 'portrait' : 'landscape' });
+    scene = await createHogwartsScene({ canvas, preview: isPreview, layout: IS_PORTRAIT ? 'portrait' : 'landscape', hudLayout: HUD_LAYOUT });
     sceneLoading.classList.add('is-hidden');
     window.__hogwarts3d = {
       debug: () => scene?.debug?.(),
@@ -386,6 +387,7 @@ window.addEventListener('message', async (event) => {
 window.__hogwartsHud = {
   view: VIEW,
   layout: IS_PORTRAIT ? 'portrait' : 'landscape',
+  hud: HUD_LAYOUT,
   houseCup: () => cupSummary,
   clip: () => (clipRecorder ? clipRecorder.state() : { supported: false }),
 };

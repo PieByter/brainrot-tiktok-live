@@ -1735,3 +1735,134 @@ html[data-layout="portrait"] .celeb-emoji--left { left: 12px; }
 html[data-layout="portrait"] .celeb-emoji--right { right: 12px; }
 
 html[data-layout="portrait"] .offline-note { bottom: 14px; font-size: 13px; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PORTRAIT — HUD DI ATAS (default, ?layout=portrait) — 3D tampil lebar penuh
+   ═══════════════════════════════════════════════════════════════════════════ */
+html[data-layout="portrait"][data-hud="top"] .brand {
+  left: 20px;
+  top: 12px;
+  transform: scale(0.78);
+  transform-origin: top left;
+}
+html[data-layout="portrait"][data-hud="top"] .top-stats {
+  left: 350px;
+  top: 10px;
+  width: 706px;
+  height: 86px;
+}
+html[data-layout="portrait"][data-hud="top"] .prompt-ribbon {
+  left: 24px;
+  top: 102px;
+  width: 1032px;
+  height: 52px;
+  padding: 0 12px;
+  gap: 8px;
+  font-size: 15.5px;
+  box-sizing: border-box;
+}
+
+/* Papan penyihir: grid 3 kolom di atas (tidak lagi menutupi sisi kanan 3D) */
+html[data-layout="portrait"][data-hud="top"] .board {
+  left: 24px;
+  top: 162px;
+  width: 1032px;
+  height: 376px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.92fr) minmax(0, 0.92fr);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "chead cteam shamhead"
+    "clist cteam shamlist"
+    "clist cfoot shamlist";
+  column-gap: 12px;
+  row-gap: 5px;
+  align-items: start;
+  align-content: start;
+  padding: 12px 14px;
+  border-radius: 20px;
+  overflow: hidden;
+}
+html[data-layout="portrait"][data-hud="top"] .board-head--citizens { grid-area: chead; margin-bottom: 0; min-height: 30px; }
+html[data-layout="portrait"][data-hud="top"] #teamGrid {
+  grid-area: cteam;
+  margin-bottom: 0;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 5px;
+  align-self: start;
+}
+html[data-layout="portrait"][data-hud="top"] #citizenList { grid-area: clist; }
+html[data-layout="portrait"][data-hud="top"] .board-divider { display: none; }
+html[data-layout="portrait"][data-hud="top"] .board-head--shame { grid-area: shamhead; margin-bottom: 0; min-height: 30px; }
+html[data-layout="portrait"][data-hud="top"] #shameList { grid-area: shamlist; }
+html[data-layout="portrait"][data-hud="top"] .board-footer {
+  grid-area: cfoot;
+  margin-top: 2px;
+  padding: 6px 9px 7px;
+  border-radius: 12px;
+}
+html[data-layout="portrait"][data-hud="top"] .board-footer-title { font-size: 10px; margin-bottom: 3px; }
+html[data-layout="portrait"][data-hud="top"] .board-footer ol { gap: 2px; }
+html[data-layout="portrait"][data-hud="top"] .board-footer li { font-size: 10.5px; white-space: normal; line-height: 1.22; }
+html[data-layout="portrait"][data-hud="top"] .board-team-note { font-size: 9px; margin-top: 4px; line-height: 1.28; }
+html[data-layout="portrait"][data-hud="top"] .board-list { gap: 3px; }
+html[data-layout="portrait"][data-hud="top"] .board-row,
+html[data-layout="portrait"][data-hud="top"] .slot-empty { height: 30px; }
+html[data-layout="portrait"][data-hud="top"] .slot-empty { font-size: 10.5px; }
+html[data-layout="portrait"][data-hud="top"] .team-pill { min-height: 28px; padding: 3px 6px; gap: 4px; }
+html[data-layout="portrait"][data-hud="top"] .team-pill-name { font-size: 10px; }
+
+/* Piala Asrama: satu baris 6 tim penuh di bawah papan */
+html[data-layout="portrait"][data-hud="top"] .house-cup {
+  left: 24px;
+  top: 546px;
+  width: 1032px;
+  height: 92px;
+  padding: 7px 14px 9px;
+  gap: 4px;
+  border-radius: 16px;
+}
+html[data-layout="portrait"][data-hud="top"] .house-cup-head {
+  height: 18px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+html[data-layout="portrait"][data-hud="top"] .house-cup-title { font-size: 12.5px; }
+html[data-layout="portrait"][data-hud="top"] .cup-sub { display: inline; font-size: 9.5px; }
+html[data-layout="portrait"][data-hud="top"] .house-cup-champs { flex-wrap: nowrap; gap: 6px; }
+html[data-layout="portrait"][data-hud="top"] .cup-champ { font-size: 10.5px; padding: 2px 8px; }
+html[data-layout="portrait"][data-hud="top"] .cup-bars {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 6px;
+}
+html[data-layout="portrait"][data-hud="top"] .cup-team { padding: 2px 7px 4px; gap: 3px; border-radius: 9px; }
+html[data-layout="portrait"][data-hud="top"] .cup-emblem { font-size: 12px; }
+html[data-layout="portrait"][data-hud="top"] .cup-name { font-size: 10.5px; }
+html[data-layout="portrait"][data-hud="top"] .cup-pts { font-size: 12px; }
+html[data-layout="portrait"][data-hud="top"] .cup-delta { font-size: 10px; }
+html[data-layout="portrait"][data-hud="top"] .cup-bar { height: 6px; }
+
+html[data-layout="portrait"][data-hud="top"] .gate-stamp {
+  left: 540px;
+  top: 1090px;
+  padding: 10px 26px 12px;
+}
+html[data-layout="portrait"][data-hud="top"] .gate-stamp-text { font-size: 50px; }
+html[data-layout="portrait"][data-hud="top"] .gate-stamp[data-decision="ban"] .gate-stamp-text { font-size: 44px; }
+
+html[data-layout="portrait"][data-hud="top"] .celebration-banner {
+  left: 24px;
+  top: 660px;
+  width: 1032px;
+  height: 108px;
+  padding: 8px 54px 11px;
+  gap: 3px;
+}
+html[data-layout="portrait"][data-hud="top"] .celebration-title { font-size: 33px; letter-spacing: 1px; }
+html[data-layout="portrait"][data-hud="top"] .celebration-sub { font-size: 13.5px; padding: 3px 12px 2px; }
+html[data-layout="portrait"][data-hud="top"] .celeb-emoji { font-size: 30px; margin-top: -23px; }
+html[data-layout="portrait"][data-hud="top"] .celeb-emoji--left { left: 18px; }
+html[data-layout="portrait"][data-hud="top"] .celeb-emoji--right { right: 18px; }

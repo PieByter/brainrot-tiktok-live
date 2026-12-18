@@ -781,8 +781,11 @@ function createStageBackdropTexture() {
 
 // ── Scene utama ─────────────────────────────────────────────────────────────
 
-export async function createHogwartsScene({ canvas, preview = false, layout = 'landscape' } = {}) {
+export async function createHogwartsScene({ canvas, preview = false, layout = 'landscape', hudLayout = 'top' } = {}) {
   const PORTRAIT = layout === 'portrait';
+  // Portrait HUD-atas (default): 3D memakai lebar penuh & subjek di tengah.
+  // Portrait HUD-kanan (?hud=right): komposisi digeser ke kolom kiri (mode lama).
+  const PORTRAIT_TOP = PORTRAIT && hudLayout !== 'right';
   try {
     await Promise.allSettled([
       document.fonts.load('900 64px "Cinzel Decorative"'),
@@ -839,16 +842,30 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
   const SORT_HAT_POS = new THREE.Vector3(DAIS.x, 3.5, DAIS.z + 0.02);
   const STAGE = { x: 1.05, z: 5.35, top: 0.95, rx: 3.0, rz: 1.8, speed: 0.62 };
   const HEADMASTER_HOME = { x: -4.58, y: 0, z: 3.7, rotY: 0.17, scale: 1.02 };
-  // Layout portrait 9:16 (1080×1920): kamera lebih jauh + FOV lebih lebar, lalu komposisi
-  // digeser ke kolom kiri (±36% setengah lebar) supaya subjek tidak tertutup panel HUD kanan.
+  // Portrait HUD-atas (default): 3D tampil lebar penuh di tengah (tanpa geser).
+  // Portrait HUD-kanan (?hud=right): kamera lebih jauh lalu komposisi digeser ke kolom kiri (mode lama).
   const CAM_FOV = PORTRAIT ? 42 : 35;
   const CAM_ASPECT = PORTRAIT ? 1080 / 1920 : 16 / 9;
   const PORTRAIT_SHIFT = 0.36;
-  const CAM_BASE = PORTRAIT ? new THREE.Vector3(-1.75, 5.0, 34.5) : new THREE.Vector3(-1.05, 4.72, 16.9);
-  const CAM_TARGET = PORTRAIT ? new THREE.Vector3(-1.75, 3.05, 0.3) : new THREE.Vector3(-0.55, 3.05, 0.1);
-  const CAM_CLOSE_POS = PORTRAIT ? new THREE.Vector3(-0.92, 5.22, 13.8) : new THREE.Vector3(-2.05, 4.78, 10.35);
-  const CAM_CLOSE_TARGET = new THREE.Vector3(-4.52, 3.95, 3.72);
-  const STAGE_CAM_POS = PORTRAIT ? new THREE.Vector3(STAGE.x, 6.2, 27.0) : new THREE.Vector3(STAGE.x, 6.35, 20.35);
+  const CAM_BASE = PORTRAIT_TOP
+    ? new THREE.Vector3(-1.25, 6.7, 27.4)
+    : PORTRAIT
+      ? new THREE.Vector3(-1.75, 5.0, 34.5)
+      : new THREE.Vector3(-1.05, 4.72, 16.9);
+  const CAM_TARGET = PORTRAIT_TOP
+    ? new THREE.Vector3(-1.25, 5.0, 0.4)
+    : PORTRAIT
+      ? new THREE.Vector3(-1.75, 3.05, 0.3)
+      : new THREE.Vector3(-0.55, 3.05, 0.1);
+  const CAM_CLOSE_POS = PORTRAIT_TOP
+    ? new THREE.Vector3(-1.0, 5.65, 13.8)
+    : PORTRAIT
+      ? new THREE.Vector3(-0.92, 5.22, 13.8)
+      : new THREE.Vector3(-2.05, 4.78, 10.35);
+  const CAM_CLOSE_TARGET = PORTRAIT_TOP ? new THREE.Vector3(-4.52, 4.4, 3.72) : new THREE.Vector3(-4.52, 3.95, 3.72);
+  const STAGE_CAM_POS = PORTRAIT
+    ? new THREE.Vector3(STAGE.x, 6.2, PORTRAIT_TOP ? 25.5 : 27.0)
+    : new THREE.Vector3(STAGE.x, 6.35, 20.35);
   const STAGE_CAM_TARGET = new THREE.Vector3(STAGE.x, 3.75, 5.2);
   const STAGE_FADE_SEC = 1.05;
   const STAGE_MAYOR = new THREE.Vector3(STAGE.x, STAGE.top, STAGE.z - 0.15);
@@ -4769,9 +4786,9 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
       mixCamTarget.lerp(stageCamTarget, stageE);
     }
 
-    // Layout portrait 9:16: geser kamera + target ke kanan agar subjek utama muncul di kolom kiri.
-    // Wide shot memakai geseran lebih kecil (Kepala Hogwarts + tongkat utuh), close-up/panggung sedikit lebih besar.
-    if (PORTRAIT) {
+    // Layout portrait HUD-kanan (?hud=right): geser kamera + target ke kanan agar subjek utama
+    // muncul di kolom kiri. Mode HUD-atas (default) tidak digeser (3D tampil di lebar penuh).
+    if (PORTRAIT && !PORTRAIT_TOP) {
       const focus = Math.max(camB, stageE);
       const shiftFactor = 0.26 + 0.07 * focus;
       const dist = Math.hypot(mixCamTarget.x - mixCamPos.x, mixCamTarget.y - mixCamPos.y, mixCamTarget.z - mixCamPos.z);
@@ -4870,6 +4887,7 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
       };
       return {
         layout: PORTRAIT ? 'portrait' : 'landscape',
+        hudLayout: PORTRAIT_TOP ? 'top' : 'right',
         viewport: { width: PORTRAIT ? 1080 : 1920, height: PORTRAIT ? 1920 : 1080 },
         houseCup: {
           weekLeader: state.houseCup.weekLeader,

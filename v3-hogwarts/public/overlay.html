@@ -15,8 +15,13 @@
         if (view !== 'scene' && view !== 'hud') view = path === '/scene' ? 'scene' : path === '/hud' ? 'hud' : 'overlay';
         var layout = String(p.get('layout') || p.get('ratio') || '').toLowerCase();
         var portrait = ['portrait', 'vertical', '9:16', '9x16', 'story'].indexOf(layout) !== -1;
+        // Tata letak HUD portrait: default 'top' (HUD di bagian atas, 3D tetap penuh di tengah);
+        // `?hud=right|kanan` mengembalikan tata letak lama (papan di kolom kanan).
+        var hud = String(p.get('hud') || p.get('hudLayout') || '').toLowerCase();
+        var hudRight = ['right', 'kanan', 'side', 'samping'].indexOf(hud) !== -1;
         document.documentElement.dataset.view = view;
         document.documentElement.dataset.layout = portrait ? 'portrait' : 'landscape';
+        document.documentElement.dataset.hud = portrait && !hudRight ? 'top' : 'right';
       } catch (e) {}
     })();
   </script>

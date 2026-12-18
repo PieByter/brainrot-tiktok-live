@@ -8,7 +8,7 @@ Folder ini (`tiktok-live/v3-hogwarts/`) adalah versi baru yang **terpisah** dari
 
 | Piala Asrama di HUD + aksen emas portal | Layout vertikal 9:16 |
 | --- | --- |
-| ![Piala Asrama: bar skor 6 tim, delta poin, juara mingguan/bulanan, portal utama bercincin emas](docs/overlay-housecup.png) | ![Overlay Hogwarts 3D layout portrait 9:16 dengan panel kanan dan Piala Asrama](docs/overlay-portrait.png) |
+| ![Piala Asrama: bar skor 6 tim, delta poin, juara mingguan/bulanan, portal utama bercincin emas](docs/overlay-housecup.png) | ![Overlay Hogwarts 3D layout portrait 9:16: HUD di bagian atas (papan 3 kolom + Piala Asrama) dan 3D tampil lebar penuh di tengah](docs/overlay-portrait.png) |
 
 ![Overlay Hogwarts 3D saat idle — 1 portal ajaib netral di fasad lengkung, bulan, ghoul melayang seperti hantu, Kepala Hogwarts berjubah putih](docs/overlay-idle.png)
 
@@ -245,9 +245,12 @@ Piala Asrama memberi alasan penonton kembali live: setiap interaksi yang sah men
 
 Tambahkan `?layout=portrait` (alias `?ratio=9:16`, `vertical`, `9x16`, `story`) di `/overlay`, `/scene`, maupun `/hud`:
 
-- Stage virtual **1080×1920**, `fitStage()` menskalakan ke jendela; kanvas 3D memakai buffer rasio 9:16, kamera `fov 42`, posisi wide/close-up/panggung khusus portrait, dan komposisi digeser ke kolom kiri (faktor 0.26 wide, 0.33 saat close-up/panggung).
-- HUD: brand + ribbon + stats di atas; papan penyihir di **kolom kanan** (x 680–1056); **Piala Asrama** (grid 3×2) di kiri bawah papan; kartu keputusan lebar penuh di bawah; stempel & banner pesta di kolom kiri.
-- Saat Kepala Hogwarts bicara, close-up wajah pas di kolom kiri tanpa tertutup panel kanan.
+- Stage virtual **1080×1920**, `fitStage()` menskalakan ke jendela; kanvas 3D memakai buffer rasio 9:16 dan kamera `fov 42` khusus portrait.
+- **HUD di bagian atas (default, `?hud=top`)** — semua panel disusun di atas & bawah supaya 3D tampil **lebar penuh di tengah** tanpa tertutup panel kanan:
+  - Baris 1: brand (kiri) + 3 kartu statistik (kanan); baris 2: ribbon instruksi lebar penuh; baris 3: **papan Penyihir Hogwarts** lebar penuh dengan grid 3 kolom (daftar penyihir | peta 6 tim + panduan singkat | Hall of Shame); baris 4: **Piala Asrama** 6 tim dalam satu baris; bawah: kartu keputusan lebar penuh. Stempel keputusan & banner pesta tampil di tengah area 3D.
+  - Kamera portrait-atas memakai lebar penuh: Kepala Hogwarts + tongkat di kiri, portal utama & panggung Sortir di tengah-kanan; close-up bicara pas di tengah tanpa tertutup panel.
+- `?hud=right` (alias `kanan`) mengembalikan tata letak lama: papan di kolom kanan (x 680–1056), Piala Asrama di kiri bawah, dan komposisi kamera digeser ke kolom kiri (faktor 0.26 wide / 0.33 close-up).
+- Untuk `/hud?layout=portrait` (HUD saja, latar transparan), semua panel menumpuk di atas & bawah sehingga bagian tengah-bawah layar bebas untuk kamera/3D di belakangnya.
 
 ### Rekam klip 15 detik terakhir
 
@@ -255,7 +258,7 @@ Tambahkan `?layout=portrait` (alias `?ratio=9:16`, `vertical`, `9x16`, `story`) 
 - Di control room, tombol **🎬 Rekam klip 15 dtk** mengirim `postMessage({ type: 'hogwarts:clip-request', requestId })` ke iframe preview. Overlay membalas `hogwarts:clip-ready` berisi `Blob` WebM; control room mengunduh `hogwarts-<timestamp>.webm` dan menampilkan toast durasi/ukuran.
 - Permintaan saat segmen berjalan sudah ≥ separuh durasi akan memfinalisasi segmen tersebut agar klip paling segar. Bila overlay baru dimuat (< beberapa detik), control room menampilkan pesan untuk menunggu.
 - **Catatan**: klip berisi **kanvas 3D saja** (HUD DOM tidak ikut terekam) dan belum menyertakan audio. Untuk momen dengan HUD, gunakan perekam layar/OBS.
-- Debug: `window.__hogwartsClip = { supported, seconds, state(), requestClip() }`; `window.__hogwartsHud = { view, layout, houseCup(), clip() }`. Scene debug juga memuat `layout`, `viewport`, `houseCup`.
+- Debug: `window.__hogwartsClip = { supported, seconds, state(), requestClip() }`; `window.__hogwartsHud = { view, layout, houseCup(), clip() }`. Scene debug juga memuat `layout`, `hudLayout` (`top`/`right`), `viewport`, `houseCup`; `window.__hogwartsHud.hud` bernilai `top`/`right`.
 
 ---
 
@@ -527,6 +530,7 @@ npm test
 - **Royal Ball**: panggung `blend = 1`, Kepala Hogwarts pindah ke panggung, 8 penghuni + tamu Royal menari di panggung, konfeti/kembang api berjalan; setelah selesai panggung tersembunyi, semua kembali mengelilingi panggung Sortir, tamu hilang.
 - Reset membersihkan papan, statistik, penghuni 3D, pesta, tamu, dan mengembalikan portal ke palet netral `PORTAL HOGWARTS`.
 - **Tema malam/pagi (`?time=malam` / `?time=pagi`)**: `theme`, `themeBlend`, bintang, bulan/matahari, HUD idle (`Portal ajaib…`), burung hantu melek/tidur + Zzz. **Portal**: 7 tekstur tema siap, warna netral saat review, berganti ke tiap tim saat reveal, kembali netral + tag `PORTAL HOGWARTS` setelah karakter masuk, dan setelah reset.
+- **Portrait HUD-atas (7/7 cek browser)**: default portrait memakai `hudLayout: top` — papan 3 kolom & Piala Asrama di atas (tidak ada panel di kolom kanan area 3D), area 3D tengah bebas, Kepala Hogwarts + tongkat + panggung Sortir + papan nama terlihat di lebar penuh, `/hud?layout=portrait` transparan dengan panel atas/bawah, dan `?hud=right` tetap tersedia untuk layout lama.
 - **Fase 1 PRD (19/19 cek browser)**: Piala Asrama (+10 allow, +12 gift Rp 60.000, delta & bar HUD, juara mingguan/bulanan, portal utama bercincin + glow emas saat ada pemimpin, reset), `/scene` (HUD tersembunyi, presentasi 3D tetap jalan), `/hud` (transparan, tanpa WebGL, alur speaking→reveal & Piala Asrama tetap jalan), layout portrait 9:16 (kanvas 1080×1920, Kepala Hogwarts + tongkat + panggung Sortir di kolom kiri `onScreen`, HUD tidak tumpang tindih, close-up bicara pas), perekam klip rolling (Blob WebM > 0 byte, segmen baru otomatis mulai), dan tombol **Rekam klip 15 dtk** di control room (toast `Klip tersimpan: hogwarts-….webm`).
 - **Tema live dari control room (8/8 cek browser)**: tombol `🕒 Otomatis` / `☀️ Siang / Pagi` / `🌙 Malam` tampil di bawah header preview; klik **Malam** → preview (tanpa reload iframe) & halaman `/overlay` OBS langsung `theme: 'malam'`, `owlTimeSource: 'override'`, bintang/bulan aktif, burung hantu melek; klik **Siang / Pagi** → `theme: 'pagi'`, matahari terbit, bintang pudar, burung hantu tidur + Zzz; overlay OBS yang baru dibuka mewarisi tema aktif; klik **Otomatis** → server `theme: null` dan kedua halaman kembali mengikuti jam lokal (`owlTimeSource: 'auto'`).
 - **Control room**: 7 pilihan tim (termasuk kartu Death Eaters, tanpa copy Dark Magic), toggle Mode Royal Champion, preset (termasuk Death Eaters), kirim ke AI offline, tombol manual, tes Royal Ball di preview, toggle suara, tombol klip, tombol tema, reset, toast, riwayat dengan chip tim.
