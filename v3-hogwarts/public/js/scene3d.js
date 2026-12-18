@@ -115,22 +115,39 @@ function fitText(ctx, text, maxWidth, baseSize, fontTemplate) {
   return size;
 }
 
+// Langit gradien yang bisa diblender antara tema malam (bintang & bulan) dan tema pagi (matahari terbit).
+const SKY_STOPS_NIGHT = [
+  [0.0, '#02040f'], [0.22, '#060b26'], [0.46, '#0c1740'], [0.64, '#172558'],
+  [0.78, '#2a3170'], [0.9, '#3a3570'], [1.0, '#191a44'],
+];
+const SKY_STOPS_DAY = [
+  [0.0, '#2c66bb'], [0.22, '#4a8fdc'], [0.46, '#7fbcf0'], [0.64, '#bfe0f7'],
+  [0.76, '#ffe3b6'], [0.86, '#ffc48a'], [0.94, '#eeaa86'], [1.0, '#7c86b4'],
+];
 function createSkyTexture() {
   const c = makeCanvas(16, 512);
   const ctx = c.getContext('2d');
-  const g = ctx.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0.0, '#02040f');
-  g.addColorStop(0.22, '#060b26');
-  g.addColorStop(0.46, '#0c1740');
-  g.addColorStop(0.64, '#172558');
-  g.addColorStop(0.78, '#2a3170');
-  g.addColorStop(0.9, '#3a3570');
-  g.addColorStop(1.0, '#191a44');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 16, 512);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  const night = SKY_STOPS_NIGHT.map(([p, h]) => [p, new THREE.Color(h)]);
+  const day = SKY_STOPS_DAY.map(([p, h]) => [p, new THREE.Color(h)]);
+  const tmp = new THREE.Color();
+  let lastMix = -1;
+  function draw(mix) {
+    const m = clamp(mix, 0, 1);
+    if (Math.abs(m - lastMix) < 0.004) return;
+    lastMix = m;
+    const g = ctx.createLinearGradient(0, 0, 0, 512);
+    for (let i = 0; i < night.length; i += 1) {
+      tmp.copy(night[i][1]).lerp(day[i][1], m);
+      g.addColorStop(night[i][0], `#${tmp.getHexString()}`);
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 16, 512);
+    t.needsUpdate = true;
+  }
+  draw(0);
+  return { texture: t, draw };
 }
 
 function createCobbleTexture() {
@@ -802,8 +819,8 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
   });
 
   const scene = new THREE.Scene();
-  const skyTexture = createSkyTexture();
-  scene.background = skyTexture;
+  const sky = createSkyTexture();
+  scene.background = sky.texture;
   scene.fog = new THREE.Fog(0x0a1030, 36, 96);
 
   // ── Konstanta tata letak dunia ─────────────────────────────────────────────
@@ -1243,7 +1260,22 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
   moonGroup.add(moonHalo1, moonHalo2);
   scene.add(moonGroup);
 
-  // Awan malam tipis.
+  // Matahari pagi dengan halo hangat (tampil saat tema pagi, menggantikan bulan).
+  const sunGroup = new THREE.Group();
+  sunGroup.position.set(-32.0, 11.7, -56);
+  const sunMesh = new THREE.Mesh(sphereGeo(3.0, 28, 20), new THREE.MeshBasicMaterial({ color: 0xfff6d8, fog: false }));
+  sunMesh.castShadow = false;
+  sunMesh.receiveShadow = false;
+  sunGroup.add(sunMesh);
+  const sunHalo1 = makeGlowSprite(0xffe08a, 22, 0.55);
+  sunHalo1.position.z = -1.2;
+  const sunHalo2 = makeGlowSprite(0xffb866, 42, 0.26);
+  sunHalo2.position.z = -2;
+  sunGroup.add(sunHalo1, sunHalo2);
+  sunGroup.visible = false;
+  scene.add(sunGroup);
+
+  // Awan tipis (warna & opasitas mengikuti tema malam/pagi).
   const cloudTex = (() => {
     const c = makeCanvas(256, 128);
     const ctx = c.getContext('2d');
@@ -1269,20 +1301,32 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     return t;
   })();
   const clouds = [];
-  for (const [x, y, z, sc, op, speed, col] of [
-    [7, 11.4, -46, 20, 0.22, 0.6, 0x7b86d9],
-    [16, 9.8, -50, 22, 0.24, 0.45, 0x6f7bd0],
-    [1, 15.6, -55, 24, 0.18, 0.5, 0x8f8ade],
-    [25, 13.4, -44, 18, 0.17, 0.7, 0x7d7ad2],
+  for (const [x, y, z, sc, op, speed, col, dayCol, dayOp] of [
+    [7, 11.4, -46, 20, 0.22, 0.6, 0x7b86d9, 0xfff1dd, 0.5],
+    [16, 9.8, -50, 22, 0.24, 0.45, 0x6f7bd0, 0xffe6cf, 0.52],
+    [1, 15.6, -55, 24, 0.18, 0.5, 0x8f8ade, 0xfff8ee, 0.46],
+    [25, 13.4, -44, 18, 0.17, 0.7, 0x7d7ad2, 0xffdfca, 0.44],
   ]) {
     const m = new THREE.SpriteMaterial({ map: cloudTex, color: col, transparent: true, opacity: op, depthWrite: false, fog: false });
     const s = new THREE.Sprite(m);
     s.position.set(x, y, z);
     s.scale.set(sc, sc * 0.42, 1);
-    s.userData = { baseX: x, speed, baseOp: op };
+    s.userData = { baseX: x, speed, baseOp: op, nightCol: new THREE.Color(col), dayCol: new THREE.Color(dayCol), dayOp };
     scene.add(s);
     clouds.push(s);
   }
+
+  // Palet tema malam ↔ pagi (dipadukan halus oleh waktu).
+  const THEME = {
+    fogNight: new THREE.Color(0x0a1030),
+    fogDay: new THREE.Color(0xcfdcf0),
+    hemiSkyNight: new THREE.Color(0x8f9cf0),
+    hemiSkyDay: new THREE.Color(0xdcebff),
+    hemiGroundNight: new THREE.Color(0x17132e),
+    hemiGroundDay: new THREE.Color(0x8f96aa),
+    keyNight: new THREE.Color(0xb9c8ff),
+    keyDay: new THREE.Color(0xfff0d2),
+  };
 
   // ── Bukit jauh & hutan terlarang ──────────────────────────────────────────
   const hillsRoot = new THREE.Group();
@@ -4207,11 +4251,39 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
 
   function updateAmbient(dt) {
     const t = state.time;
+    // Jam tema: malam (18.00–06.00) ↔ pagi (06.00–18.00), mengikuti jam lokal atau ?time=pagi|malam.
+    if (t >= owlClock.nextCheck) {
+      owlClock.nextCheck = t + 12;
+      owlClock.mode = resolveOwlMode();
+    }
+    const dayTarget = owlClock.mode === 'day' ? 1 : 0;
+    owlClock.blend = damp(owlClock.blend, dayTarget, 3.2, dt);
+    if (Math.abs(owlClock.blend - dayTarget) < 0.003) owlClock.blend = dayTarget;
+    const owlSleep = owlClock.blend;
+    const themeBlend = smoothstep(clamp(owlSleep, 0, 1));
+
+    // Terapkan tema pagi ↔ malam: langit, kabut, bintang, bulan ↔ matahari, awan, dan lampu utama.
+    sky.draw(themeBlend);
+    scene.fog.color.lerpColors(THEME.fogNight, THEME.fogDay, themeBlend);
     starUniforms.uTime.value = t;
+    starUniforms.uFade.value = 1 - themeBlend;
+    stars.visible = themeBlend < 0.995;
     moonGroup.position.y = 10.9 + Math.sin(t * 0.25) * 0.16;
+    moonGroup.visible = themeBlend < 0.995;
+    moonGroup.scale.setScalar(Math.max(0.001, 1 - themeBlend));
+    sunGroup.position.y = 11.7 + Math.sin(t * 0.21 + 1.2) * 0.14;
+    sunGroup.visible = themeBlend > 0.005;
+    sunGroup.scale.setScalar(Math.max(0.001, themeBlend));
+    hemiLight.color.lerpColors(THEME.hemiSkyNight, THEME.hemiSkyDay, themeBlend);
+    hemiLight.groundColor.lerpColors(THEME.hemiGroundNight, THEME.hemiGroundDay, themeBlend);
+    hemiLight.intensity = lerp(1.02, 1.42, themeBlend);
+    moonKey.color.lerpColors(THEME.keyNight, THEME.keyDay, themeBlend);
+    moonKey.intensity = lerp(1.95, 2.55, themeBlend);
 
     for (const c of clouds) {
       c.position.x = c.userData.baseX + Math.sin(t * 0.045 * c.userData.speed + c.userData.baseX) * 2.4;
+      c.material.color.lerpColors(c.userData.nightCol, c.userData.dayCol, themeBlend);
+      c.material.opacity = lerp(c.userData.baseOp, c.userData.dayOp, themeBlend);
     }
 
     // Ghoul-ghoul melayang seperti hantu (tanpa sapu): mengambang naik-turun, ekor kabut & lengan bergoyang.
@@ -4247,15 +4319,7 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
       ghost.tailGlow.scale.set(tailScale, tailScale, 1);
     }
 
-    // Burung hantu nocturnal di kayu T: malam (18.00–06.00) melek & menoleh; siang (06.00–18.00) tidur dengan Zzz melayang.
-    if (t >= owlClock.nextCheck) {
-      owlClock.nextCheck = t + 12;
-      owlClock.mode = resolveOwlMode();
-    }
-    const owlSleepTarget = owlClock.mode === 'day' ? 1 : 0;
-    owlClock.blend = damp(owlClock.blend, owlSleepTarget, 3.2, dt);
-    if (Math.abs(owlClock.blend - owlSleepTarget) < 0.003) owlClock.blend = owlSleepTarget;
-    const owlSleep = owlClock.blend;
+    // Burung hantu nocturnal di kayu T: malam (18.00–06.00) melek & menoleh; pagi/siang (06.00–18.00) tidur dengan Zzz melayang.
     for (const o of owls) {
       const p = o.perch;
       const ph = o.phase;
@@ -4670,6 +4734,9 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
       else if (name === 'dais') { daisRuneOuter.visible = visible; daisRuneInner.visible = visible; daisGlow.visible = visible; }
       else if (name === 'castle') castleRoot.visible = visible;
     },
+    getTheme() {
+      return owlClock.mode === 'day' ? 'pagi' : 'malam';
+    },
     debug() {
       const e = state.entrant;
       const party = state.celebration;
@@ -4686,6 +4753,7 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
       return {
         projected: {
           moon: projectPoint(moonGroup.position),
+          sun: projectPoint(sunGroup.position),
           sign: projectPoint(new THREE.Vector3(FACADE.cx, signY, signZ + 0.14)),
           headmasterFace: projectPoint(new THREE.Vector3(headmasterRoot.position.x, 3.78, headmasterRoot.position.z)),
           staffOrb: projectPoint(new THREE.Vector3(headmasterRoot.position.x - 1.42 * HEADMASTER_HOME.scale, 4.37 * HEADMASTER_HOME.scale, headmasterRoot.position.z + 0.32 * HEADMASTER_HOME.scale)),
@@ -4760,6 +4828,13 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
           x: Number(moonGroup.position.x.toFixed(2)),
           y: Number(moonGroup.position.y.toFixed(2)),
           z: Number(moonGroup.position.z.toFixed(2)),
+          visible: moonGroup.visible,
+        },
+        sun: {
+          x: Number(sunGroup.position.x.toFixed(2)),
+          y: Number(sunGroup.position.y.toFixed(2)),
+          z: Number(sunGroup.position.z.toFixed(2)),
+          visible: sunGroup.visible,
         },
         ghouls: ghouls.map((g) => ({
           x: Number(g.group.position.x.toFixed(2)),
@@ -4770,6 +4845,8 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
           broom: false,
         })),
         timeOfDay: owlClock.mode,
+        theme: owlClock.mode === 'day' ? 'pagi' : 'malam',
+        themeBlend: Number(smoothstep(clamp(owlClock.blend, 0, 1)).toFixed(3)),
         owlSleep: Number(owlClock.blend.toFixed(3)),
         owlTimeSource: owlClock.override ? 'override' : 'auto',
         zzzVisible: owls.reduce((n, o) => n + o.zzz.filter((z) => z.visible && z.material.opacity > 0.04).length, 0),

@@ -145,6 +145,23 @@ try {
   sceneLoading.innerHTML = '<span>Panggung 3D tidak tersedia (WebGL gagal dimuat).</span>';
 }
 
+// ── Tema pagi/malam: sinkronkan copy kartu idle + atribut tema di #stage ────
+const idleTitle = $('idleTitle');
+const IDLE_TITLES = {
+  pagi: 'Enam portal tim bersinar di pagi Hogwarts — portal mana yang memanggilmu?',
+  malam: 'Enam portal tim menyala di malam Hogwarts — portal mana yang memanggilmu?',
+};
+let appliedTheme = '';
+function syncThemeChrome() {
+  const theme = scene?.getTheme?.() ?? 'malam';
+  if (theme === appliedTheme) return;
+  appliedTheme = theme;
+  stage.dataset.theme = theme;
+  if (idleTitle) idleTitle.textContent = IDLE_TITLES[theme] || IDLE_TITLES.malam;
+}
+syncThemeChrome();
+setInterval(syncThemeChrome, 700);
+
 // ── State & papan skor ──────────────────────────────────────────────────────
 
 let stateRevision = -1;
