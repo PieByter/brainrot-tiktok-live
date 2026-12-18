@@ -120,8 +120,17 @@ const el = {
 const overlayUrl = new URL('/overlay', window.location.origin).href;
 el.obsUrlCode.textContent = overlayUrl;
 el.previewUrlText.textContent = `${window.location.host}/overlay`;
-// Teruskan mode waktu (?time=siang|malam) ke iframe preview agar mode burung hantu bisa dicoba.
+// Tombol tema pagi/siang ↔ malam di bawah header preview (mengubah preview & overlay OBS lewat WebSocket).
+const previewTimeButtons = Array.from(document.querySelectorAll('[data-preview-time]'));
+function normalizeThemeChoice(raw) {
+  const value = String(raw ?? '').trim().toLowerCase();
+  if (['day', 'pagi', 'siang', 'terang', 'light'].includes(value)) return 'pagi';
+  if (['night', 'malam', 'gelap', 'dark'].includes(value)) return 'malam';
+  return 'auto';
+}
+// Kompatibilitas URL: control room dibuka dengan ?time=pagi|malam → preview & OBS langsung memakai tema itu.
 const previewTime = new URLSearchParams(window.location.search).get('time');
+const initialThemeChoice = normalizeThemeChoice(previewTime);
 if (previewTime) {
   document.getElementById('overlayPreview')?.setAttribute('src', `/overlay?preview=1&audio=0&time=${encodeURIComponent(previewTime)}`);
 }
@@ -160,6 +169,8 @@ const state = {
   copyTimers: new Map(),
   pendingClipRequestId: null,
   clipTimeoutTimer: null,
+  themeChoice: initialThemeChoice,
+  initialThemeSent: false,
 };
 
 // ── Toast & error form ─────────────────────────────────────────────────────
@@ -183,6 +194,44 @@ function setFormError(message) {
   el.formError.textContent = message;
   el.formError.hidden = false;
 }
+
+// ── Tema pagi/siang ↔ malam (tombol 💡): broadcast WebSocket ke preview & OBS ──
+
+function syncThemeButtons(serverTheme) {
+  if (serverTheme !== undefined) {
+    state.themeChoice = normalizeThemeChoice(serverTheme);
+  }
+  previewTimeButtons.forEach((button) => {
+    const active = button.dataset.previewTime === state.themeChoice;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+}
+
+function setThemeChoice(choice) {
+  const normalized = normalizeThemeChoice(choice);
+  if (!state.socketOpen || !state.ws || state.ws.readyState !== 1) {
+    showToast('WebSocket belum terhubung — tema belum bisa diganti. Coba lagi sebentar.', 'error');
+    syncThemeButtons();
+    return;
+  }
+  state.ws.send(JSON.stringify({ type: 'theme', theme: normalized === 'pagi' ? 'day' : normalized === 'malam' ? 'night' : 'auto' }));
+  state.themeChoice = normalized;
+  syncThemeButtons();
+  showToast(
+    normalized === 'pagi'
+      ? '☀️ Tema pagi/siang aktif — matahari terbit, langit hangat, burung hantu tidur. Berlaku di preview & OBS.'
+      : normalized === 'malam'
+        ? '🌙 Tema malam aktif — bintang, bulan, burung hantu melek. Berlaku di preview & OBS.'
+        : '🕒 Tema otomatis — mengikuti jam komputer (pagi/siang 06.00–18.00, malam 18.00–06.00).',
+    normalized === 'auto' ? 'info' : 'allow',
+  );
+}
+
+previewTimeButtons.forEach((button) => {
+  button.addEventListener('click', () => setThemeChoice(button.dataset.previewTime || 'auto'));
+});
+syncThemeButtons(initialThemeChoice);
 
 function updateCharCount() {
   el.charCount.textContent = `${el.inputComment.value.length}/280`;
@@ -763,6 +812,10 @@ function connectSocket() {
   socket.addEventListener('open', () => {
     state.socketOpen = true;
     socket.send(JSON.stringify({ type: 'hello', role: 'control' }));
+    if (initialThemeChoice !== 'auto' && !state.initialThemeSent) {
+      state.initialThemeSent = true;
+      socket.send(JSON.stringify({ type: 'theme', theme: initialThemeChoice === 'pagi' ? 'day' : 'night' }));
+    }
   });
 
   socket.addEventListener('message', (event) => {
@@ -775,11 +828,17 @@ function connectSocket() {
     if (!message || typeof message !== 'object') return;
 
     if (message.type === 'init') {
-      if (message.status) applyStatus(message.status);
+      if (message.status) {
+        applyStatus(message.status);
+        syncThemeButtons(message.status.theme);
+      }
       if (message.queue) applyQueue(message.queue);
       if (message.state) applyState(message.state, { animate: false });
     } else if (message.type === 'status') {
       applyStatus(message.status);
+      if (message.status?.theme !== undefined) syncThemeButtons(message.status.theme);
+    } else if (message.type === 'theme') {
+      syncThemeButtons(message.theme);
     } else if (message.type === 'queue') {
       applyQueue(message.queue);
     } else if (message.type === 'state') {

@@ -148,6 +148,7 @@ if (VIEW !== 'hud') {
       debug: () => scene?.debug?.(),
       setVisible: (name, visible) => scene?.setDebugVisible?.(name, visible),
       probe: (nx, ny) => scene?.probe?.(nx, ny) ?? [],
+      setThemeOverride: (mode) => scene?.setThemeOverride?.(mode),
     };
   } catch (error) {
     console.error('[overlay] Gagal membuat panggung 3D:', error);
@@ -1383,6 +1384,10 @@ function handleMessage(message) {
     if (message.type === 'init' && message.tts) {
       audio.setServerTts(message.tts.available === true);
     }
+    if (message.type === 'init' && message.theme) {
+      // Override tema tersimpan di server (dipilih dari control room) berlaku juga untuk tab/OBS yang baru dibuka.
+      scene?.setThemeOverride?.(message.theme);
+    }
     if (message.limits && typeof message.limits === 'object') {
       limits = {
         citizens: Math.max(1, Number(message.limits.citizens) || limits.citizens),
@@ -1407,6 +1412,12 @@ function handleMessage(message) {
 
   if (message.type === 'celebration') {
     prioritizeCelebration(message.celebration);
+    return;
+  }
+
+  if (message.type === 'theme') {
+    // Ganti tema pagi/siang ↔ malam secara live (dari tombol control room).
+    scene?.setThemeOverride?.(message.theme ?? null);
   }
 }
 

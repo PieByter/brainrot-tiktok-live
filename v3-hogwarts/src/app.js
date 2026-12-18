@@ -34,6 +34,14 @@ function parseTeamField(raw) {
   return { value: normalized, valid: true };
 }
 
+/** Normalisasi override tema dari control room: 'day' (pagi/siang), 'night' (malam), atau null (otomatis). */
+function normalizeThemeOverride(raw) {
+  const value = String(raw ?? '').trim().toLowerCase();
+  if (['day', 'pagi', 'siang', 'terang', 'light'].includes(value)) return 'day';
+  if (['night', 'malam', 'gelap', 'dark'].includes(value)) return 'night';
+  return null;
+}
+
 export function createHogwartsApp(options = {}) {
   const config = options.config ?? loadConfig();
   const logger = options.logger ?? console;
@@ -94,6 +102,8 @@ export function createHogwartsApp(options = {}) {
 
   // Pengunjung yang mengirim gift di TikTok Live otomatis jadi Royal Champion (VIP) selama 15 menit.
   const royalUsers = new Map();
+  // Override tema global dari control room: 'day' (pagi/siang), 'night' (malam), atau null (otomatis).
+  let themeOverride = null;
 
   const celebrationConfig = normalizeCelebrationConfig({
     enabled: config.celebrationEnabled,
@@ -237,6 +247,7 @@ export function createHogwartsApp(options = {}) {
       queue: liveQueue.snapshot(),
       limits: store.limits,
       celebration: getCelebrationInfo(celebrationConfig),
+      theme: themeOverride,
       teams: getTeamsInfo(),
       serverTime: Date.now(),
     };
@@ -557,6 +568,7 @@ export function createHogwartsApp(options = {}) {
             tts: tts.getInfo(),
             teams: getTeamsInfo(),
             celebration: getCelebrationInfo(celebrationConfig),
+            theme: themeOverride,
           });
         } else if (nextRole === 'control') {
           safeSend(ws, {
@@ -571,6 +583,13 @@ export function createHogwartsApp(options = {}) {
         if (previousRole !== nextRole) {
           broadcast({ type: 'status', status: getStatus() }, { role: 'control' });
         }
+      }
+
+      if (message.type === 'theme') {
+        themeOverride = normalizeThemeOverride(message.theme);
+        broadcast({ type: 'theme', theme: themeOverride }, { role: 'overlay' });
+        broadcast({ type: 'status', status: getStatus() }, { role: 'control' });
+        logger.log(`[theme] Tema ${themeOverride === 'day' ? 'pagi/siang' : themeOverride === 'night' ? 'malam' : 'otomatis (jam lokal)'} dipilih dari control room.`);
       }
 
       if (message.type === 'ping') {

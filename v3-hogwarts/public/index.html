@@ -296,6 +296,14 @@
             </div>
           </div>
 
+          <div class="preview-time" role="group" aria-label="Pilih tema pagi/siang atau malam untuk preview dan overlay OBS">
+            <span class="preview-time-label">Tema:</span>
+            <button class="time-chip is-active" type="button" data-preview-time="auto" aria-pressed="true" title="Ikuti jam asli komputer (pagi/siang 06.00–18.00, malam 18.00–06.00)">🕒 Otomatis</button>
+            <button class="time-chip" type="button" data-preview-time="pagi" aria-pressed="false" title="Paksa tema pagi/siang: langit biru hangat, matahari terbit, burung hantu tidur + Zzz">☀️ Siang / Pagi</button>
+            <button class="time-chip" type="button" data-preview-time="malam" aria-pressed="false" title="Paksa tema malam: langit gelap berbintang, bulan, burung hantu melek">🌙 Malam</button>
+            <span class="preview-time-hint" id="previewTimeHint">berlaku di preview &amp; OBS</span>
+          </div>
+
           <div class="preview-scene-strip" role="note" aria-label="Suasana panggung">
             <span class="scene-pill">🌀 1 portal ajaib berubah warna</span>
             <span class="scene-pill">🌙 Malam berbintang • ☀️ Pagi hangat</span>
@@ -319,7 +327,7 @@
           </div>
 
           <p class="preview-note">
-            <b>Pagi &amp; Malam Hogwarts:</b> dua tema bergantian otomatis mengikuti jam lokal — <b>malam</b> dengan langit gelap berbintang, bulan, dan burung hantu melek di kayu T; <b>pagi</b> dengan langit biru hangat, matahari terbit, dan burung hantu tidur dengan Zzz melayang (tambahkan <code>?time=pagi</code> atau <code>?time=malam</code> di URL overlay untuk memaksa). Satu portal ajaib raksasa menyala di lengkungan fasad istana dan warnanya berubah sesuai tim yang dipilih (Gryffindor merah, Hufflepuff kuning, Slytherin hijau, Ravenclaw biru, Royal Champion ungu, Death Eaters hijau neon–ungu), ditemani ghoul yang melayang seperti hantu, burung hantu di <b>kayu bentuk T di kiri Kepala Hogwarts</b>, kucing, kodok, hewan-hewan sihir lain, dan Kepala Hogwarts berjubah putih serta topi sihir putih. Nyalakan <b>Suara: On</b> untuk mendengar efek &amp; TTS di control room; biarkan <b>Suara: Off</b> kalau OBS sudah mengambil audio <code>/overlay</code>.
+            <b>Pagi &amp; Malam Hogwarts:</b> klik tombol <b>Tema</b> di atas (<b>Otomatis</b> / <b>☀️ Siang / Pagi</b> / <b>🌙 Malam</b>) untuk mengganti tema di <b>preview dan overlay OBS sekaligus</b> secara langsung; <b>Otomatis</b> mengikuti jam lokal (pagi/siang 06.00–18.00, malam 18.00–06.00). Tema juga bisa dikunci lewat URL overlay: <code>?time=pagi</code> (alias <code>siang</code>) atau <code>?time=malam</code>. <b>Malam</b> = langit gelap berbintang, bulan, burung hantu melek; <b>Pagi/Siang</b> = langit biru hangat, matahari terbit, burung hantu tidur + Zzz. Satu portal ajaib raksasa menyala di lengkungan fasad istana dan warnanya berubah sesuai tim yang dipilih (Gryffindor merah, Hufflepuff kuning, Slytherin hijau, Ravenclaw biru, Royal Champion ungu, Death Eaters hijau neon–ungu), ditemani ghoul yang melayang seperti hantu, burung hantu di <b>kayu bentuk T di kiri Kepala Hogwarts</b>, kucing, kodok, hewan-hewan sihir lain, dan Kepala Hogwarts berjubah putih serta topi sihir putih. Nyalakan <b>Suara: On</b> untuk mendengar efek &amp; TTS di control room; biarkan <b>Suara: Off</b> kalau OBS sudah mengambil audio <code>/overlay</code>.
           </p>
         </section>
 

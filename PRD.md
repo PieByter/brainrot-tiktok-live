@@ -190,3 +190,4 @@ Prioritas: **P0** = Quick Win gelombang 1, **P1** = gelombang 2, **P2** = pengem
 ## 11. Log implementasi
 
 - **18 Des 2026 — Fase 1**: House Cup (poin, rollover, persistensi, HUD bar 6 tim, aksen emas portal), endpoint `/scene` + `/hud`, layout portrait 9:16, tombol klip 15 dtk + rolling recorder, verifikasi fanfare 6 tim. Semua tes backend & browser lulus.
+- **18 Des 2026 — Tombol tema live**: control room kini punya tombol **Tema: 🕒 Otomatis / ☀️ Siang / Pagi / 🌙 Malam** yang mengganti tema pagi/siang ↔ malam secara langsung di preview & overlay OBS lewat WebSocket (`theme` message, override tersimpan di server selama proses berjalan, `Otomatis` mengikuti jam lokal). Tes: `test/theme.test.js` (unit/WS) + 8 cek browser; screenshot control room diperbarui.

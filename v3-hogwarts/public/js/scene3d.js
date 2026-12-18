@@ -1881,6 +1881,22 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
   }
   owlClock.mode = resolveOwlMode();
   owlClock.blend = owlClock.mode === 'day' ? 1 : 0;
+  /**
+   * Ubah tema langsung dari control room (broadcast WebSocket): 'day'/'pagi'/'siang' → pagi,
+   * 'night'/'malam' → malam, selain itu (null/'auto') → ikuti jam komputer lagi.
+   */
+  function applyThemeOverride(mode) {
+    const raw = String(mode ?? '').trim().toLowerCase();
+    const next = ['day', 'pagi', 'siang', 'terang', 'light'].includes(raw)
+      ? 'day'
+      : ['night', 'malam', 'gelap', 'dark'].includes(raw)
+        ? 'night'
+        : null;
+    owlClock.override = next;
+    owlClock.nextCheck = 0;
+    owlClock.mode = resolveOwlMode();
+    return owlClock.override;
+  }
   const owlDebug = { visible: true };
 
   // Kayu berbentuk T: tiang vertikal + palang horizontal + penyangga diagonal + ikatan tali.
@@ -4688,7 +4704,8 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
       removeEntrant();
     }
     state.houseBeam.life = Math.min(state.houseBeam.life, 0.3);
-    if (state.portalActive.life > 0.3) state.portalActive.life = 0.3;
+    state.portalActive.life = 0;
+    state.portalActive.team = null;
     setPortalTheme('neutral');
   }
 
@@ -4799,6 +4816,10 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
     setHouseCup(summary = {}) {
       state.houseCup.weekLeader = TEAM_IDS.includes(summary?.weekLeader) ? summary.weekLeader : null;
       state.houseCup.monthLeader = TEAM_IDS.includes(summary?.monthLeader) ? summary.monthLeader : null;
+    },
+    /** Ganti tema pagi/siang ↔ malam secara live dari control room (null = otomatis ikut jam). */
+    setThemeOverride(mode) {
+      return applyThemeOverride(mode);
     },
     probe(nx, ny) {
       const ray = new THREE.Raycaster();

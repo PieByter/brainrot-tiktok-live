@@ -1,6 +1,6 @@
 # 🏰 Hogwarts 3D — Overlay TikTok Live Malam Sihir
 
-> Versi **Hogwarts** dari overlay TikTok Live Kota Receh. **Kepala Hogwarts** — penjaga 6 portal berjubah putih, bertopi sihir putih, berjanggut putih, dan memegang tongkat bercahaya — menilai komentar penonton di malam berbintang. Di tengah fasad istana berdiri **satu portal ajaib raksasa** di dalam lengkungan batu setengah lingkaran; **warnanya berubah sesuai tim yang dipilih/diputuskan** — **Gryffindor** merah, **Hufflepuff** kuning, **Slytherin** hijau, **Ravenclaw** biru, **Royal Champion** ungu (VIP untuk penyawer/pengirim gift), dan **Death Eaters** hijau neon–ungu (dulu Dark Magic, sihir terlarang) — Portal tampil netral ungu–emas dengan tag `PORTAL HOGWARTS` saat idle; begitu karakter penonton selesai masuk ke pusaran portal, warnanya kembali netral dan tag nama tim hilang sampai komentar berikutnya. **Sorting Hat** 3D melayang dan berputar di atas **panggung Sortir** untuk memilihkan tim. Di langit malam, **ghoul-ghoul melayang seperti hantu** — tembus pandang, berekor kabut, bermata menyala, tanpa sapu & bukan manusia — ditemani kucing, kodok, dan rusa patronus perak. Overlay punya **dua tema** yang bergantian otomatis mengikuti jam lokal: **pagi** (langit biru hangat + matahari terbit, burung hantu tidur dengan Zzz) dan **malam** (langit gelap berbintang + bulan, burung hantu melek). Seekor **burung hantu** bertengger di **kayu bentuk T di samping kiri Kepala Hogwarts**: **melek dan menoleh saat malam** (18.00–06.00) serta **tidur dengan animasi Zzzz melayang saat pagi** (06.00–18.00) — memang nocturnal! Paksa temanya lewat `?time=pagi` / `?time=malam`. Penonton yang **diterima masuk Hogwarts** berjalan ke panggung Sortir, berganti kostum tim, lalu tersedot masuk ke **portal timnya** dan tinggal di halaman mengelilingi panggung; yang **ditolak** tetap di luar portal; yang **dibanned** diusir dengan kutukan Death Eaters.
+> Versi **Hogwarts** dari overlay TikTok Live Kota Receh. **Kepala Hogwarts** — penjaga portal berjubah putih, bertopi sihir putih, berjanggut putih, dan memegang tongkat bercahaya — menilai komentar penonton di malam berbintang. Di tengah fasad istana berdiri **satu portal ajaib raksasa** di dalam lengkungan batu setengah lingkaran; **warnanya berubah sesuai tim yang dipilih/diputuskan** — **Gryffindor** merah, **Hufflepuff** kuning, **Slytherin** hijau, **Ravenclaw** biru, **Royal Champion** ungu (VIP untuk penyawer/pengirim gift), dan **Death Eaters** hijau neon–ungu (dulu Dark Magic, sihir terlarang) — Portal tampil netral ungu–emas dengan tag `PORTAL HOGWARTS` saat idle; begitu karakter penonton selesai masuk ke pusaran portal, warnanya kembali netral dan tag nama tim hilang sampai komentar berikutnya. **Sorting Hat** 3D melayang dan berputar di atas **panggung Sortir** untuk memilihkan tim. Di langit malam, **ghoul-ghoul melayang seperti hantu** — tembus pandang, berekor kabut, bermata menyala, tanpa sapu & bukan manusia — ditemani kucing, kodok, dan rusa patronus perak. Overlay punya **dua tema** yang bergantian otomatis mengikuti jam lokal: **pagi** (langit biru hangat + matahari terbit, burung hantu tidur dengan Zzz) dan **malam** (langit gelap berbintang + bulan, burung hantu melek). Seekor **burung hantu** bertengger di **kayu bentuk T di samping kiri Kepala Hogwarts**: **melek dan menoleh saat malam** (18.00–06.00) serta **tidur dengan animasi Zzzz melayang saat pagi** (06.00–18.00) — memang nocturnal! Paksa temanya lewat `?time=pagi` / `?time=malam`. Penonton yang **diterima masuk Hogwarts** berjalan ke panggung Sortir, berganti kostum tim, lalu tersedot masuk ke **portal timnya** dan tinggal di halaman mengelilingi panggung; yang **ditolak** tetap di luar portal; yang **dibanned** diusir dengan kutukan Death Eaters.
 
 Folder ini (`tiktok-live/v3-hogwarts/`) adalah versi baru yang **terpisah** dari `v1-2d/` (port `3000`) dan `v2-3d/` (port `3100`). Ketiganya bisa dijalankan bersamaan. Versi lama tidak diubah. Roadmap & PRD pengembangan lanjutan ada di [`../PRD.md`](../PRD.md).
 
@@ -10,15 +10,15 @@ Folder ini (`tiktok-live/v3-hogwarts/`) adalah versi baru yang **terpisah** dari
 | --- | --- |
 | ![Piala Asrama: bar skor 6 tim, delta poin, juara mingguan/bulanan, portal utama bercincin emas](docs/overlay-housecup.png) | ![Overlay Hogwarts 3D layout portrait 9:16 dengan panel kanan dan Piala Asrama](docs/overlay-portrait.png) |
 
-![Overlay Hogwarts 3D saat idle — 6 portal tim berwarna di fasad istana, bulan, ghoul melayang seperti hantu, Kepala Hogwarts berjubah putih](docs/overlay-idle.png)
+![Overlay Hogwarts 3D saat idle — 1 portal ajaib netral di fasad lengkung, bulan, ghoul melayang seperti hantu, Kepala Hogwarts berjubah putih](docs/overlay-idle.png)
 
 ![Fase menilai: Sorting Hat raksasa berputar di atas panggung Sortir, pengunjung berlari ke panggung](docs/overlay-review.png)
 
-![Tema pagi: matahari terbit di langit biru hangat, 6 portal tetap menyala, burung hantu tidur di kayu bentuk T di kiri Kepala Hogwarts dengan animasi Zzzz melayang](docs/overlay-pagi.png)
+![Tema pagi: matahari terbit di langit biru hangat, 1 portal ajaib di fasad lengkung, burung hantu tidur di kayu bentuk T di kiri Kepala Hogwarts dengan animasi Zzzz melayang](docs/overlay-pagi.png)
 
 ![Fase bicara: kamera zoom ke wajah Kepala Hogwarts, teks ngobrol muncul per kata](docs/overlay-speaking.png)
 
-![Reveal Gryffindor: stempel tim, konfeti, portal Gryffindor menyala, penyihir baru menuju portal timnya](docs/overlay-allow.png)
+![Reveal Gryffindor: stempel tim, konfeti, portal berubah merah–emas, penyihir baru terbang masuk ke portal](docs/overlay-allow.png)
 
 ![Pesta Sihir: semua penyihir & Kepala Hogwarts menari di halaman, kembang api sihir](docs/overlay-spell.png)
 
@@ -26,7 +26,7 @@ Folder ini (`tiktok-live/v3-hogwarts/`) adalah versi baru yang **terpisah** dari
 
 | Control Room | Penghuni 6 tim di halaman |
 | --- | --- |
-| ![Control room Hogwarts 3D](docs/control-room-top.png) | ![Penghuni dari 6 tim berjalan mengelilingi panggung Sortir di depan 6 portal](docs/overlay-town.png) |
+| ![Control room Hogwarts 3D](docs/control-room-top.png) | ![Penghuni dari 6 tim berjalan mengelilingi panggung Sortir di depan portal ajaib](docs/overlay-town.png) |
 
 | Royal Champion (penyawer) | Death Eaters | Ditolak | Diban |
 | --- | --- | --- | --- |
@@ -109,7 +109,7 @@ Tanpa `.env`, semuanya langsung jalan: AI memakai aturan lokal + Sorting Hat, Ti
 2. **Pilihan Tim / Asrama** — klik salah satu dari 7 tombol: **Sorting Hat** (otomatis), 4 tim standar, **Royal Champion**, atau **Death Eaters**. Pilihan berlaku untuk tombol **Kirim ke Kepala Hogwarts** maupun tombol manual, lalu otomatis kembali ke *Sorting Hat* setelah terkirim.
 3. **Mode Royal Champion (PENYAWER)** — toggle khusus penyawer/VIP; mengaktifkannya otomatis memilih tim Royal Champion, dan mematikannya mengembalikan pilihan tim sebelumnya. Cocok untuk menguji Royal Champion tanpa mengirim gift.
 4. **Tombol manual** — **Izinkan / Tolak / Ban** langsung mengirim keputusan ke overlay tanpa AI. Isi **Balasan Kepala Hogwarts** untuk balasan sendiri. Untuk *Izinkan*, tim mengikuti pilihan tim; untuk *Tolak/Ban*, pilihan tim diabaikan.
-5. **Preview Overlay 3D** — iframe di kanan menampilkan panggung 3D secara live. Nyalakan **Suara: On** untuk mendengar efek + TTS + musik pesta di control room (sinkron dengan preview); biarkan **Suara: Off** kalau OBS sudah mengambil audio `/overlay`. Tombol **🎬 Rekam klip 15 dtk** di header preview meminta 15 detik terakhir dari preview 3D lalu mengunduh file `.webm` ke folder Download.
+5. **Preview Overlay 3D** — iframe di kanan menampilkan panggung 3D secara live. Nyalakan **Suara: On** untuk mendengar efek + TTS + musik pesta di control room (sinkron dengan preview); biarkan **Suara: Off** kalau OBS sudah mengambil audio `/overlay`. Tombol **🎬 Rekam klip 15 dtk** di header preview meminta 15 detik terakhir dari preview 3D lalu mengunduh file `.webm` ke folder Download. Tombol **Tema** di bawah header (**🕒 Otomatis / ☀️ Siang / Pagi / 🌙 Malam**) mengganti suasana pagi/siang ↔ malam secara langsung di preview **dan** overlay OBS.
 6. **Pesta Sihir Gift** — panel menampilkan ambang & kurs dari server + dua tombol tes: **Tes Pesta Sihir** (gift tiruan ≥ Rp 50.000) dan **Tes Royal Ball** (≥ Rp 100.000). Gift tiruan lewat jalur yang sama dengan gift TikTok asli: pengirim jadi Royal Champion 15 menit dan pesta langsung jalan di preview/OBS.
 7. **Riwayat Keputusan** — mencatat keputusan terakhir (tersimpan di `data/state.json`) dengan chip tim berwarna, badge `★ ROYAL`, dan catatan `♛ tanpa sawer → dialihkan` bila permintaan Royal Champion ditolak halus.
 8. **Reset data** — menghapus statistik, papan penyihir, Hall of Shame, riwayat, **poin & juara Piala Asrama**, semua penyihir 3D di sekitar panggung Sortir, status Royal Champion sementara, antrean, dan membatalkan pesta yang sedang berjalan.
@@ -118,7 +118,7 @@ Tanpa `.env`, semuanya langsung jalan: AI memakai aturan lokal + Sorting Hat, Ti
 
 ### Yang terjadi di panggung 3D
 
-- **Fase menilai (±1,5 dtk)** — pengunjung 3D berjubah netral (`Belum Disortir`) berlari ke **panggung Sortir** di tengah halaman; **Sorting Hat 3D raksasa** muncul melayang dan berputar di atasnya; 6 portal berdenyut warna masing-masing. HUD menampilkan *MENILAI…* dan menyembunyikan identitas tim.
+- **Fase menilai (±1,5 dtk)** — pengunjung 3D berjubah netral (`Belum Disortir`) berlari ke **panggung Sortir** di tengah halaman; **Sorting Hat 3D raksasa** muncul melayang dan berputar di atasnya; portal utama berdenyut tenang dalam warna netral. HUD menampilkan *MENILAI…* dan menyembunyikan identitas tim.
 - **Fase bicara (sampai suara selesai)** — kamera **zoom halus ke wajah Kepala Hogwarts** (topi putih, kumis & janggut putih, mata biru), mulutnya buka-tutup mengikuti suku kata, alis & kepala bergerak, tongkat dan wand berkedip. TTS membacakan **komentar penonton lalu balasan Kepala Hogwarts**; teks di kartu muncul **per kata** mengikuti suara (kata aktif disorot emas), tidak ada portal yang menyala, stempel belum muncul.
 - **ALLOW → MASUK HOGWARTS + TIM** — setelah selesai bicara: Kepala Hogwarts melompat girang, melambai dengan wand, mengangkat tongkat; **Sorting Hat berputar cepat lalu lenyap**; konfeti warna tim meledak; **portal langsung berubah warna sesuai tim yang diputuskan** (pusaran, cincin, glow, lis pilar, dan papan nama tim di puncak lengkungan ikut berganti), menyala terang, berpusar lebih cepat, dan memancarkan berkas cahaya warna tim; pengunjung berganti kostum sesuai tim (jubah/topi/syal; Royal Champion bermahkota & berjubah ungu-emas; Death Eaters ber-hood ungu dengan trim, mata, dan aura hijau). Ia terbang melengkung naik dari panggung Sortir menuju pusaran portal, mengecil, lalu **tersedot ke dalam portal** dan **resmi jadi penghuni yang berjalan mengelilingi panggung Sortir**. Begitu karakter selesai tersedot masuk ke portal, portal langsung kembali ke warna netral dan tag nama tim di puncak lengkungan hilang — tidak menyimpan keadaan tim sebelumnya. HUD menampilkan chip tim (`🦁 Gryffindor`, `★ ROYAL CHAMPION`, `💀 Death Eaters`, dll.), stempel tim di fasad, dan badge tim di papan.
 - **REJECT → DITOLAK!** — Kepala Hogwarts menggeleng lesu, **portal tetap netral & tenang** (sub-stempel *PORTAL HOGWARTS TERTUTUP*), pengunjung berbalik dan pulang ke kanan, debu bertiup. Papan & jumlah penyihir tidak berubah.
@@ -166,7 +166,7 @@ nilai gift (Rp) = diamondCount item × repeatCount (jumlah kirim) × GIFT_DIAMON
 | Tier | Syarat nilai gift (default) | Durasi | Yang terjadi |
 | --- | --- | --- | --- |
 | **Pesta Sihir** (`spell`) | ≥ `CELEBRATION_TIER1_IDR` = **Rp 50.000** | `CELEBRATION_TIER1_MS` = **9 dtk** | **Semua menari di halaman**: Kepala Hogwarts mengangkat tongkat & kedua tangan, para penghuni dan tamu Royal Champion (bermahkota) menari di tempat menghadap kamera. Kembang api sihir berwarna meledak di celah langit kiri secara berkala + kilau debu sihir. Tanpa panggung. Banner `PESTA SIHIR!` dengan progress bar. |
-| **Royal Ball** (`ball`) | ≥ `CELEBRATION_TIER2_IDR` = **Rp 100.000** | `CELEBRATION_TIER2_MS` = **14 dtk** | **Panggung emas khusus muncul** di halaman depan (di depan fasad 6 portal): lantai dansa bintang ungu-emas, pilar emas dengan bola cahaya, backdrop `ROYAL BALL`, bola sihir menggantung, orb warna mengelilingi panggung, konfeti berkala. Kamera pindah ke panggung; **Kepala Hogwarts berdiri di tengah**, para penghuni & tamu Royal Champion menari memutar mengelilingi beliau. Setelah selesai, panggung & backdrop memudar, kamera dan semua karakter kembali halus ke panggung Sortir/halaman. |
+| **Royal Ball** (`ball`) | ≥ `CELEBRATION_TIER2_IDR` = **Rp 100.000** | `CELEBRATION_TIER2_MS` = **14 dtk** | **Panggung emas khusus muncul** di halaman depan (di depan fasad portal): lantai dansa bintang ungu-emas, pilar emas dengan bola cahaya, backdrop `ROYAL BALL`, bola sihir menggantung, orb warna mengelilingi panggung, konfeti berkala. Kamera pindah ke panggung; **Kepala Hogwarts berdiri di tengah**, para penghuni & tamu Royal Champion menari memutar mengelilingi beliau. Setelah selesai, panggung & backdrop memudar, kamera dan semua karakter kembali halus ke panggung Sortir/halaman. |
 
 **Hal penting yang terjadi saat pesta dipicu:**
 
@@ -263,11 +263,11 @@ Tambahkan `?layout=portrait` (alias `?ratio=9:16`, `vertical`, `9x16`, `story`) 
 
 Semua dibangun **prosedural** dengan geometri Three.js + tekstur canvas — tanpa file model 3D atau gambar eksternal (kecuali font).
 
-- **Dua tema: pagi & malam (otomatis)** — mengikuti **jam lokal** (pagi 06.00–18.00, malam 18.00–06.00) dan bisa dipaksa lewat `?time=pagi` / `?time=malam` (alias `siang`/`day` dan `night`). Peralihan dianimasikan halus ±1 dtk (langit, kabut, bintang, bulan ↔ matahari, awan, dan lampu utama):
+- **Dua tema: pagi & malam (otomatis)** — mengikuti **jam lokal** (pagi 06.00–18.00, malam 18.00–06.00) dan bisa dipaksa lewat `?time=pagi` / `?time=malam` (alias `siang`/`day` dan `night`). Di control room, tombol **Tema: 🕒 Otomatis / ☀️ Siang / Pagi / 🌙 Malam** di bawah header preview mengganti tema **secara live di preview dan overlay OBS** lewat WebSocket (`{ type: 'theme', theme: 'day' | 'night' | 'auto' }`) tanpa reload; pilihan tersimpan di server selama proses berjalan sehingga overlay/OBS yang baru dibuka ikut memakainya, dan **Otomatis** mengembalikannya mengikuti jam lokal. Peralihan dianimasikan halus ±1 dtk (langit, kabut, bintang, bulan ↔ matahari, awan, dan lampu utama):
   - **Tema malam** — gradien langit biru tua → ungu, **700 bintang** (36 bintang kilau 4 sirip) berkelap-kelip di GPU, **bulan besar** ber-halo dengan kawah di langit kiri, awan malam tipis ungu, kabut malam `#0a1030`, lampu utama biru dingin.
   - **Tema pagi** — gradien langit biru cerah → krem & persik hangat di horizon, **matahari terbit** dengan halo keemasan di langit kiri (menggantikan bulan), bintang & bulan memudar hilang, awan putih-krem, kabut pagi `#cfdcf0`, lampu utama hangat & lebih terang; 6 portal, Kepala Hogwarts, ghoul, dan burung hantu tetap tampil.
   - Bukit jauh dan **hutan terlarang** berisi pohon pinus gelap melengkapi cakrawala di kedua tema.
-- **HUD mengikuti tema** — kartu idle di overlay berubah otomatis: *"Enam portal tim menyala di malam Hogwarts…"* saat malam dan *"Enam portal tim bersinar di pagi Hogwarts…"* saat pagi; `#stage[data-theme="pagi|malam"]` diisi untuk integrasi/CSS.
+- **HUD mengikuti tema** — kartu idle di overlay berubah otomatis: *"Portal ajaib menyala di malam Hogwarts — tim mana yang memanggilmu?"* saat malam dan *"Portal ajaib bersinar di pagi Hogwarts — tim mana yang memanggilmu?"* saat pagi; `#stage[data-theme="pagi|malam"]` diisi untuk integrasi/CSS.
 - **Ghoul melayang seperti hantu (bukan manusia, tanpa sapu)** — 7 ghoul tembus pandang berwarna pucat kehijauan dengan **mata menyala** dan mulut berongga, tubuh bagian bawahnya berupa **ekor kabut meruncing** yang bergoyang, lengan melayang terangkat ke depan, serta aura & pijar hijau lembut. Mereka mengambang naik-turun di **celah langit kiri di sekitar bulan** (serta di pita langit di atas fasad portal), sesekali melintas di depan bulan. Tidak ada sapu terbang — ghoul murni melayang seperti hantu.
 - **Kayu bertengger bentuk T + 1 burung hantu (nocturnal)** — di **samping kiri Kepala Hogwarts** berdiri kayu bertengger berbentuk **T** (tiang vertikal, palang horizontal, penyangga diagonal, ikatan tali, dan alas batu di kaki tiang). Seekor burung hantu cokelat-krem bertengger di palang kanannya dan perilakunya mengikuti tema pagi/malam:
   - **Malam (tema malam) — melek**: mata bulat kuning dengan pupil gelap terbuka, kepala menoleh penasaran ke kiri-kanan, berkedip sesekali, sesekali mengembangkan sayap kecil — tetap bertengger di kayu T (tidak terbang).
@@ -322,7 +322,7 @@ Simpan state (+tim, +vip, +stats.houses) ─► broadcast WebSocket /ws
         │
         ▼
 Overlay 3D: review (pengunjung ke panggung Sortir, Sorting Hat berputar) → speaking (zoom wajah, kata per kata)
-        → reveal (stempel tim / DITOLAK / DIBANNED, portal tim menyala, efek) → idle
+        → reveal (stempel tim / DITOLAK / DIBANNED, portal berubah warna sesuai tim, efek) → idle
 
 Gift TikTok Live ─► parseGiftEvent (event final repeatEnd, extendedGiftInfo)
         │
@@ -361,7 +361,7 @@ v3-hogwarts/
 │  ├─ 404.html
 │  ├─ css/                  # overlay.css, control.css, fonts.css (tema malam sihir)
 │  ├─ js/
-│  │  ├─ scene3d.js         # ⭐ seluruh panggung Three.js: istana, 6 portal tim, panggung Sortir, Kepala Hogwarts, ghoul, hewan, Sorting Hat, chibi, panggung Royal Ball
+│  │  ├─ scene3d.js         # ⭐ seluruh panggung Three.js: istana, fasad lengkung + 1 portal ajaib berubah warna, panggung Sortir, Kepala Hogwarts, ghoul, hewan, Sorting Hat, chibi, panggung Royal Ball
 │  │  ├─ overlay.js         # WebSocket + HUD + orkestrasi review → speaking → reveal → idle, prioritas pesta, antrean (REVIEW_MS = 1500)
 │  │  ├─ control.js         # form uji, pemilih 6 tim + Sorting Hat, Mode Royal Champion, tes pesta, preview, riwayat, reset
 │  │  └─ audio.js           # SFX Web Audio per tim + TTS + musik Pesta Sihir & Royal Ball + estimasi durasi
@@ -409,7 +409,7 @@ Catatan:
 - **TikTok Live** memakai `tiktok-live-connector` (tidak resmi, tanpa login). Akun harus sedang live. Error tampil di kartu status & dicoba ulang otomatis. Gift diproses pada event final combo (`repeatEnd !== false`).
 - **TTS Edge** menyiapkan audio **komentar penonton + balasan Kepala Hogwarts** (`speech`) sebelum keputusan diumumkan, menyimpan cache di `data/tts-cache/`, dan memanaskan balasan statis di background. Teks TTS dibatasi 520 karakter; `speech` maksimal 500 karakter. Kalau gagal/lambat → fallback suara browser atau estimasi durasi.
 - **Query params overlay**: `?tts=0`, `?sfx=0`, `?audio=0` (mis. `/overlay?audio=0` untuk membisukan total termasuk musik pesta). Tanpa audio, fase bicara memakai estimasi durasi kata.
-- **Tema pagi/malam + burung hantu**: default mengikuti jam lokal (pagi 06.00–18.00 → tema pagi dengan matahari terbit & burung hantu tidur + Zzzz; malam 18.00–06.00 → tema malam dengan bulan & bintang serta burung hantu melek di kayu T). Warna portal mengikuti tim yang diputuskan (bukan jam). Paksa lewat `?time=pagi` atau `?time=malam` (alias `?time=siang` / `?time=day` dan `?time=night`); parameter `time` di URL control room (`/?time=pagi`, `/?time=malam`) ikut diteruskan ke iframe preview.
+- **Tema pagi/malam + burung hantu**: default mengikuti jam lokal (pagi 06.00–18.00 → tema pagi dengan matahari terbit & burung hantu tidur + Zzzz; malam 18.00–06.00 → tema malam dengan bulan & bintang serta burung hantu melek di kayu T). Warna portal mengikuti tim yang diputuskan (bukan jam). Paksa lewat `?time=pagi` atau `?time=malam` (alias `?time=siang` / `?time=day` dan `?time=night`); parameter `time` di URL control room (`/?time=pagi`, `/?time=malam`) langsung mengirim tema ke server saat control room terhubung. Tombol tema di control room (**Otomatis / Siang-Pagi / Malam**) mengubah tema live untuk preview & OBS lewat pesan WebSocket `{ type: 'theme', theme: 'day' | 'night' | 'auto' }`; `GET /api/status` → `theme` (`'day'`, `'night'`, atau `null` = otomatis).
 
 ---
 
@@ -489,7 +489,8 @@ Respons `/api/test/gift` menambahkan `houseCup: { team: "royal", points }`, dan 
 - `{ type: "royal", username, giftName, expiresAt }` — ke control room saat gift diterima (Royal Champion 15 menit).
 - `{ type: "celebration", celebration: { id, tier: "spell"|"ball", label, durationMs, username, displayName, giftName, initial, color, accent, diamonds, amountIdr, cupPoints, ts } }` — ke overlay & control room saat nilai gift mencapai ambang.
 - `{ type: "state", state }` — saat reset, saat warga existing di-upgrade jadi Royal Champion, dan setiap penambahan poin Piala Asrama dari gift.
-- `init` untuk overlay menyertakan `teams` (6 tim) & `celebration` (konfigurasi pesta) selain `state` (termasuk `houseCup`), `queue`, `limits`, `tts`.
+- `init` untuk overlay menyertakan `teams` (6 tim) & `celebration` (konfigurasi pesta) selain `state` (termasuk `houseCup`), `queue`, `limits`, `tts`, dan `theme` (`'day'`/`'night'`/`null`).
+- `{ type: "theme", theme: "day"|"night"|null }` — control room mengirim pilihan tema ke server; server menormalkannya (`pagi`/`siang`/`day` → `'day'`, `malam`/`night` → `'night'`, lainnya → `null` otomatis), menyiarkannya ke semua overlay, dan memperbarui `status.theme` untuk control room.
 
 **Pesan overlay → control room (iframe preview):** `hogwarts:speak`, `hogwarts:cut`, `hogwarts:reveal`, `hogwarts:celebration`, `hogwarts:clip-ready` (balasan permintaan klip). **Control room → overlay:** `hogwarts:clip-request`.
 
@@ -503,7 +504,7 @@ Untuk integrasi kustom, cukup sambung ke `/ws`, kirim `hello` role `overlay`, la
 npm test
 ```
 
-**66 tes backend** lulus (Node test runner):
+**67 tes backend** lulus (Node test runner):
 
 - `teams.test.js` — 4 tim standar + 2 non-standar (termasuk `death`/Death Eaters), alias/salah ketik & alias lama `dark`, deteksi pilihan di komentar, sifat rumah, `sortTeam` (eksplisit, Death Eaters, Royal hanya untuk VIP, permintaan Royal tanpa sawer dialihkan).
 - `judge.test.js` — balasan ≤ 15 kata, aturan lokal, prefilter spam/toxic/injection, sanitasi, prompt & parsing Claude (termasuk `team`), profil Haiku 5.5, finalisasi tim, `buildDecision`, speech.
@@ -511,6 +512,7 @@ npm test
 - `housecup.test.js` — **Piala Asrama**: kunci minggu (Senin) & bulan lokal, poin gift (`clamp`, min 5, maks 250), +10 poin allow, reject/ban nol, rollover mingguan & bulanan dengan jam palsu, arsip `lastChampion`, persistensi & migrasi state lama, reset, API allow/gift/reset, endpoint `/scene` & `/hud`.
 - `celebration.test.js` — nilai gift, tier Pesta Sihir/Royal Ball, konfigurasi `.env`, parse event gift.
 - `api.test.js` — status, WebSocket, manual + tim + Royal, AI offline (pilihan tim, Royal tanpa sawer, Death Eaters, filter), validasi, TTS, reset, gift → Royal + pesta + poin Royal, upgrade warga existing, halaman statis.
+- `theme.test.js` — tombol tema: control room mengirim `theme` (`siang` → `'day'`, `malam` → `'night'`, `auto`/asing → `null`), overlay menerima broadcast `{ type: 'theme' }`, overlay baru menerima `theme` di `init`, `GET /api/status` → `theme` ikut berubah.
 - `queue.test.js`, `tts.test.js`.
 
 **Uji browser (Chrome + GPU) — 59 pemeriksaan overlay + 21 pemeriksaan control room, semua lulus tanpa error console:**
@@ -526,7 +528,8 @@ npm test
 - Reset membersihkan papan, statistik, penghuni 3D, pesta, dan tamu.
 - **Tema malam/pagi (`?time=malam` / `?time=pagi`)**: `theme`, `themeBlend`, bintang, bulan/matahari, HUD idle, burung hantu melek/tidur + Zzz.
 - **Fase 1 PRD (19/19 cek browser)**: Piala Asrama (+10 allow, +12 gift Rp 60.000, delta & bar HUD, juara mingguan/bulanan, portal utama bercincin + glow emas saat ada pemimpin, reset), `/scene` (HUD tersembunyi, presentasi 3D tetap jalan), `/hud` (transparan, tanpa WebGL, alur speaking→reveal & Piala Asrama tetap jalan), layout portrait 9:16 (kanvas 1080×1920, Kepala Hogwarts + tongkat + panggung Sortir di kolom kiri `onScreen`, HUD tidak tumpang tindih, close-up bicara pas), perekam klip rolling (Blob WebM > 0 byte, segmen baru otomatis mulai), dan tombol **Rekam klip 15 dtk** di control room (toast `Klip tersimpan: hogwarts-….webm`).
-- **Control room**: 7 pilihan tim (termasuk kartu Death Eaters, tanpa copy Dark Magic), toggle Mode Royal Champion, preset (termasuk Death Eaters), kirim ke AI offline, tombol manual, tes Royal Ball di preview, toggle suara, tombol klip, reset, toast, riwayat dengan chip tim.
+- **Tema live dari control room (8/8 cek browser)**: tombol `🕒 Otomatis` / `☀️ Siang / Pagi` / `🌙 Malam` tampil di bawah header preview; klik **Malam** → preview (tanpa reload iframe) & halaman `/overlay` OBS langsung `theme: 'malam'`, `owlTimeSource: 'override'`, bintang/bulan aktif, burung hantu melek; klik **Siang / Pagi** → `theme: 'pagi'`, matahari terbit, bintang pudar, burung hantu tidur + Zzz; overlay OBS yang baru dibuka mewarisi tema aktif; klik **Otomatis** → server `theme: null` dan kedua halaman kembali mengikuti jam lokal (`owlTimeSource: 'auto'`).
+- **Control room**: 7 pilihan tim (termasuk kartu Death Eaters, tanpa copy Dark Magic), toggle Mode Royal Champion, preset (termasuk Death Eaters), kirim ke AI offline, tombol manual, tes Royal Ball di preview, toggle suara, tombol klip, tombol tema, reset, toast, riwayat dengan chip tim.
 
 ---
 
@@ -546,6 +549,7 @@ npm test
 | Gift pesta datang tapi Kepala Hogwarts tetap bicara | Presentasi/ucapan belum terpotong | Pastikan memakai versi terbaru; cek `window.__hogwarts3d.debug().celebration` dan `stage.dataset.celebration` |
 | Panggung Royal Ball selesai tapi backdrop/banner masih ada | Animasi keluar atau override CSS | Banner memakai atribut `hidden` + `data-celebration` dilepas; panggung butuh ±1 dtk animasi keluar |
 | TikTok Live gagal terhubung | Akun tidak live / library tidak resmi terblokir | Pastikan live, cek pesan error di kartu **TikTok Live**, tunggu retry otomatis |
+| Tema siang/malam tidak berubah saat tombol diklik | WebSocket control room belum terhubung, atau OBS memakai URL `?time=` yang belum di-override | Tunggu pill Overlay berstatus **Terhubung**; klik **Otomatis** lalu pilih ulang. Untuk OBS, tombol tema berlaku live lewat WebSocket selama server & overlay terhubung — atau kunci permanen di URL Browser Source dengan `?time=pagi` / `?time=malam` (dan hapus parameter itu untuk otomatis). |
 | Bulan/ghoul terlihat berbeda dari screenshot | Komposisi mengikuti ukuran Browser Source; objek langit bergerak | Pastikan Browser Source **1920×1080**; cek posisi layar lewat `window.__hogwarts3d.debug().projected` serta data `ghouls`/`moon` |
 | Klip 15 detik gagal / "Klip belum siap" | Preview baru dimuat atau dibuka di `/hud` (tanpa kanvas) | Tunggu ±8 dtk setelah preview 3D tampil, pastikan memakai `/overlay` atau `/scene` (bukan `/hud`); perekam bisa dimatikan `?record=0` |
 | `/hud` latar hitam di OBS | Browser Source tidak transparan | Pastikan URL `/hud` (CSS latar transparan), bukan `/overlay`; di OBS gunakan Browser Source biasa (tidak perlu chroma key) |
@@ -557,5 +561,5 @@ npm test
 - [Three.js](https://threejs.org/) r187 (MIT) — `public/vendor/THREE-LICENSE.txt`.
 - Font **Cinzel**, **Cinzel Decorative**, **Bungee**, dan **Nunito** (SIL Open Font License) — dibundel lokal di `public/assets/fonts/`.
 - [`tiktok-live-connector`](https://github.com/zerodytrash/TikTok-Live-Connector) (tidak resmi) dan [`msedge-tts`](https://www.npmjs.com/package/msedge-tts).
-- Seluruh model 3D (Kepala Hogwarts, Sorting Hat, istana, 6 portal tim, panggung Sortir, ghoul, hewan, penyihir, panggung Royal Ball, properti) dan tekstur dibuat prosedural di `public/js/scene3d.js`.
+- Seluruh model 3D (Kepala Hogwarts, Sorting Hat, istana, fasad lengkung, portal ajaib, panggung Sortir, ghoul, hewan, penyihir, panggung Royal Ball, properti) dan tekstur dibuat prosedural di `public/js/scene3d.js`.
 - Proyek penggemar bertema sihir; tidak berafiliasi dengan pemilik waralaba terkait.
