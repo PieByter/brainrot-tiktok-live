@@ -1611,7 +1611,7 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
   const portalGroup = new THREE.Group();
   portalGroup.position.set(PX, PY, PZ);
   gateRoot.add(portalGroup);
-  const portalBackingMat = new THREE.MeshBasicMaterial({ color: portalColors.deep, transparent: true, opacity: 0.72, depthWrite: false, fog: false });
+  const portalBackingMat = new THREE.MeshBasicMaterial({ color: portalColors.deep, transparent: true, opacity: 0.93, depthWrite: false, fog: false });
   const portalBacking = new THREE.Mesh(new THREE.CircleGeometry(P_R + 0.06, 48), portalBackingMat);
   portalBacking.position.set(0, PORTAL_GEOM.springY, 0.42);
   portalBacking.renderOrder = 1;
