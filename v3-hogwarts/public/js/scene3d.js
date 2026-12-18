@@ -1,6 +1,6 @@
 // Hogwarts 3D — pemandangan Three.js malam hari:
 // istana bergaya Hogwarts, fasad 6 portal tim berwarna, panggung Sortir, Kepala Hogwarts berjubah & topi sihir putih,
-// ghoul-ghoul terbang menaiki sapu, hewan-hewan sihir (burung hantu, kucing, kodok, rusa patronus),
+// ghoul-ghoul melayang seperti hantu (tanpa sapu), hewan-hewan sihir (burung hantu, kucing, kodok, rusa patronus),
 // Sorting Hat, penyihir per tim, Pesta Sihir, dan panggung Royal Ball.
 
 import * as THREE from '/vendor/three.module.js';
@@ -1411,7 +1411,7 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
 
   // Menara-menara kastil.
   addTower({ x: 1.0, z: -22.2, r: 1.55, h: 8.2, roofH: 2.7, roof: roofPurple, windowMat: windowGold, angles: [-0.36, 0, 0.36] });
-  // (Menara kiri depan sengaja tidak dipasang supaya bulan & ghoul bersapu terlihat jelas di celah langit.)
+  // (Menara kiri depan sengaja tidak dipasang supaya bulan & ghoul melayang terlihat jelas di celah langit.)
   addTower({ x: 6.9, z: -17.2, r: 1.4, h: 7.6, roofH: 2.8, roof: roofPurple, windowMat: windowAmber });
   addTower({ x: -7.8, z: -21.6, r: 1.32, h: 6.8, roofH: 2.5, roof: roofSlate, body: stoneDark, windowMat: windowAmber, angles: [0, 0.45] });
   addTower({ x: 10.1, z: -21.6, r: 1.36, h: 7.2, roofH: 2.6, roof: roofSlate, body: stoneDark, windowMat: windowWarm, angles: [-0.45, 0] });
@@ -1658,89 +1658,125 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
   }
   scene.add(candleRoot);
 
-  // ── Ghoul-ghoul terbang menaiki sapu di malam hari ────────────────────────
-  // Bukan manusia: kulit pucat kehijauan, mata menyala, jubah robek, duduk membungkuk di sapu.
+  // ── Ghoul-ghoul melayang seperti hantu di langit malam ─────────────────────
+  // Bukan manusia & tidak menaiki sapu: ghoul melayang seperti hantu tembus pandang
+  // berwarna pucat kehijauan, ekor kabut bergoyang, mata & mulut menyala, aura lembut.
   const ghouls = [];
-  const ghoulSkinMat = mat(0x8eab8f, { roughness: 0.85, emissive: 0x1a3528, emissiveIntensity: 0.42 });
-  const ghoulSkinDark = mat(0x647d69, { roughness: 0.88, emissive: 0x12261c, emissiveIntensity: 0.35 });
-  const ghoulClothMat = mat(0x292b46, { roughness: 0.96, emissive: 0x0c0d20, emissiveIntensity: 0.35 });
-  const ghoulClothDark = mat(0x1a1c32, { roughness: 0.98 });
   const ghoulEyeMat = new THREE.MeshBasicMaterial({ color: 0xd6ff8a, fog: false });
-  const broomBristleMat = mat(0xa17c48, { roughness: 0.95, emissive: 0x2a1c0a, emissiveIntensity: 0.25 });
+  const ghostBodyMat = new THREE.MeshStandardMaterial({
+    color: 0xbff0dc,
+    roughness: 0.55,
+    metalness: 0,
+    emissive: 0x4fbf96,
+    emissiveIntensity: 1.0,
+    transparent: true,
+    opacity: 0.72,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const ghostShadeMat = new THREE.MeshStandardMaterial({
+    color: 0x6fb8a4,
+    roughness: 0.7,
+    metalness: 0,
+    emissive: 0x24705c,
+    emissiveIntensity: 0.65,
+    transparent: true,
+    opacity: 0.5,
+    depthWrite: false,
+  });
+  const ghostDarkMat = new THREE.MeshBasicMaterial({ color: 0x0f2523, transparent: true, opacity: 0.92, depthWrite: false });
+  const ghostWispMat = new THREE.MeshBasicMaterial({
+    color: 0xa8ffe0,
+    transparent: true,
+    opacity: 0.36,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+    side: THREE.DoubleSide,
+  });
 
   function createGhoul(scale = 1) {
     const g = new THREE.Group();
-    // Sapu: tangkai kayu sepanjang sumbu Z, sapu ijuk di belakang.
-    addMesh(g, cylGeo(0.05, 0.065, 2.45, 8), woodMat, 0, 0.18, 0.2, { cast: false, rx: Math.PI / 2 });
-    addMesh(g, sphereGeo(0.085, 8, 6), darkWood, 0, 0.18, 1.44, { cast: false });
-    addMesh(g, cylGeo(0.11, 0.33, 0.9, 9), broomBristleMat, 0, 0.18, -1.5, { cast: false, rx: Math.PI / 2 });
-    addMesh(g, new THREE.TorusGeometry(0.13, 0.035, 6, 14), goldMat, 0, 0.18, -1.02, { cast: false });
-    // Tubuh ghoul membungkuk.
-    const body = new THREE.Group();
-    body.position.set(0, 0.58, -0.08);
-    g.add(body);
-    addMesh(body, sphereGeo(0.34, 16, 12), ghoulClothMat, 0, 0.1, 0, { cast: false, scale: [0.95, 1.15, 0.85] });
-    addMesh(body, sphereGeo(0.26, 12, 10), ghoulSkinDark, 0, 0.34, 0.12, { cast: false, scale: [1, 0.9, 0.85] });
-    // Jubah robek menjuntai ke belakang.
-    for (const [dx, len, tilt] of [[-0.2, 0.95, 0.55], [0.02, 1.15, 0.68], [0.22, 0.9, 0.5]]) {
-      const rag = addMesh(body, new THREE.BoxGeometry(0.16, len, 0.05), ghoulClothDark, dx, -0.18, -0.34 - len * 0.25, { cast: false });
-      rag.rotation.x = -tilt;
-      rag.rotation.z = dx * 0.8;
-    }
-    // Kepala ghoul.
-    const head = new THREE.Group();
-    head.position.set(0, 0.72, 0.28);
-    body.add(head);
-    addMesh(head, sphereGeo(0.29, 18, 14), ghoulSkinMat, 0, 0, 0, { cast: false, scale: [0.98, 1.02, 0.95] });
-    addMesh(head, sphereGeo(0.2, 12, 10), ghoulSkinDark, 0, -0.12, 0.16, { cast: false, scale: [1, 0.62, 0.9] });
-    // Telinga runcing.
+    const addGhost = (parent, geo, material, x, y, z, opts = {}) =>
+      addMesh(parent, geo, material, x, y, z, { ...opts, cast: false, renderOrder: opts.renderOrder ?? 2 });
+
+    // Tubuh bagian atas: kepala, leher, dan "ekor api" di puncak kepala.
+    addGhost(g, sphereGeo(0.33, 20, 14), ghostBodyMat, 0, 0.02, 0, { scale: [0.98, 1.16, 0.84] });
+    addGhost(g, sphereGeo(0.24, 16, 12), ghostBodyMat, 0, 0.32, 0.04, { scale: [0.96, 0.7, 0.88] });
+    addGhost(g, sphereGeo(0.275, 22, 16), ghostBodyMat, 0, 0.56, 0.07, { scale: [0.97, 1.03, 0.94] });
+    addGhost(g, sphereGeo(0.19, 14, 10), ghostBodyMat, 0, 0.46, 0.16, { scale: [0.9, 0.66, 0.8] });
+    addGhost(g, coneGeo(0.12, 0.28, 12), ghostBodyMat, 0.01, 0.83, -0.04, { rx: -0.36, rz: 0.08 });
+    addGhost(g, sphereGeo(0.24, 14, 10), ghostShadeMat, 0, -0.02, 0.08, { scale: [0.8, 1.1, 0.7], renderOrder: 1 });
+    // Wajah hantu: rongga mata gelap dengan bola mata menyala, mulut "O" berongga.
     for (const side of [-1, 1]) {
-      addMesh(head, coneGeo(0.075, 0.28, 5), ghoulSkinMat, side * 0.3, 0.04, -0.02, { cast: false, rz: -side * 0.9 });
-      // Mata menyala.
-      addMesh(head, sphereGeo(0.062, 10, 8), ghoulEyeMat, side * 0.115, 0.055, 0.245, { cast: false, scale: [1, 1.1, 0.6] });
-      // Alis mengerut.
-      addMesh(head, boxGeo(0.14, 0.035, 0.04), ghoulSkinDark, side * 0.12, 0.14, 0.26, { cast: false, rz: -side * 0.32 });
+      addGhost(g, sphereGeo(0.078, 12, 10), ghostDarkMat, side * 0.105, 0.6, 0.29, { scale: [1, 1.22, 0.5], renderOrder: 3 });
+      addGhost(g, sphereGeo(0.052, 12, 10), ghoulEyeMat, side * 0.105, 0.6, 0.325, { scale: [1, 1.15, 0.5], renderOrder: 4 });
     }
-    // Mulut gelap bergigi.
-    addMesh(head, boxGeo(0.18, 0.07, 0.05), ghoulClothDark, 0, -0.12, 0.27, { cast: false });
-    addMesh(head, boxGeo(0.03, 0.06, 0.055), basic(0xe8e4c8), -0.05, -0.1, 0.285, { cast: false });
-    addMesh(head, boxGeo(0.03, 0.06, 0.055), basic(0xe8e4c8), 0.05, -0.1, 0.285, { cast: false });
-    // Lengan mencengkeram sapu.
+    addGhost(g, sphereGeo(0.088, 14, 12), ghostDarkMat, 0, 0.42, 0.325, { scale: [0.82, 1.05, 0.42], renderOrder: 3 });
+    addGhost(g, sphereGeo(0.04, 10, 8), ghostWispMat, 0, 0.42, 0.345, { scale: [0.8, 1.15, 0.4], renderOrder: 4 });
+
+    // Lengan melayang: terangkat ke depan, bergoyang lembut saat melayang.
+    const arms = [];
     for (const side of [-1, 1]) {
-      addMesh(body, capsuleGeo(0.075, 0.42, 4, 8), ghoulClothMat, side * 0.3, 0.16, 0.32, { cast: false, rx: 1.05, rz: -side * 0.18 });
-      addMesh(body, sphereGeo(0.09, 10, 8), ghoulSkinMat, side * 0.23, 0.04, 0.7, { cast: false });
+      const arm = new THREE.Group();
+      arm.position.set(side * 0.27, 0.26, 0.02);
+      arm.userData.dynamic = true;
+      arm.userData.side = side;
+      addGhost(arm, capsuleGeo(0.08, 0.34, 4, 10), ghostBodyMat, 0, -0.17, 0);
+      addGhost(arm, sphereGeo(0.09, 12, 10), ghostBodyMat, 0, -0.4, 0.015, { scale: [1, 0.85, 1.2] });
+      addGhost(arm, sphereGeo(0.048, 8, 6), ghostBodyMat, side * 0.05, -0.49, 0.03, { scale: [0.8, 1.1, 1.2] });
+      addGhost(arm, sphereGeo(0.04, 8, 6), ghostBodyMat, -side * 0.045, -0.48, 0.045, { scale: [0.8, 1.05, 1.15] });
+      addGhost(arm, capsuleGeo(0.028, 0.28, 4, 8), ghostWispMat, 0, -0.5, 0.02, { renderOrder: 3 });
+      g.add(arm);
+      arms.push(arm);
     }
-    // Kaki bengkok mengangkangi sapu.
-    for (const side of [-1, 1]) {
-      addMesh(body, capsuleGeo(0.08, 0.34, 4, 8), ghoulClothDark, side * 0.28, -0.14, -0.02, { cast: false, rx: 0.8, rz: side * 0.5 });
-      addMesh(body, sphereGeo(0.085, 10, 8), ghoulSkinDark, side * 0.34, -0.24, 0.22, { cast: false });
-    }
-    // Sapu sedikit bercahaya hijau di ujung belakang + pijar mata ghoul.
-    const wisp = makeGlowSprite(0x9dffb4, 0.9, 0.28);
-    wisp.position.set(0, 0.2, -1.9);
-    g.add(wisp);
-    const eyeGlow = makeGlowSprite(0xd6ff9a, 0.52, 0.5);
-    eyeGlow.position.set(0, 1.34, 0.32);
-    g.add(eyeGlow);
+
+    // Ekor kabut yang bergoyang (bukan kaki, tanpa sapu).
+    const tail = new THREE.Group();
+    tail.position.set(0, -0.22, -0.02);
+    tail.userData.dynamic = true;
+    // Pangkal ekor membulat, lalu kerucut ekor hantu mulus yang melengkung ke belakang.
+    addGhost(tail, sphereGeo(0.29, 16, 12), ghostBodyMat, 0, -0.08, 0, { scale: [0.95, 0.9, 0.82] });
+    addGhost(tail, coneGeo(0.32, 0.85, 18), ghostBodyMat, 0, -0.5, -0.1, { rx: Math.PI + 0.22, scale: [0.94, 1, 0.82] });
+    addGhost(tail, sphereGeo(0.085, 10, 8), ghostBodyMat, 0.05, -0.99, -0.28, { scale: [0.8, 1.25, 0.85] });
+    addGhost(tail, sphereGeo(0.045, 8, 6), ghostBodyMat, 0.11, -1.1, -0.4);
+    addGhost(tail, coneGeo(0.2, 0.66, 14), ghostShadeMat, 0, -0.46, -0.07, { rx: Math.PI + 0.2, renderOrder: 1 });
+    addGhost(tail, sphereGeo(0.34, 14, 10), ghostWispMat, 0, -0.56, -0.18, { scale: [0.84, 1.55, 0.8], renderOrder: 1 });
+    g.add(tail);
+
+    // Pijar hantu: aura tubuh, mata, dan ujung ekor kabut.
+    const aura = makeGlowSprite(0x8fffd6, 2.15, 0.16);
+    aura.position.set(0, 0.18, -0.06);
+    const eyeGlow = makeGlowSprite(0xd6ff9a, 0.6, 0.5);
+    eyeGlow.position.set(0, 0.6, 0.34);
+    const tailGlow = makeGlowSprite(0x9dffd0, 1.0, 0.3);
+    tailGlow.position.set(0.1, -1.22, -0.48);
+    g.add(aura, eyeGlow, tailGlow);
+
     g.scale.setScalar(scale);
-    mergeObjectByMaterial(g);
+    mergeObjectByMaterial(g, { includeTransparent: true });
+    for (const arm of arms) mergeObjectByMaterial(arm, { includeTransparent: true });
+    mergeObjectByMaterial(tail, { includeTransparent: true });
+    g.userData.ghost = { arms, tail, aura, eyeGlow, tailGlow };
     return g;
   }
 
   // Jalur ghoul disesuaikan dengan celah langit kiri (sekitar bulan) & pita di atas fasad 6 portal.
   const GHOUL_PATHS = [
     // 1) Mengelilingi bulan di langit kiri (sesekali melintas di depan bulan).
-    { cx: -9.0, cz: -5.0, rx: 1.8, rz: 1.0, y: 7.2, speed: 0.34, phase: 0.4, scale: 0.95 },
+    { cx: -9.0, cz: -5.0, rx: 1.8, rz: 1.0, y: 7.2, speed: 0.34, phase: 0.4, scale: 1.08 },
     // 2) Tinggi di kiri-atas, dekat bintang.
-    { cx: -8.8, cz: -6.5, rx: 2.0, rz: 1.2, y: 7.75, speed: -0.26, phase: 1.1, scale: 0.8 },
+    { cx: -8.8, cz: -6.5, rx: 2.0, rz: 1.2, y: 7.9, speed: -0.26, phase: 1.1, scale: 0.95 },
     // 3) Melintas di langit kiri-tengah, di atas patronus & di kiri topi Kepala Hogwarts.
-    { cx: -6.6, cz: -4.4, rx: 2.2, rz: 1.0, y: 5.6, speed: 0.36, phase: 0.9, scale: 0.92 },
+    { cx: -6.6, cz: -4.4, rx: 2.2, rz: 1.0, y: 5.7, speed: 0.36, phase: 0.9, scale: 1.05 },
     // 4) Melintas di celah langit antara topi Kepala Hogwarts & papan nama HOGWARTS.
-    { cx: -3.0, cz: -3.2, rx: 2.4, rz: 1.2, y: 7.0, speed: 0.3, phase: 4.0, scale: 0.85 },
+    { cx: -3.0, cz: -3.2, rx: 2.4, rz: 1.2, y: 7.1, speed: 0.3, phase: 4.0, scale: 0.98 },
     // 5) Lebih jauh di atas atap kiri.
-    { cx: -4.2, cz: -7.2, rx: 3.0, rz: 1.6, y: 6.6, speed: -0.3, phase: 5.0, scale: 0.82 },
+    { cx: -4.2, cz: -7.2, rx: 3.0, rz: 1.6, y: 6.7, speed: -0.3, phase: 5.0, scale: 0.95 },
     // 6) Melintas di pita langit sempit di atas fasad portal.
-    { cx: 0.6, cz: -3.6, rx: 4.6, rz: 1.5, y: 7.35, speed: 0.24, phase: 3.2, scale: 0.76 },
+    { cx: 0.6, cz: -3.6, rx: 4.6, rz: 1.5, y: 7.5, speed: 0.24, phase: 3.2, scale: 0.9 },
+    // 7) Mengambang di langit kiri bawah, di antara bulan & puncak topi Kepala Hogwarts.
+    { cx: -8.2, cz: -4.2, rx: 1.4, rz: 0.9, y: 5.9, speed: -0.4, phase: 2.6, scale: 1.0 },
   ];
   for (const path of GHOUL_PATHS) {
     const group = createGhoul(path.scale);
@@ -4071,17 +4107,37 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
       c.position.x = c.userData.baseX + Math.sin(t * 0.045 * c.userData.speed + c.userData.baseX) * 2.4;
     }
 
-    // Ghoul-ghoul menaiki sapu.
-    for (const g of ghouls) {
-      const p = g.path;
+    // Ghoul-ghoul melayang seperti hantu (tanpa sapu): mengambang naik-turun, ekor kabut & lengan bergoyang.
+    for (const gh of ghouls) {
+      const p = gh.path;
       const a = t * p.speed + p.phase;
       const x = p.cx + Math.cos(a) * p.rx;
       const z = p.cz + Math.sin(a) * p.rz;
-      const y = p.y + Math.sin(t * 1.7 + p.phase) * 0.26;
+      const bob = Math.sin(t * 1.35 + p.phase * 1.7);
+      const y = p.y + bob * 0.28 + Math.sin(t * 0.7 + p.phase) * 0.08;
       const dx = -Math.sin(a) * p.rx * p.speed;
       const dz = Math.cos(a) * p.rz * p.speed;
-      g.group.position.set(x, y, z);
-      g.group.rotation.set(Math.sin(a * 2) * 0.03, Math.atan2(dx, dz), -Math.sign(p.speed) * 0.2 + Math.sin(a * 2 + p.phase) * 0.06);
+      const ghost = gh.group.userData.ghost;
+      gh.group.position.set(x, y, z);
+      gh.group.rotation.set(
+        0.05 + Math.sin(t * 1.05 + p.phase) * 0.06,
+        Math.atan2(dx, dz) + Math.sin(t * 0.55 + p.phase) * 0.16,
+        Math.sin(t * 0.9 + p.phase * 1.3) * 0.09,
+      );
+      ghost.tail.rotation.set(0.14 + Math.sin(t * 1.5 + p.phase) * 0.2, 0, Math.sin(t * 1.1 + p.phase * 1.4) * 0.2);
+      for (const arm of ghost.arms) {
+        const side = arm.userData.side;
+        const swing = Math.sin(t * 1.8 + p.phase + (side > 0 ? 0.6 : 0));
+        arm.rotation.set(-1.1 + swing * 0.16, 0, side * (0.5 + swing * 0.1));
+      }
+      const pulse = 0.5 + 0.5 * Math.sin(t * 2.3 + p.phase);
+      ghost.aura.material.opacity = 0.12 + 0.08 * pulse;
+      const auraScale = 2.05 + pulse * 0.22;
+      ghost.aura.scale.set(auraScale, auraScale, 1);
+      ghost.eyeGlow.material.opacity = 0.4 + 0.22 * pulse;
+      ghost.tailGlow.material.opacity = 0.18 + 0.16 * (1 - pulse);
+      const tailScale = 0.9 + pulse * 0.25;
+      ghost.tailGlow.scale.set(tailScale, tailScale, 1);
     }
 
     // Burung hantu terbang.
@@ -4546,7 +4602,8 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
           y: Number(g.group.position.y.toFixed(2)),
           z: Number(g.group.position.z.toFixed(2)),
           scale: g.baseScale,
-          broom: true,
+          ghost: true,
+          broom: false,
         })),
         owls: owls.map((o) => ({ x: Number(o.group.position.x.toFixed(2)), y: Number(o.group.position.y.toFixed(2)), z: Number(o.group.position.z.toFixed(2)) })),
         cats: [
