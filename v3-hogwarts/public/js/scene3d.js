@@ -430,34 +430,34 @@ function drawPortalTeamIcon(ctx, teamId, cx, cy, r) {
   ctx.restore();
 }
 
-/** Papan nama di atas setiap portal tim (teks besar + ikon). */
+/** Papan nama di bawah setiap portal tim (teks besar + ikon). */
 function createPortalLabelTexture(teamId) {
   const team = TEAM_SCENE[teamId] || TEAM_SCENE.gryffindor;
-  const c = makeCanvas(560, 124);
+  const c = makeCanvas(600, 128);
   const ctx = c.getContext('2d');
-  const bg = ctx.createLinearGradient(0, 0, 560, 0);
+  const bg = ctx.createLinearGradient(0, 0, 600, 0);
   bg.addColorStop(0, teamId === 'death' ? '#1b0c2f' : '#0d1336');
   bg.addColorStop(0.5, teamId === 'death' ? '#24103f' : '#101a45');
   bg.addColorStop(1, teamId === 'death' ? '#120a22' : '#090e2b');
   ctx.fillStyle = bg;
-  roundRectPath(ctx, 5, 6, 550, 112, 26);
+  roundRectPath(ctx, 5, 6, 590, 116, 26);
   ctx.fill();
   ctx.lineWidth = 7;
   ctx.strokeStyle = team.portal;
-  roundRectPath(ctx, 5, 6, 550, 112, 26);
+  roundRectPath(ctx, 5, 6, 590, 116, 26);
   ctx.stroke();
   ctx.lineWidth = 2.5;
   ctx.strokeStyle = hexToRgba(team.portalAccent, 0.72);
-  roundRectPath(ctx, 16, 17, 528, 90, 17);
+  roundRectPath(ctx, 15, 17, 570, 94, 17);
   ctx.stroke();
-  drawPortalTeamIcon(ctx, teamId, 62, 62, 35);
+  drawPortalTeamIcon(ctx, teamId, 58, 64, 32);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = teamId === 'royal' ? '#ffe6ae' : teamId === 'death' ? '#d9ffd0' : '#fff7e8';
   ctx.shadowColor = hexToRgba(team.portal, 0.85);
   ctx.shadowBlur = 14;
-  fitText(ctx, team.label.toUpperCase(), 404, 52, '800 {size}px "Cinzel", Georgia, serif');
-  ctx.fillText(team.label.toUpperCase(), 112, 65);
+  fitText(ctx, team.label.toUpperCase(), 476, 66, '800 {size}px "Cinzel", Georgia, serif');
+  ctx.fillText(team.label.toUpperCase(), 104, 67);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
@@ -824,32 +824,31 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
   scene.fog = new THREE.Fog(0x0a1030, 36, 96);
 
   // ── Konstanta tata letak dunia ─────────────────────────────────────────────
-  // 6 portal tim disusun 3 kolom × 2 baris di fasad depan istana:
-  // baris atas   : Gryffindor (kiri), Hufflepuff (tengah), Slytherin (kanan)
-  // baris bawah  : Ravenclaw (kiri), Royal Champion (tengah), Death Eaters (kanan)
-  const PORTAL_COLS = [-2.55, 0.5, 3.25];
-  const PORTAL_TOP_Y = 2.98;
-  const PORTAL_BOTTOM_Y = 0.12;
+  // 6 portal tim berderet membentuk SETENGAH LINGKARAN (arcade pelangi) di fasad istana:
+  // kaki kiri  : Gryffindor (bawah) → Hufflepuff (tengah) → Slytherin (puncak kiri)
+  // kaki kanan : Ravenclaw (puncak kanan) → Royal Champion (tengah) → Death Eaters (bawah)
+  const PORTAL_SCALE = 0.58;
   const PORTAL_LAYOUT = {
-    gryffindor: { x: PORTAL_COLS[0], baseY: PORTAL_TOP_Y, row: 'top', col: 0 },
-    hufflepuff: { x: PORTAL_COLS[1], baseY: PORTAL_TOP_Y, row: 'top', col: 1 },
-    slytherin: { x: PORTAL_COLS[2], baseY: PORTAL_TOP_Y, row: 'top', col: 2 },
-    ravenclaw: { x: PORTAL_COLS[0], baseY: PORTAL_BOTTOM_Y, row: 'bottom', col: 0 },
-    royal: { x: PORTAL_COLS[1], baseY: PORTAL_BOTTOM_Y, row: 'bottom', col: 1 },
-    death: { x: PORTAL_COLS[2], baseY: PORTAL_BOTTOM_Y, row: 'bottom', col: 2 },
+    gryffindor: { x: -2.74, baseY: 0.7, row: 'outer', col: 0 },
+    hufflepuff: { x: -1.69, baseY: 2.65, row: 'mid', col: 1 },
+    slytherin: { x: -0.64, baseY: 4.6, row: 'crown', col: 2 },
+    ravenclaw: { x: 1.16, baseY: 4.6, row: 'crown', col: 3 },
+    royal: { x: 2.21, baseY: 2.65, row: 'mid', col: 4 },
+    death: { x: 3.26, baseY: 0.7, row: 'outer', col: 5 },
   };
-  const PORTAL_GEOM = { openR: 0.7, archR: 0.9, springY: 0.95, labelY: 2.52, zFront: 0.18 };
-  const FACADE = { cx: 0.4, z: -0.5, topY: 6.02, width: 11.6 };
+  const PORTAL_GEOM = { openR: 0.7, archR: 0.9, springY: 0.95, zFront: 0.18 };
+  const PORTAL_LABEL = { width: 1.7, height: 0.363, offsetY: -0.38, z: 0.46 };
+  const FACADE = { cx: 0.26, z: -0.5, archR: 4.66, archCy: 2.4, topY: 7.06, width: 9.32 };
   const DAIS = { x: 0.5, z: 2.35, topY: 0.24, radius: 0.95 };
   const LOOP = { cx: 0.5, cz: 2.35, rx: 2.65, rz: 0.96 };
   const SORT_SPOT = new THREE.Vector3(DAIS.x, DAIS.topY, DAIS.z + 0.06);
   const SORT_HAT_POS = new THREE.Vector3(DAIS.x, 3.5, DAIS.z + 0.02);
   const STAGE = { x: 1.05, z: 5.35, top: 0.95, rx: 3.0, rz: 1.8, speed: 0.62 };
-  const HEADMASTER_HOME = { x: -4.28, y: 0, z: 3.7, rotY: 0.17, scale: 1.02 };
+  const HEADMASTER_HOME = { x: -4.58, y: 0, z: 3.7, rotY: 0.17, scale: 1.02 };
   const CAM_BASE = new THREE.Vector3(-1.05, 4.72, 16.9);
   const CAM_TARGET = new THREE.Vector3(-0.55, 3.05, 0.1);
   const CAM_CLOSE_POS = new THREE.Vector3(-2.05, 4.78, 10.35);
-  const CAM_CLOSE_TARGET = new THREE.Vector3(-4.22, 3.95, 3.72);
+  const CAM_CLOSE_TARGET = new THREE.Vector3(-4.52, 3.95, 3.72);
   const STAGE_CAM_POS = new THREE.Vector3(STAGE.x, 6.35, 20.35);
   const STAGE_CAM_TARGET = new THREE.Vector3(STAGE.x, 3.75, 5.2);
   const STAGE_FADE_SEC = 1.05;
@@ -1474,39 +1473,48 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
 
   scene.add(castleRoot);
 
-  // ── Fasad 6 portal tim + halaman Sortir ───────────────────────────────────
-  // Bukan lagi satu gerbang: enam portal bercahaya warna tim tersusun 3×2 di fasad istana.
+  // ── Fasad istana: gerbang pelengkung setengah lingkaran + 6 portal tim ─────
+  // Enam portal berderet membentuk setengah lingkaran (arcade pelangi): kaki kiri-kanan rendah,
+  // naik ke puncak di tengah, dengan papan nama HOGWARTS di puncak lengkungan.
   const gateRoot = new THREE.Group();   // dinamis: pusaran, cincin, glow tiap portal
   const gateStatic = new THREE.Group(); // statis: fasad, bingkai batu, papan nama
   scene.add(gateRoot, gateStatic);
 
-  // 1) Fasad batu belakang & ornamen.
-  addMesh(gateStatic, boxGeo(FACADE.width, FACADE.topY, 0.9), mat(0x232b58, { roughness: 0.92, emissive: 0x090f2e, emissiveIntensity: 0.45 }), FACADE.cx, FACADE.topY / 2, FACADE.z, { cast: true, receive: true });
-  addMesh(gateStatic, boxGeo(FACADE.width + 0.5, 0.34, 1.2), castleTrim, FACADE.cx, FACADE.topY + 0.08, FACADE.z + 0.08, { cast: false });
-  addMesh(gateStatic, boxGeo(FACADE.width + 0.3, 0.32, 1.1), stoneDark, FACADE.cx, 0.16, FACADE.z + 0.05, { cast: false, receive: true });
-  for (let i = 0; i < 14; i += 1) {
-    addMesh(gateStatic, boxGeo(0.56, 0.44, 0.95), stoneDark, -5.05 + i * 0.84, FACADE.topY + 0.4, FACADE.z, { cast: false });
+  // 1) Dinding pelengkung setengah lingkaran + lis emas + batu mahkota.
+  {
+    const R = FACADE.archR;
+    const wallShape = new THREE.Shape();
+    wallShape.moveTo(-R, 0);
+    wallShape.lineTo(R, 0);
+    wallShape.lineTo(R, FACADE.archCy);
+    wallShape.absarc(0, FACADE.archCy, R, 0, Math.PI, false);
+    wallShape.lineTo(-R, 0);
+    const wallGeo = new THREE.ShapeGeometry(wallShape, 40);
+    const wallMat = mat(0x232b58, { roughness: 0.92, emissive: 0x090f2e, emissiveIntensity: 0.45 });
+    const wallFrontZ = FACADE.z + 0.45;
+    addMesh(gateStatic, wallGeo, wallMat, FACADE.cx, 0, wallFrontZ, { cast: false, receive: true });
+    // Lis batu & emas mengikuti lengkungan setengah lingkaran.
+    addMesh(gateStatic, new THREE.TorusGeometry(R - 0.26, 0.22, 10, 64, Math.PI), castleTrim, FACADE.cx, FACADE.archCy, wallFrontZ + 0.06, { cast: false });
+    addMesh(gateStatic, new THREE.TorusGeometry(R + 0.02, 0.12, 10, 64, Math.PI), goldMat, FACADE.cx, FACADE.archCy, wallFrontZ + 0.1, { cast: false });
+    // Batu-batu mahkota (voussoir) di sepanjang lengkungan luar.
+    for (let deg = 6; deg <= 174; deg += 12) {
+      const a = (deg * Math.PI) / 180;
+      addMesh(gateStatic, boxGeo(0.46, 0.3, 0.54), stoneDark, FACADE.cx + Math.cos(a) * (R + 0.14), FACADE.archCy + Math.sin(a) * (R + 0.14), wallFrontZ + 0.04, { cast: false, rz: a + Math.PI / 2 });
+    }
+    // Plinth fasad & batu kunci di puncak lengkungan.
+    addMesh(gateStatic, boxGeo(R * 2 + 0.7, 0.34, 0.82), stoneDark, FACADE.cx, 0.17, wallFrontZ + 0.02, { cast: false, receive: true });
+    addMesh(gateStatic, boxGeo(1.5, 0.62, 0.72), castleTrim, FACADE.cx, FACADE.archCy + R + 0.22, wallFrontZ + 0.14, { cast: false });
+    addMesh(gateStatic, sphereGeo(0.17, 12, 10), goldMat, FACADE.cx, FACADE.archCy + R + 0.24, wallFrontZ + 0.54, { cast: false, scale: [1, 1, 0.6] });
   }
-  // Menara sudut fasad.
-  for (const [tx, th, roofC] of [[-5.6, 7.0, roofPurple], [6.4, 7.25, roofSlate]]) {
-    addMesh(gateStatic, cylGeo(0.86, 1.02, th, 14), stoneDark, tx, th / 2, FACADE.z - 0.1, { cast: false });
-    addMesh(gateStatic, new THREE.TorusGeometry(0.92, 0.12, 8, 20), castleTrim, tx, th - 0.25, FACADE.z - 0.1, { cast: false, rx: Math.PI / 2 });
-    addMesh(gateStatic, coneGeo(1.2, 2.05, 14), roofC, tx, th + 1.02, FACADE.z - 0.1, { cast: false });
-    addMesh(gateStatic, sphereGeo(0.14, 8, 6), goldMat, tx, th + 2.12, FACADE.z - 0.1, { cast: false });
-  }
-  // Pilaster batu di sela kolom portal + lentera hangat kecil.
-  for (const px of [-4.18, -1.02, 2.02, 5.05]) {
-    addMesh(gateStatic, boxGeo(0.42, 5.75, 0.55), castleTrim, px, 3.0, FACADE.z + 0.55, { cast: false });
-    addMesh(gateStatic, boxGeo(0.54, 0.34, 0.66), stoneLight, px, 5.55, FACADE.z + 0.6, { cast: false });
-    addMesh(gateStatic, boxGeo(0.54, 0.34, 0.66), stoneLight, px, 0.55, FACADE.z + 0.6, { cast: false });
-    addMesh(gateStatic, cylGeo(0.14, 0.17, 0.26, 10), basic(0xffc978), px, 4.55, FACADE.z + 0.88, { cast: false });
-    addMesh(gateStatic, coneGeo(0.23, 0.22, 4), ironMat, px, 4.82, FACADE.z + 0.88, { cast: false, ry: Math.PI / 4 });
-    const gl = makeGlowSprite(0xffbe6a, 1.7, 0.55);
-    gl.position.set(px, 4.58, FACADE.z + 0.95);
-    gateStatic.add(gl);
+  // Menara sudut mengapit fasad pelengkung.
+  for (const [tx, th, roofC] of [[-4.95, 7.05, roofPurple], [5.75, 7.2, roofSlate]]) {
+    addMesh(gateStatic, cylGeo(0.86, 1.02, th, 14), stoneDark, tx, th / 2, FACADE.z - 0.2, { cast: false });
+    addMesh(gateStatic, new THREE.TorusGeometry(0.92, 0.12, 8, 20), castleTrim, tx, th - 0.25, FACADE.z - 0.2, { cast: false, rx: Math.PI / 2 });
+    addMesh(gateStatic, coneGeo(1.2, 2.05, 14), roofC, tx, th + 1.02, FACADE.z - 0.2, { cast: false });
+    addMesh(gateStatic, sphereGeo(0.14, 8, 6), goldMat, tx, th + 2.12, FACADE.z - 0.2, { cast: false });
   }
 
-  // 2) Papan nama HOGWARTS di puncak fasad.
+  // 2) Papan nama HOGWARTS di puncak lengkungan (tepat di atas dua portal puncak).
   const signY = 6.5;
   const signZ = 0.38;
   addMesh(gateStatic, boxGeo(3.32, 0.9, 0.22), mat(0x0c1234, { roughness: 0.7, emissive: 0x060a20, emissiveIntensity: 0.42 }), FACADE.cx, signY, signZ, { cast: false });
@@ -1524,34 +1532,36 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     const team = TEAM_SCENE[teamId];
     const pg = new THREE.Group();
     pg.position.set(layout.x, layout.baseY, PORTAL_GEOM.zFront);
+    pg.scale.setScalar(PORTAL_SCALE);
     pg.userData.team = teamId;
     gateRoot.add(pg);
     const springY = PORTAL_GEOM.springY;
     const archR = PORTAL_GEOM.archR;
+    const PS = PORTAL_SCALE;
     const portalColor = team.portal;
     const portalTrimMat = mat(portalColor, { roughness: 0.38, metalness: 0.3, emissive: portalColor, emissiveIntensity: 0.8 });
     const stoneFrameMat = mat(0x5a6596, { roughness: 0.86, emissive: 0x0a1134, emissiveIntensity: 0.34 });
-    // Pilar kiri-kanan + plinth + kapital + pita warna tim.
+    // Pilar kiri-kanan + plinth + kapital + pita warna tim (bingkai batu diskalakan PORTAL_SCALE).
     for (const side of [-1, 1]) {
-      addMesh(gateStatic, boxGeo(0.68, 0.3, 0.72), stoneDark, layout.x + side * 0.95, layout.baseY + 0.15, PORTAL_GEOM.zFront - 0.05, { cast: false });
-      addMesh(gateStatic, boxGeo(0.38, 1.08, 0.44), stoneFrameMat, layout.x + side * 0.95, layout.baseY + 0.66, PORTAL_GEOM.zFront - 0.07, { cast: true });
-      addMesh(gateStatic, boxGeo(0.58, 0.22, 0.58), castleTrim, layout.x + side * 0.95, layout.baseY + 1.14, PORTAL_GEOM.zFront - 0.04, { cast: false });
-      addMesh(gateStatic, boxGeo(0.12, 0.78, 0.09), portalTrimMat, layout.x + side * 0.95, layout.baseY + 0.68, PORTAL_GEOM.zFront + 0.17, { cast: false });
-      addMesh(gateStatic, boxGeo(0.24, 0.1, 0.5), mat(team.portalAccent, { roughness: 0.4, metalness: 0.3, emissive: team.portalAccent, emissiveIntensity: 0.6 }), layout.x + side * 0.95, layout.baseY + 1.02, PORTAL_GEOM.zFront + 0.03, { cast: false });
+      addMesh(gateStatic, boxGeo(0.68 * PS, 0.3 * PS, 0.72 * PS), stoneDark, layout.x + side * 0.95 * PS, layout.baseY + 0.15 * PS, PORTAL_GEOM.zFront - 0.05 * PS, { cast: false });
+      addMesh(gateStatic, boxGeo(0.38 * PS, 1.08 * PS, 0.44 * PS), stoneFrameMat, layout.x + side * 0.95 * PS, layout.baseY + 0.66 * PS, PORTAL_GEOM.zFront - 0.07 * PS, { cast: true });
+      addMesh(gateStatic, boxGeo(0.58 * PS, 0.22 * PS, 0.58 * PS), castleTrim, layout.x + side * 0.95 * PS, layout.baseY + 1.14 * PS, PORTAL_GEOM.zFront - 0.04 * PS, { cast: false });
+      addMesh(gateStatic, boxGeo(0.12 * PS, 0.78 * PS, 0.09 * PS), portalTrimMat, layout.x + side * 0.95 * PS, layout.baseY + 0.68 * PS, PORTAL_GEOM.zFront + 0.17 * PS, { cast: false });
+      addMesh(gateStatic, boxGeo(0.24 * PS, 0.1 * PS, 0.5 * PS), mat(team.portalAccent, { roughness: 0.4, metalness: 0.3, emissive: team.portalAccent, emissiveIntensity: 0.6 }), layout.x + side * 0.95 * PS, layout.baseY + 1.02 * PS, PORTAL_GEOM.zFront + 0.03 * PS, { cast: false });
     }
     // Lengkungan batu + lis warna tim.
-    addMesh(gateStatic, new THREE.TorusGeometry(archR, 0.23, 10, 28, Math.PI), stoneFrameMat, layout.x, layout.baseY + springY, PORTAL_GEOM.zFront - 0.06, { cast: false });
-    addMesh(gateStatic, new THREE.TorusGeometry(archR - 0.07, 0.075, 8, 26, Math.PI), portalTrimMat, layout.x, layout.baseY + springY, PORTAL_GEOM.zFront + 0.17, { cast: false });
+    addMesh(gateStatic, new THREE.TorusGeometry(archR * PS, 0.23 * PS, 10, 28, Math.PI), stoneFrameMat, layout.x, layout.baseY + springY * PS, PORTAL_GEOM.zFront - 0.06 * PS, { cast: false });
+    addMesh(gateStatic, new THREE.TorusGeometry((archR - 0.07) * PS, 0.075 * PS, 8, 26, Math.PI), portalTrimMat, layout.x, layout.baseY + springY * PS, PORTAL_GEOM.zFront + 0.17 * PS, { cast: false });
     // Batu kunci + permata warna aksen.
-    addMesh(gateStatic, boxGeo(0.34, 0.46, 0.42), castleTrim, layout.x, layout.baseY + springY + archR + 0.13, PORTAL_GEOM.zFront + 0.02, { cast: false });
-    addMesh(gateStatic, sphereGeo(0.12, 12, 10), mat(team.portalAccent, { roughness: 0.3, metalness: 0.35, emissive: team.portalAccent, emissiveIntensity: 0.75 }), layout.x, layout.baseY + springY + archR + 0.14, PORTAL_GEOM.zFront + 0.28, { cast: false, scale: [1, 1, 0.55] });
+    addMesh(gateStatic, boxGeo(0.34 * PS, 0.46 * PS, 0.42 * PS), castleTrim, layout.x, layout.baseY + (springY + archR + 0.13) * PS, PORTAL_GEOM.zFront + 0.02 * PS, { cast: false });
+    addMesh(gateStatic, sphereGeo(0.12 * PS, 12, 10), mat(team.portalAccent, { roughness: 0.3, metalness: 0.35, emissive: team.portalAccent, emissiveIntensity: 0.75 }), layout.x, layout.baseY + (springY + archR + 0.14) * PS, PORTAL_GEOM.zFront + 0.28 * PS, { cast: false, scale: [1, 1, 0.55] });
 
-    // Papan nama tim di atas portal.
+    // Papan nama tim di bawah portal (di atas lengkungan batu fasad).
     const label = new THREE.Mesh(
-      planeGeo(2.04, 0.452),
+      planeGeo(PORTAL_LABEL.width, PORTAL_LABEL.height),
       new THREE.MeshBasicMaterial({ map: createPortalLabelTexture(teamId), transparent: true, depthWrite: false }),
     );
-    label.position.set(layout.x, layout.baseY + PORTAL_GEOM.labelY, PORTAL_GEOM.zFront + 0.36);
+    label.position.set(layout.x, layout.baseY + PORTAL_LABEL.offsetY, PORTAL_LABEL.z);
     label.renderOrder = 1;
     gateStatic.add(label);
 
@@ -1622,7 +1632,7 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
       phase: (hashString(teamId) % 1000) / 1000 * TAU,
       spinDir: layout.col % 2 === 0 ? 1 : -1,
       intensity: 0,
-      center: new THREE.Vector3(layout.x, layout.baseY + springY, PORTAL_GEOM.zFront + 0.2),
+      center: new THREE.Vector3(layout.x, layout.baseY + springY * PORTAL_SCALE, PORTAL_GEOM.zFront + 0.2 * PORTAL_SCALE),
     };
   }
   for (const teamId of TEAM_IDS) buildPortal(teamId, PORTAL_LAYOUT[teamId]);
@@ -1667,7 +1677,7 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
 
   // 5) Properti depan: brazier hangat di kiri-kanan halaman.
   const frontProps = new THREE.Group();
-  for (const [bx, bz] of [[-2.0, 3.85], [2.85, 3.85]]) {
+  for (const [bx, bz] of [[-0.85, 3.3], [1.85, 3.3]]) {
     addMesh(frontProps, cylGeo(0.24, 0.34, 0.16, 10), castleTrim, bx, 0.08, bz, { cast: false });
     addMesh(frontProps, cylGeo(0.05, 0.07, 1.05, 8), ironMat, bx, 0.64, bz, { cast: false });
     addMesh(frontProps, cylGeo(0.24, 0.15, 0.22, 10), ironMat, bx, 1.2, bz, { cast: false });
@@ -2025,9 +2035,9 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     g.userData = { head, tail, tail2 };
     return g;
   }
-  // Kucing hitam di cornice fasad (di atas deretan portal, dekat celah langit kiri).
+  // Kucing hitam di atas rim lengkungan fasad (kiri atas, dekat celah langit).
   const wallCat = createCat(0x181a2c, 0xe6ff7a);
-  wallCat.position.set(-3.05, FACADE.topY + 0.25, FACADE.z + 0.64);
+  wallCat.position.set(-3.38, 5.68, FACADE.z + 0.48);
   wallCat.rotation.y = 0.85;
   wallCat.scale.setScalar(0.82);
   scene.add(wallCat);
@@ -2059,9 +2069,9 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     return g;
   }
   for (const [tx, ty, tz, sc, tint, rot] of [
-    [-1.58, 0.44, 0.46, 1.0, 0x567f46, 0.4],
-    [-0.42, 0.44, 0.44, 0.9, 0x4d7244, -0.8],
-    [2.32, 0.45, 0.46, 1.05, 0x6a7a3c, 2.1],
+    [-1.6, 0.345, 0.16, 1.0, 0x567f46, 0.4],
+    [0.25, 0.345, 0.14, 0.9, 0x4d7244, -0.8],
+    [1.55, 0.345, 0.16, 1.05, 0x6a7a3c, 2.1],
   ]) {
     const toad = createToad(tint);
     toad.position.set(tx, ty, tz);
@@ -4520,18 +4530,19 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
         e.state = 'walkIn';
         e.t = 0;
         e.portalFxDone = false;
-        const isTop = layout.row === 'top';
-        e.dur = isTop ? 2.1 : 1.7;
+        // Terbang/berlari melengkung ke portal timnya: portal rendah = lompatan pendek,
+        // portal tengah/puncak = melayang naik ke lengkungan lalu tersedot ke pusaran.
+        const lift = clamp((portal.center.y - DAIS.topY) / 4.8, 0, 1);
+        e.dur = 1.62 + lift * 0.62 + (Math.abs(layout.x - DAIS.x) > 1.6 ? 0.12 : 0);
         const start = e.chibi.group.position.clone();
         const px = layout.x;
         const py = portal.center.y;
         const pz = portal.center.z;
-        const midY1 = isTop ? 1.55 : 0.6;
-        const midY2 = isTop ? 2.95 : 0.92;
+        const dxs = px - start.x;
         e.curveIn = new THREE.CatmullRomCurve3([
           start.clone(),
-          new THREE.Vector3(lerp(start.x, px, 0.42), midY1, lerp(start.z, 1.5, 0.55)),
-          new THREE.Vector3(px, midY2, 1.12),
+          new THREE.Vector3(start.x + dxs * 0.38, lerp(start.y, py, 0.44), 1.72),
+          new THREE.Vector3(start.x + dxs * 0.8, py - 0.22, 1.04),
           new THREE.Vector3(px, py, 0.62),
           new THREE.Vector3(px, py, pz - 0.05),
         ]);
