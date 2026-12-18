@@ -223,6 +223,42 @@
           <p class="composer-note">Tombol tes mengirim event gift tiruan (Royal Champion 15 menit + pesta) lewat jalur yang sama dengan gift TikTok. Nilai gift = <code>diamondCount × repeatCount × GIFT_DIAMOND_RATE_IDR</code>. Untuk menguji Royal Champion tanpa pesta, kirim komentar dengan <b>Mode Royal Champion</b> aktif atau pilih tim Royal Champion.</p>
         </section>
 
+        <section class="panel engage-panel" aria-labelledby="engageTitle">
+          <div class="panel-head">
+            <div>
+              <h2 id="engageTitle"><span class="engagement-title-ic" aria-hidden="true">⚔️</span> Duel, Voting &amp; Gift Kecil</h2>
+              <p>Gift kecil (&lt; ambang pesta) otomatis memicu efek 3D singkat: bunga/hati → taburan bintang, petir → kilat langit, combo repeat ≥ 5 → hujan meteor, lainnya → percikan warna Royal (cooldown 1,5 dtk per pengirim). Perintah chat live: <code>!vote &lt;tim&gt;</code> (polling HUD + tim untuk komentar berikutnya bila belum disebut), <code>!predict &lt;tim&gt;</code> (+3 poin Piala Asrama bila benar), <code>!duel</code>, <code>!patronus</code>, <code>!cup</code>.</p>
+            </div>
+            <span class="mini-badge" id="duelDurationBadge">Duel ±6 dtk</span>
+          </div>
+          <div class="engage-actions">
+            <button class="btn-celebration btn-engage btn-engage--duel" id="btnDuel" type="button">
+              <span class="btn-celebration-ic" aria-hidden="true">⚔️</span>
+              <span class="btn-celebration-copy"><strong>Mulai Duel Penyihir</strong><small id="duelHint">2 penyihir bertarung sihir ±6 dtk</small></span>
+            </button>
+            <button class="btn-celebration btn-engage btn-engage--bunga" id="btnGiftBunga" type="button">
+              <span class="btn-celebration-ic" aria-hidden="true">🌸</span>
+              <span class="btn-celebration-copy"><strong>Tes Gift Bunga</strong><small>taburan bintang</small></span>
+            </button>
+            <button class="btn-celebration btn-engage btn-engage--petir" id="btnGiftPetir" type="button">
+              <span class="btn-celebration-ic" aria-hidden="true">⚡</span>
+              <span class="btn-celebration-copy"><strong>Tes Gift Petir</strong><small>kilat langit</small></span>
+            </button>
+            <button class="btn-celebration btn-engage btn-engage--combo" id="btnGiftCombo" type="button">
+              <span class="btn-celebration-ic" aria-hidden="true">🌠</span>
+              <span class="btn-celebration-copy"><strong>Tes Combo 5×</strong><small>hujan meteor</small></span>
+            </button>
+          </div>
+          <div class="poll-control" id="pollControl">
+            <div class="poll-control-head">
+              <span class="poll-control-title">🗳️ <span id="pollControlQuestion">Tim mana yang menang malam ini?</span></span>
+              <span class="poll-control-total" id="pollControlTotal">0 suara</span>
+            </div>
+            <div class="poll-control-bars" id="pollControlBars" aria-label="Hasil polling tim"></div>
+          </div>
+          <p class="composer-note">Tombol <b>Mulai Duel</b> memakai <code>POST /api/test/duel</code> — pemenang dihitung dari poin Piala Asrama mingguan tim + bonus nilai gift. Gift bertema duel (Duel, Pedang, Tinju, Sarung Tangan, Perisai) juga memicu duel otomatis. Tombol gift kecil mengirim gift 1 diamond (tetap +5 poin Royal Champion). Untuk mencoba perintah chat, panggil <code>POST /api/test/chat</code> atau ketik langsung di chat TikTok saat live.</p>
+        </section>
+
         <section class="panel status-panel" aria-label="Status integrasi">
           <div class="status-grid">
             <div class="status-item" id="itemAi">

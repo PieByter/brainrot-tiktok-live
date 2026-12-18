@@ -1326,3 +1326,69 @@ body.control-body::before {
 .clip-btn.is-busy { opacity: 0.65; pointer-events: none; }
 .clip-btn.is-busy svg { animation: clipPulse 0.9s ease-in-out infinite alternate; }
 @keyframes clipPulse { from { opacity: 0.45; transform: scale(0.94); } to { opacity: 1; transform: scale(1.06); } }
+
+/* ENGAGE: duel, voting & gift kecil */
+.engagement-title-ic { font-size: 20px; line-height: 1; }
+.engage-panel code { background: rgba(245, 199, 107, 0.09); border-color: rgba(245, 199, 107, 0.16); color: #ffe0a0; }
+.engage-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.btn-engage--duel {
+  background: linear-gradient(135deg, rgba(109, 40, 110, 0.66), rgba(208, 74, 74, 0.52) 58%, rgba(255, 179, 71, 0.36));
+  border-color: rgba(255, 170, 150, 0.55);
+  box-shadow: 0 8px 22px rgba(90, 20, 50, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.btn-engage--bunga {
+  background: linear-gradient(135deg, rgba(214, 74, 128, 0.58), rgba(245, 199, 107, 0.38));
+  border-color: rgba(255, 190, 210, 0.5);
+  box-shadow: 0 8px 22px rgba(120, 30, 70, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.btn-engage--petir {
+  background: linear-gradient(135deg, rgba(44, 92, 190, 0.58), rgba(140, 100, 230, 0.48));
+  border-color: rgba(160, 200, 255, 0.52);
+  box-shadow: 0 8px 22px rgba(24, 48, 120, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.btn-engage--combo {
+  background: linear-gradient(135deg, rgba(86, 46, 170, 0.62), rgba(214, 92, 190, 0.48));
+  border-color: rgba(210, 170, 255, 0.55);
+  box-shadow: 0 8px 22px rgba(56, 24, 120, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.poll-control {
+  margin-top: 11px;
+  padding: 10px 12px;
+  border-radius: 15px;
+  border: 1.5px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.poll-control-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.poll-control-title { font-size: 12.5px; font-weight: 900; color: #ffe4a3; }
+.poll-control-total { font-size: 11px; font-weight: 800; color: rgba(255, 244, 221, 0.55); white-space: nowrap; }
+.poll-control-bars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.poll-control-team {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px 8px 6px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.03);
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+.poll-control-team.is-leading {
+  border-color: rgba(255, 205, 95, 0.65);
+  background: rgba(255, 205, 95, 0.1);
+}
+.poll-control-top { display: flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 800; color: rgba(255, 244, 221, 0.82); min-width: 0; }
+.poll-control-top span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.poll-control-top b { margin-left: auto; font-family: var(--font-display, 'Bungee', sans-serif); font-size: 11px; color: #fff6e2; }
+.poll-control-bar { height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.poll-control-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--team-color, #ffd166), var(--team-accent, #fff3c4)); transition: width 0.35s ease; }
+.toast[data-tone="gift"] { border-color: rgba(255, 190, 120, 0.65); }
+.toast[data-tone="vote"] { border-color: rgba(139, 200, 255, 0.6); }
+.toast[data-tone="predict"] { border-color: rgba(190, 150, 255, 0.65); }
+.toast[data-tone="patronus"] { border-color: rgba(170, 215, 255, 0.65); }
+@media (max-width: 640px) {
+  .engage-actions { grid-template-columns: 1fr; }
+  .poll-control-bars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

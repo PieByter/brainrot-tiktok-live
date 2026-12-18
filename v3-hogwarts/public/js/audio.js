@@ -25,15 +25,27 @@ const TEAM_ARPEGGIOS = {
   death: [220.0, 261.63, 311.13, 369.99, 440.0, 523.25],
 };
 
-export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serverTts = true } = {}) {
+export function createAudioKit({
+  sfx = true,
+  tts = true,
+  ttsPrefetch = tts,
+  serverTts = true,
+  record = false,
+  monitor = true,
+  browserTts = true,
+} = {}) {
   let ctx = null;
   let master = null;
+  let ttsGain = null;
+  let recordDest = null;
   let noiseBuffer = null;
   let voices = [];
   let currentAudio = null;
   let currentAudioStop = null;
   let serverTtsEnabled = serverTts !== false;
   const serverTtsCache = new Map();
+  // `record` = bus audio terpisah untuk klip (WebAudio MediaStreamDestination) meski monitor dimatikan.
+  const audioBusEnabled = () => Boolean(sfx || record);
 
   function setServerTts(enabled) {
     serverTtsEnabled = enabled !== false;
@@ -58,8 +70,20 @@ export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serv
 
   // ── Web Audio (SFX) ──────────────────────────────────────────────────────
 
+  function ensureRecordDest() {
+    if (recordDest || !ctx) return recordDest;
+    try {
+      recordDest = ctx.createMediaStreamDestination();
+      master.connect(recordDest);
+      if (ttsGain) ttsGain.connect(recordDest);
+    } catch {
+      recordDest = null;
+    }
+    return recordDest;
+  }
+
   function ensureContext() {
-    if (!sfx) return null;
+    if (!audioBusEnabled()) return null;
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
@@ -67,7 +91,13 @@ export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serv
         ctx = new AudioCtx();
         master = ctx.createGain();
         master.gain.value = 0.55;
-        master.connect(ctx.destination);
+        ttsGain = ctx.createGain();
+        ttsGain.gain.value = 1;
+        if (monitor) {
+          master.connect(ctx.destination);
+          ttsGain.connect(ctx.destination);
+        }
+        if (record) ensureRecordDest();
         noiseBuffer = createNoiseBuffer(ctx);
       }
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
@@ -75,6 +105,15 @@ export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serv
     } catch {
       return null;
     }
+  }
+
+  /** Stream audio (SFX + TTS server) untuk digabung ke rekaman klip; null bila WebAudio tidak tersedia. */
+  function getRecordStream() {
+    if (!sfx && !record) return null;
+    const c = ensureContext();
+    if (!c) return null;
+    const dest = ensureRecordDest();
+    return dest ? dest.stream : null;
   }
 
   function unlock() {
@@ -186,10 +225,59 @@ export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serv
 
   /** Mainkan efek suara keputusan. `decision` = allow | reject | ban; `team` menentukan arpeggio allow. */
   function playDecision(decision, team = null) {
-    if (!sfx) return;
+    if (!audioBusEnabled()) return;
     if (decision === 'allow') playAllow(team || 'gryffindor');
     else if (decision === 'ban') playBan();
     else playReject();
+  }
+
+  // ── Efek suara fitur engagement (gift kecil, duel, patronus) ─────────────
+  function playGiftEffect(kind = 'sparkle') {
+    if (!audioBusEnabled()) return;
+    if (kind === 'stars') {
+      [1318.51, 1567.98, 2093.0, 2637.02].forEach((freq, i) => tone(freq, i * 0.06, 0.34, { type: 'sine', gain: 0.055 }));
+      noise(0, 0.22, { gain: 0.045, freq: 5200, q: 0.9, type: 'highpass' });
+      return;
+    }
+    if (kind === 'lightning') {
+      noise(0, 0.32, { gain: 0.2, freq: 1800, freqTo: 160, q: 0.55, type: 'lowpass' });
+      tone(148, 0, 0.26, { type: 'sawtooth', gain: 0.11, slideTo: 62, filterFreq: 600 });
+      tone(1568, 0.02, 0.12, { type: 'square', gain: 0.03, filterFreq: 1900 });
+      return;
+    }
+    if (kind === 'meteor') {
+      noise(0, 0.62, { gain: 0.12, freq: 2600, freqTo: 320, q: 0.8 });
+      [1046.5, 880.0, 739.99, 587.33].forEach((freq, i) => tone(freq, i * 0.07, 0.36, { type: 'triangle', gain: 0.055 }));
+      return;
+    }
+    [783.99, 987.77, 1318.51, 1567.98].forEach((freq, i) => tone(freq, i * 0.05, 0.3, { type: 'triangle', gain: 0.06 }));
+  }
+
+  function playDuelStart() {
+    if (!audioBusEnabled()) return;
+    noise(0, 0.28, { gain: 0.14, freq: 480, freqTo: 2400, q: 0.8 });
+    [196.0, 246.94, 293.66].forEach((freq, i) => tone(freq, 0.05 + i * 0.08, 0.3, { type: 'sawtooth', gain: 0.07, filterFreq: 900 }));
+    tone(587.33, 0.32, 0.4, { type: 'triangle', gain: 0.09 });
+    tone(880.0, 0.4, 0.45, { type: 'triangle', gain: 0.07 });
+  }
+
+  function playDuelWin() {
+    if (!audioBusEnabled()) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      tone(freq, i * 0.085, 0.42, { type: 'triangle', gain: 0.12 });
+      tone(freq * 2, i * 0.085 + 0.012, 0.26, { type: 'sine', gain: 0.04 });
+    });
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq) => tone(freq, 0.42, 0.7, { type: 'sine', gain: 0.05 }));
+    noise(0.42, 0.35, { gain: 0.05, freq: 5200, q: 0.9, type: 'highpass' });
+  }
+
+  function playPatronus() {
+    if (!audioBusEnabled()) return;
+    [523.25, 783.99, 1046.5, 1567.98].forEach((freq, i) => {
+      tone(freq, i * 0.07, 0.9, { type: 'sine', gain: 0.055 });
+      tone(freq * 1.5, i * 0.07 + 0.04, 0.7, { type: 'triangle', gain: 0.022 });
+    });
+    noise(0, 0.5, { gain: 0.04, freq: 4200, q: 0.7, type: 'highpass' });
   }
 
   // ── Text-to-Speech ───────────────────────────────────────────────────────
@@ -271,6 +359,25 @@ export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serv
         stopCurrentAudio();
         const audio = new Audio(objectUrl);
         currentAudio = audio;
+        // Rute audio TTS lewat WebAudio (monitor + bus rekaman klip) bila konteks tersedia.
+        const routeCtx = ensureContext();
+        let routed = false;
+        if (routeCtx && ttsGain) {
+          try {
+            const source = routeCtx.createMediaElementSource(audio);
+            source.connect(ttsGain);
+            routed = true;
+          } catch {
+            routed = false;
+          }
+        }
+        if (!routed && !monitor) {
+          // Mode senyap tanpa WebAudio: jangan putar suara yang tidak bisa direkam.
+          currentAudio = null;
+          currentAudioStop = null;
+          resolve(false);
+          return;
+        }
         let settled = false;
         let rafId = 0;
         let durationReported = false;
@@ -411,6 +518,7 @@ export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serv
     cancelSpeech();
     const played = await playServerTts(text, decision, hooks);
     if (played) return true;
+    if (!browserTts) return false;
     return speakBrowser(text, decision, hooks);
   }
 
@@ -420,7 +528,7 @@ export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serv
    * - ball (Royal Ball): waltz anggun 3/4 dengan harpa, selo, dan kilau lonceng.
    */
   function playCelebration(tier = 'spell', durationMs = 9000) {
-    if (!sfx) return false;
+    if (!audioBusEnabled()) return false;
     const c = ensureContext();
     if (!c) return false;
     const total = Math.min(22000, Math.max(2000, Number(durationMs) || 9000)) / 1000;
@@ -500,9 +608,14 @@ export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serv
     playReject,
     playBan,
     playCelebration,
+    playGiftEffect,
+    playDuelStart,
+    playDuelWin,
+    playPatronus,
     speakSpeech,
     cancelSpeech,
     prefetch,
     estimateSpeechMs,
+    getRecordStream,
   };
 }

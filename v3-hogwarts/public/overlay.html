@@ -62,6 +62,18 @@
           <div class="celebration-progress"><i></i></div>
         </div>
 
+        <!-- Banner Duel Penyihir (gift duel / !duel / control room) -->
+        <div class="duel-banner" id="duelBanner" aria-hidden="true" hidden>
+          <span class="duel-emoji duel-emoji--left" aria-hidden="true">⚔️</span>
+          <span class="duel-emoji duel-emoji--right" aria-hidden="true">🪄</span>
+          <div class="duel-title" id="duelTitle">DUEL PENYIHIR!</div>
+          <div class="duel-sub" id="duelSub">@penantang vs @lawan</div>
+          <div class="duel-progress"><i></i></div>
+        </div>
+
+        <!-- Toast kecil event (gift kecil, perintah chat, patronus) -->
+        <div class="event-toast" id="eventToast" role="status" aria-live="polite" aria-hidden="true" hidden></div>
+
         <!-- ══════════ UI atas ══════════ -->
         <header class="brand">
           <div class="brand-crest" aria-hidden="true">
@@ -122,6 +134,13 @@
             </div>
           </div>
           <div class="cup-bars" id="cupBars"></div>
+        </section>
+
+        <!-- ══════════ Polling tim (perintah chat !vote) ══════════ -->
+        <section class="poll-strip" id="pollStrip" aria-label="Polling tim Hogwarts">
+          <div class="poll-q">🗳️ <b id="pollQuestion">Tim mana yang menang malam ini?</b><span class="poll-hint">ketik <code>!vote &lt;tim&gt;</code> di chat</span></div>
+          <div class="poll-chips" id="pollChips"></div>
+          <div class="poll-total" id="pollTotal">0 suara</div>
         </section>
 
         <!-- ══════════ Papan penyihir, peta tim & hall of shame ══════════ -->

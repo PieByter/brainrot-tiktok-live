@@ -114,6 +114,15 @@ const el = {
   celebrationRateBadge: $('celebrationRateBadge'),
   celebrationSpellHint: $('celebrationSpellHint'),
   celebrationBallHint: $('celebrationBallHint'),
+  btnDuel: $('btnDuel'),
+  duelHint: $('duelHint'),
+  duelDurationBadge: $('duelDurationBadge'),
+  btnGiftBunga: $('btnGiftBunga'),
+  btnGiftPetir: $('btnGiftPetir'),
+  btnGiftCombo: $('btnGiftCombo'),
+  pollControlQuestion: $('pollControlQuestion'),
+  pollControlTotal: $('pollControlTotal'),
+  pollControlBars: $('pollControlBars'),
   toast: $('toast'),
 };
 
@@ -162,6 +171,10 @@ const state = {
   teamNext: 'auto',
   lastNonRoyalTeam: 'auto',
   celebrationBusy: false,
+  duelBusy: false,
+  giftFxBusy: false,
+  duelEnabled: true,
+  poll: { question: 'Tim mana yang menang malam ini?', total: 0, counts: {}, updatedAt: null },
   playedSpeechIds: new Set(),
   playedRevealIds: new Set(),
   playedCelebrationIds: new Set(),
@@ -376,6 +389,7 @@ function applyStatus(status) {
 
   if (status.queue) applyQueue(status.queue);
   applyCelebrationStatus(status.celebration);
+  applyEngageStatus(status);
 }
 
 // ── Riwayat keputusan ──────────────────────────────────────────────────────
@@ -463,6 +477,148 @@ async function handleCelebrationTest(tier) {
   } finally {
     state.celebrationBusy = false;
     updateCelebrationButtons();
+  }
+}
+
+// ── Duel Penyihir, polling tim & tes gift kecil ────────────────────────────
+
+const POLL_TEAMS = ['gryffindor', 'hufflepuff', 'slytherin', 'ravenclaw', 'royal', 'death'];
+const pollControlEls = new Map();
+
+function buildPollControl() {
+  if (!el.pollControlBars) return;
+  const fragment = document.createDocumentFragment();
+  for (const teamId of POLL_TEAMS) {
+    const meta = TEAM_META[teamId];
+    const cell = document.createElement('div');
+    cell.className = 'poll-control-team';
+    cell.dataset.team = teamId;
+    cell.style.setProperty('--team-color', meta.color);
+    cell.style.setProperty('--team-accent', meta.accent);
+    const top = document.createElement('div');
+    top.className = 'poll-control-top';
+    const name = document.createElement('span');
+    name.textContent = `${meta.emblem} ${meta.label}`;
+    const count = document.createElement('b');
+    count.textContent = '0';
+    top.append(name, count);
+    const bar = document.createElement('div');
+    bar.className = 'poll-control-bar';
+    const fill = document.createElement('i');
+    bar.append(fill);
+    cell.append(top, bar);
+    fragment.appendChild(cell);
+    pollControlEls.set(teamId, { cell, count, fill });
+  }
+  el.pollControlBars.replaceChildren(fragment);
+}
+
+function applyPoll(rawPoll) {
+  const data = rawPoll && typeof rawPoll === 'object' ? rawPoll : {};
+  const counts = {};
+  let total = 0;
+  let max = 0;
+  for (const teamId of POLL_TEAMS) {
+    counts[teamId] = Math.max(0, Math.floor(Number(data.counts?.[teamId]) || 0));
+    total += counts[teamId];
+    max = Math.max(max, counts[teamId]);
+  }
+  const reportedTotal = Math.max(0, Math.floor(Number(data.total) || 0));
+  state.poll = {
+    question: String(data.question || 'Tim mana yang menang malam ini?'),
+    total: Math.max(reportedTotal, total),
+    counts,
+    updatedAt: Number.isFinite(Number(data.updatedAt)) ? Number(data.updatedAt) : null,
+  };
+  if (el.pollControlQuestion) el.pollControlQuestion.textContent = state.poll.question;
+  if (el.pollControlTotal) el.pollControlTotal.textContent = `${state.poll.total} suara`;
+  pollControlEls.forEach((els, teamId) => {
+    const value = counts[teamId];
+    els.count.textContent = String(value);
+    els.fill.style.width = max > 0 ? `${Math.max(value > 0 ? 6 : 0, Math.round((value / max) * 100))}%` : '0%';
+    els.cell.classList.toggle('is-leading', max > 0 && value === max);
+  });
+}
+
+function applyEngageStatus(status) {
+  if (!status) return;
+  const duelInfo = status.duel || {};
+  state.duelEnabled = duelInfo.enabled !== false;
+  const seconds = Math.max(2, Math.round((Number(duelInfo.durationMs) || 6000) / 100) / 10);
+  if (el.duelDurationBadge) el.duelDurationBadge.textContent = `Duel ±${seconds} dtk`;
+  if (el.duelHint) el.duelHint.textContent = state.duelEnabled ? `2 penyihir bertarung sihir ±${seconds} dtk` : 'Duel dinonaktifkan (DUEL_ENABLED=false)';
+  if (el.btnDuel) el.btnDuel.disabled = state.duelBusy || !state.duelEnabled;
+  if (status.poll) applyPoll(status.poll);
+  const fxSeconds = (Math.max(0, Number(status.giftEffects?.cooldownMs) || 1500) / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 });
+  const when = (button, title) => {
+    if (button) button.title = `Gift kecil memicu efek 3D (cooldown ${fxSeconds} dtk/pengirim): ${title}`;
+  };
+  when(el.btnGiftBunga, 'bunga/hati → taburan bintang');
+  when(el.btnGiftPetir, 'petir → kilat langit');
+  when(el.btnGiftCombo, 'combo 5× → hujan meteor');
+}
+
+async function handleDuelTest() {
+  if (state.duelBusy) return;
+  if (!state.duelEnabled) {
+    showToast('Duel Penyihir dinonaktifkan (DUEL_ENABLED=false di .env).', 'error');
+    return;
+  }
+  state.duelBusy = true;
+  applyEngageStatus(state.status);
+  try {
+    const data = await requestJson('/api/test/duel', {
+      username: 'harry_duel',
+      opponent: 'draco_duel',
+      teamA: 'gryffindor',
+      teamB: 'slytherin',
+      reason: 'control',
+    });
+    if (data.state) applyState(data.state, { animate: true });
+    const duel = data.duel;
+    if (duel) {
+      showToast(
+        `⚔️ Duel Penyihir! @${duel.challenger.username} (${duel.challenger.teamLabel}) vs @${duel.opponent.username} (${duel.opponent.teamLabel}) — pemenang: @${duel.winnerUsername} (${duel.scores.challenger}–${duel.scores.opponent})`,
+        'duel',
+      );
+    }
+  } catch (error) {
+    showToast(error?.message || 'Gagal memulai Duel Penyihir.', 'error');
+  } finally {
+    state.duelBusy = false;
+    applyEngageStatus(state.status);
+  }
+}
+
+async function handleGiftFxTest(kind) {
+  if (state.giftFxBusy) return;
+  const configs = {
+    bunga: { giftName: 'Bunga', repeatCount: 1 },
+    petir: { giftName: 'Petir', repeatCount: 1 },
+    combo: { giftName: 'Mawar', repeatCount: 5 },
+  };
+  const config = configs[kind];
+  if (!config) return;
+  state.giftFxBusy = true;
+  try {
+    const data = await requestJson('/api/test/gift', {
+      username: `tamu_${kind}_${Math.floor(Math.random() * 900) + 100}`,
+      giftName: config.giftName,
+      diamondCount: 1,
+      repeatCount: config.repeatCount,
+    });
+    if (data.state) applyState(data.state, { animate: true });
+    if (data.giftEffect) {
+      showToast(data.giftEffect.description, 'gift');
+    } else if (data.giftEffectSuppressed) {
+      showToast('Efek gift kecil masih cooldown untuk pengirim ini — tunggu ±1,5 dtk.', 'error');
+    } else if (data.gift) {
+      showToast(`Gift ${data.gift.giftName} terkirim (efek kecil dilewati karena pesta/duel prioritas).`);
+    }
+  } catch (error) {
+    showToast(error?.message || 'Gagal mengirim gift tes.', 'error');
+  } finally {
+    state.giftFxBusy = false;
   }
 }
 
@@ -832,6 +988,7 @@ function connectSocket() {
         applyStatus(message.status);
         syncThemeButtons(message.status.theme);
       }
+      if (message.poll) applyPoll(message.poll);
       if (message.queue) applyQueue(message.queue);
       if (message.state) applyState(message.state, { animate: false });
     } else if (message.type === 'status') {
@@ -841,6 +998,8 @@ function connectSocket() {
       syncThemeButtons(message.theme);
     } else if (message.type === 'queue') {
       applyQueue(message.queue);
+    } else if (message.type === 'poll') {
+      applyPoll(message.poll);
     } else if (message.type === 'state') {
       applyState(message.state, { animate: true });
     } else if (message.type === 'decision') {
@@ -856,6 +1015,16 @@ function connectSocket() {
       showToast(
         `${celebration.label || 'PESTA'}! @${celebration.username} kirim ${celebration.giftName || 'gift'} (${formatRupiah(celebration.amountIdr)}) • ${celebration.tier === 'ball' ? 'Royal Ball' : 'Pesta Sihir'} ${Math.round((Number(celebration.durationMs) || 9000) / 1000)} dtk!${cupBonus}`,
         'celebration',
+      );
+    } else if (message.type === 'giftEffect' && message.effect) {
+      showToast(message.effect.description || '✨ Efek gift kecil terpicu!', 'gift');
+    } else if (message.type === 'chatCommand' && message.text) {
+      showToast(String(message.text), message.ok === false ? 'error' : 'info');
+    } else if (message.type === 'duel' && message.duel) {
+      const duel = message.duel;
+      showToast(
+        `⚔️ Duel Penyihir! @${duel.challenger?.username} (${duel.challenger?.teamLabel}) vs @${duel.opponent?.username} (${duel.opponent?.teamLabel}) — pemenang: @${duel.winnerUsername} (${duel.challenger?.score}–${duel.opponent?.score})`,
+        'duel',
       );
     }
   });
@@ -945,6 +1114,10 @@ el.btnSound.addEventListener('click', handleSoundToggle);
 el.btnClip?.addEventListener('click', handleClipRequest);
 el.btnCelebrationSpell?.addEventListener('click', () => handleCelebrationTest('spell'));
 el.btnCelebrationBall?.addEventListener('click', () => handleCelebrationTest('ball'));
+el.btnDuel?.addEventListener('click', handleDuelTest);
+el.btnGiftBunga?.addEventListener('click', () => handleGiftFxTest('bunga'));
+el.btnGiftPetir?.addEventListener('click', () => handleGiftFxTest('petir'));
+el.btnGiftCombo?.addEventListener('click', () => handleGiftFxTest('combo'));
 
 // ── Klip cepat 15 detik terakhir dari preview (rolling recorder di overlay) ──
 
@@ -969,6 +1142,8 @@ function handleClipRequest() {
   const requestId = `clip-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   state.pendingClipRequestId = requestId;
   clearTimeout(state.clipTimeoutTimer);
+  // Buka kunci audio preview agar bus rekaman (SFX + TTS) ikut masuk ke klip.
+  frame.contentWindow.postMessage({ type: 'hogwarts:unlock-audio' }, window.location.origin);
   frame.contentWindow.postMessage({ type: 'hogwarts:clip-request', requestId }, window.location.origin);
   showToast('🎬 Menyiapkan klip 15 detik terakhir dari preview…');
   if (el.btnClip) el.btnClip.classList.add('is-busy');
@@ -1013,7 +1188,10 @@ window.addEventListener('message', (event) => {
     data.type !== 'hogwarts:speak' &&
     data.type !== 'hogwarts:reveal' &&
     data.type !== 'hogwarts:celebration' &&
-    data.type !== 'hogwarts:cut'
+    data.type !== 'hogwarts:cut' &&
+    data.type !== 'hogwarts:duel' &&
+    data.type !== 'hogwarts:gift-effect' &&
+    data.type !== 'hogwarts:patronus'
   ) {
     return;
   }
@@ -1021,6 +1199,19 @@ window.addEventListener('message', (event) => {
 
   if (data.type === 'hogwarts:cut') {
     controlAudio.cancelSpeech();
+    return;
+  }
+  if (data.type === 'hogwarts:gift-effect') {
+    controlAudio.playGiftEffect(data.kind || 'sparkle');
+    return;
+  }
+  if (data.type === 'hogwarts:patronus') {
+    controlAudio.playPatronus();
+    return;
+  }
+  if (data.type === 'hogwarts:duel') {
+    if (data.phase === 'win') controlAudio.playDuelWin();
+    else if (data.phase === 'start') controlAudio.playDuelStart();
     return;
   }
 
@@ -1067,6 +1258,8 @@ document.addEventListener('visibilitychange', () => {
 updateCharCount();
 updateSoundButton();
 updateTeamUi();
+buildPollControl();
+applyPoll(state.poll);
 renderHistory([], false);
 refreshStatus();
 connectSocket();

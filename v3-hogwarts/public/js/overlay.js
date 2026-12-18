@@ -2,6 +2,7 @@
 
 import { createAudioKit, estimateSpeechMs } from './audio.js';
 import { createHogwartsScene } from './scene3d.js';
+import { drawClipHud } from './cliphud.js';
 
 const params = new URLSearchParams(window.location.search);
 const isPreview = params.get('preview') === '1';
@@ -12,11 +13,18 @@ const STAGE_W = IS_PORTRAIT ? 1080 : 1920;
 const STAGE_H = IS_PORTRAIT ? 1920 : 1080;
 const audioDisabled = params.get('audio') === '0';
 const ttsAllowed = params.get('tts') !== '0';
+// Perekam klip (bukan /hud): audio SFX/TTS tetap dibuat ke bus rekaman walau monitor dimatikan
+// (iframe preview memakai audio=0 agar tidak dobel suara dengan control room, tapi klipnya tetap bersuara).
+const recordAudio = VIEW !== 'hud' && params.get('record') !== '0';
+const previewSilent = isPreview && audioDisabled;
 const audio = createAudioKit({
   sfx: !audioDisabled && params.get('sfx') !== '0',
-  tts: !audioDisabled && ttsAllowed,
+  tts: audioDisabled ? previewSilent && ttsAllowed : ttsAllowed,
   // Iframe preview (audio=0) tetap memanaskan cache TTS server agar control room bisa memutar suara saat reveal.
   ttsPrefetch: ttsAllowed,
+  record: recordAudio,
+  monitor: !audioDisabled,
+  browserTts: !previewSilent,
 });
 
 const TEAM_META = {
@@ -128,6 +136,13 @@ const houseCupEl = $('houseCup');
 const cupBars = $('cupBars');
 const cupWeekChamp = $('cupWeekChamp');
 const cupMonthChamp = $('cupMonthChamp');
+const pollQuestionEl = $('pollQuestion');
+const pollChipsEl = $('pollChips');
+const pollTotalEl = $('pollTotal');
+const duelBanner = $('duelBanner');
+const duelTitle = $('duelTitle');
+const duelSub = $('duelSub');
+const eventToast = $('eventToast');
 
 // ── Skala panggung: 1920×1080 (landscape) atau 1080×1920 (portrait 9:16) ────
 
@@ -177,21 +192,163 @@ function syncThemeChrome() {
 syncThemeChrome();
 setInterval(syncThemeChrome, 700);
 
-// ── Perekam klip 15 detik terakhir (rolling canvas capture → WebM) ─────────
+// ── Perekam klip 15 detik terakhir (3D + HUD + audio → WebM) ───────────────
+
+/** Snapshot data untuk menggambar HUD klip di kanvas komposisi. */
+function buildClipView() {
+  const d = currentClipDecision;
+  const phase = stage?.dataset?.phase || 'idle';
+  let revealedTeam = null;
+  if (d && phase === 'reveal' && d.decision === 'allow' && TEAM_META[d.team]) {
+    const meta = TEAM_META[d.team];
+    revealedTeam = { label: meta.label, color: meta.color, emblem: meta.emblem };
+  }
+  let outcome = null;
+  if (d) {
+    const stamp = stampContentFor(d);
+    outcome = {
+      main: outcomeLabel?.textContent || stamp.main,
+      sub: gateStampSub?.textContent || stamp.sub,
+      kicker: gateStampKicker?.textContent || stamp.kicker,
+    };
+  }
+  const source = d ? describeSource(d) : null;
+  const stats = {
+    allow: Math.max(0, Number(currentStats?.allow) || 0),
+    reject: Math.max(0, Number(currentStats?.reject) || 0),
+    ban: Math.max(0, Number(currentStats?.ban) || 0),
+  };
+  let celebration = null;
+  if (activeCelebration) {
+    celebration = {
+      type: 'celebration',
+      title: SPELL_TITLES[activeCelebration.tier] || 'PESTA SIHIR!',
+      sub: `★ @${activeCelebration.username} • ${activeCelebration.giftName} • ${formatRupiah(activeCelebration.amountIdr)}`,
+    };
+  }
+  let duel = null;
+  if (activeDuel) {
+    const c = activeDuel.challenger;
+    const o = activeDuel.opponent;
+    if (activeDuel.winnerAnnounced && activeDuel.winner) {
+      const w = activeDuel.winner;
+      duel = {
+        type: 'duel',
+        win: true,
+        title: `🏆 @${w.username} MENANG!`,
+        sub: `⚔️ ${w.emblem} ${w.teamLabel} · skor ${w.score} — @${c.username} vs @${o.username}`,
+      };
+    } else {
+      duel = {
+        type: 'duel',
+        win: false,
+        title: '⚔️ DUEL PENYIHIR!',
+        sub: `@${c.username} ${c.emblem} ${c.teamLabel} vs @${o.username} ${o.emblem} ${o.teamLabel}`,
+      };
+    }
+  }
+  const toast = overlayToast && performance.now() < overlayToast.until ? { text: overlayToast.text, tone: overlayToast.tone } : null;
+  return {
+    portrait: IS_PORTRAIT,
+    width: STAGE_W,
+    height: STAGE_H,
+    stats,
+    cup: {
+      weekPoints: cupSummary.weekPoints,
+      weekLeader: cupSummary.weekLeader,
+      monthLeader: cupSummary.monthLeader,
+      lastWeekChampion: cupSummary.lastWeekChampion,
+      lastMonthChampion: cupSummary.lastMonthChampion,
+    },
+    poll: pollState,
+    phase,
+    decision: d
+      ? {
+          username: d.username,
+          initial: d.initial,
+          comment: d.comment,
+          reply: d.reply,
+          decision: d.decision,
+          team: d.team,
+          sourceLabel: source?.label || '',
+        }
+      : null,
+    revealedTeam,
+    outcome,
+    idleTitle: idleTitle?.textContent || '',
+    celebration,
+    duel,
+    toast,
+  };
+}
 
 function createClipRecorder() {
   if (VIEW === 'hud' || params.get('record') === '0') return null;
   if (typeof MediaRecorder === 'undefined' || typeof canvas.captureStream !== 'function') return null;
   const rawSeconds = Number(params.get('clip'));
   const seconds = Math.min(30, Math.max(3, Number.isFinite(rawSeconds) && rawSeconds > 0 ? rawSeconds : 15));
-  let stream;
+
+  // Kanvas komposisi: 3D (canvas WebGL) + HUD (digambar ulang) → satu video stream.
+  const comp = document.createElement('canvas');
+  comp.width = STAGE_W;
+  comp.height = STAGE_H;
+  const cctx = comp.getContext('2d', { alpha: false });
+  let videoStream;
   try {
-    stream = canvas.captureStream(30);
+    videoStream = comp.captureStream(30);
   } catch {
-    return null;
+    try {
+      videoStream = canvas.captureStream(30);
+    } catch {
+      return null;
+    }
   }
+  let audioStream = null;
+  try {
+    audioStream = audio.getRecordStream?.() || null;
+  } catch {
+    audioStream = null;
+  }
+  let stream = videoStream;
+  try {
+    const tracks = [...videoStream.getVideoTracks()];
+    if (audioStream) tracks.push(...audioStream.getAudioTracks());
+    stream = new MediaStream(tracks);
+  } catch {
+    stream = videoStream;
+  }
+  const audioTracks = stream.getAudioTracks?.().length || 0;
+
+  let drawWarned = false;
+  function renderComposite() {
+    try {
+      if (canvas.width > 0 && canvas.height > 0) cctx.drawImage(canvas, 0, 0, STAGE_W, STAGE_H);
+    } catch {
+      // kanvas WebGL belum siap
+    }
+    try {
+      drawClipHud(cctx, STAGE_W, STAGE_H, buildClipView());
+    } catch (error) {
+      if (!drawWarned) {
+        drawWarned = true;
+        console.warn('[overlay] Gagal menggambar HUD klip:', error);
+      }
+    }
+  }
+  let drawing = false;
+  function startDrawLoop() {
+    if (drawing) return;
+    drawing = true;
+    const tick = () => {
+      if (!drawing) return;
+      renderComposite();
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
   let mimeType = '';
-  for (const candidate of ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) {
+  for (const candidate of ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) {
     try {
       if (!MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(candidate)) {
         mimeType = candidate;
@@ -209,18 +366,28 @@ function createClipRecorder() {
   let pendingStop = null;
   let started = false;
 
+  function createRecorder() {
+    const attempts = [];
+    const base = { videoBitsPerSecond: 6000000 };
+    if (mimeType) base.mimeType = mimeType;
+    if (audioTracks > 0) attempts.push({ ...base, audioBitsPerSecond: 128000 });
+    attempts.push(base);
+    for (const options of attempts) {
+      try {
+        return new MediaRecorder(stream, options);
+      } catch {
+        // coba opsi berikutnya
+      }
+    }
+    return null;
+  }
+
   function beginSegment() {
     if (!started) return;
     chunks = [];
     segmentStartedAt = performance.now();
-    try {
-      const options = { videoBitsPerSecond: 6000000 };
-      if (mimeType) options.mimeType = mimeType;
-      recorder = new MediaRecorder(stream, options);
-    } catch {
-      recorder = null;
-      return;
-    }
+    recorder = createRecorder();
+    if (!recorder) return;
     recorder.addEventListener('dataavailable', (event) => {
       if (event.data && event.data.size > 0) chunks.push(event.data);
     });
@@ -279,11 +446,13 @@ function createClipRecorder() {
   function start() {
     if (started) return;
     started = true;
+    startDrawLoop();
     beginSegment();
   }
 
   async function requestClip() {
     if (!started) start();
+    renderComposite();
     if (!recorder) return lastSegment;
     const elapsed = performance.now() - segmentStartedAt;
     // Segmen berjalan sudah ≥ separuh durasi (atau belum ada segmen lengkap) → finalisasi sekarang.
@@ -300,10 +469,26 @@ function createClipRecorder() {
       segmentMs: started ? Math.round(performance.now() - segmentStartedAt) : 0,
       lastDurationMs: lastSegment ? Math.round(lastSegment.durationMs) : 0,
       lastSize: lastSegment?.blob?.size || 0,
+      composited: true,
+      hud: true,
+      audio: audioTracks > 0,
+      audioTracks,
+      width: STAGE_W,
+      height: STAGE_H,
+      mimeType: recorder?.mimeType || mimeType || '',
     };
   }
 
-  return { start, requestClip, state, seconds };
+  function snapshot() {
+    renderComposite();
+    try {
+      return comp.toDataURL('image/png');
+    } catch {
+      return null;
+    }
+  }
+
+  return { start, requestClip, state, snapshot, seconds };
 }
 
 const clipRecorder = createClipRecorder();
@@ -313,8 +498,10 @@ window.__hogwartsClip = {
   supported: Boolean(clipRecorder),
   seconds: clipRecorder?.seconds ?? 0,
   state: () => (clipRecorder ? clipRecorder.state() : { supported: false }),
+  snapshot: () => clipRecorder?.snapshot?.() || null,
   requestClip: async () => {
     if (!clipRecorder) return null;
+    audio.unlock();
     const segment = await clipRecorder.requestClip();
     if (!segment?.blob) return null;
     return {
@@ -345,9 +532,15 @@ function downloadBlobFile(blob, filename) {
 window.addEventListener('message', async (event) => {
   if (event.origin !== window.location.origin) return;
   const data = event.data;
-  if (!data || typeof data !== 'object' || data.type !== 'hogwarts:clip-request') return;
+  if (!data || typeof data !== 'object') return;
+  if (data.type === 'hogwarts:unlock-audio') {
+    audio.unlock();
+    return;
+  }
+  if (data.type !== 'hogwarts:clip-request') return;
   const requestId = String(data.requestId || '');
   try {
+    audio.unlock();
     if (!clipRecorder) {
       postToParent({
         type: 'hogwarts:clip-ready',
@@ -389,7 +582,10 @@ window.__hogwartsHud = {
   layout: IS_PORTRAIT ? 'portrait' : 'landscape',
   hud: HUD_LAYOUT,
   houseCup: () => cupSummary,
+  poll: () => pollState,
   clip: () => (clipRecorder ? clipRecorder.state() : { supported: false }),
+  duel: () => (activeDuel ? { id: activeDuel.id, winner: activeDuel.winner, winnerUsername: activeDuel.winnerSide.username, winnerAtMs: activeDuel.winnerAtMs, durationMs: activeDuel.durationMs, announced: activeDuel.winnerAnnounced } : null),
+  toast: () => overlayToast,
 };
 
 // ── State & papan skor ──────────────────────────────────────────────────────
@@ -560,6 +756,94 @@ function renderHouseCup(rawCup, { animate = true } = {}) {
     monthLeader: monthLeader?.team || null,
   });
   return cupSummary;
+}
+
+// ── Polling tim (!vote) & toast event (gift kecil, perintah chat, patronus) ──
+
+const POLL_QUESTION = 'Tim mana yang menang malam ini?';
+const POLL_TEAM_SHORT = { gryffindor: 'Gryffindor', hufflepuff: 'Hufflepuff', slytherin: 'Slytherin', ravenclaw: 'Ravenclaw', royal: 'Royal', death: 'Death Eaters' };
+const pollChipEls = new Map();
+let pollPrevCounts = null;
+let pollState = { question: POLL_QUESTION, total: 0, counts: {}, updatedAt: null };
+let currentClipDecision = null;
+
+function buildPoll() {
+  if (!pollChipsEl) return;
+  const fragment = document.createDocumentFragment();
+  for (const teamId of TEAM_IDS) {
+    const meta = TEAM_META[teamId];
+    const chip = makeEl('span', 'poll-chip');
+    chip.dataset.team = teamId;
+    chip.style.setProperty('--team-accent', meta.accent);
+    const icon = makeEl('span', 'poll-chip-ic', meta.emblem);
+    const name = makeEl('span', 'poll-chip-name', POLL_TEAM_SHORT[teamId] || meta.label);
+    const count = makeEl('span', 'poll-chip-count', '0');
+    chip.append(icon, name, count);
+    fragment.appendChild(chip);
+    pollChipEls.set(teamId, { chip, count, timer: 0 });
+  }
+  pollChipsEl.replaceChildren(fragment);
+}
+
+function renderPoll(rawPoll) {
+  const data = rawPoll && typeof rawPoll === 'object' ? rawPoll : {};
+  const counts = {};
+  for (const teamId of TEAM_IDS) counts[teamId] = Math.max(0, Math.floor(Number(data.counts?.[teamId]) || 0));
+  const total = Math.max(0, Math.floor(Number(data.total) || 0));
+  pollState = {
+    question: String(data.question || POLL_QUESTION),
+    total,
+    counts,
+    updatedAt: Number.isFinite(Number(data.updatedAt)) ? Number(data.updatedAt) : null,
+  };
+  if (pollQuestionEl) pollQuestionEl.textContent = pollState.question;
+  if (pollTotalEl) pollTotalEl.textContent = `${total} suara`;
+  let max = 0;
+  for (const teamId of TEAM_IDS) max = Math.max(max, counts[teamId]);
+  pollChipEls.forEach((els, teamId) => {
+    const value = counts[teamId];
+    els.count.textContent = String(value);
+    els.chip.classList.toggle('is-leading', max > 0 && value === max);
+    if (pollPrevCounts && value > (pollPrevCounts[teamId] || 0)) {
+      els.chip.classList.remove('is-bumped');
+      void els.chip.offsetWidth;
+      els.chip.classList.add('is-bumped');
+      clearTimeout(els.timer);
+      els.timer = setTimeout(() => els.chip.classList.remove('is-bumped'), 600);
+    }
+  });
+  pollPrevCounts = { ...counts };
+  return pollState;
+}
+
+let overlayToast = null;
+let overlayToastTimer = 0;
+
+function hideEventToast() {
+  if (!eventToast) return;
+  eventToast.classList.remove('is-visible');
+  eventToast.hidden = true;
+  eventToast.setAttribute('aria-hidden', 'true');
+}
+
+function showEventToast(text, tone = 'info', ms = 2800) {
+  const message = String(text || '').trim();
+  if (!message) return;
+  const duration = Math.min(8000, Math.max(1200, Number(ms) || 2800));
+  overlayToast = { text: message, tone, until: performance.now() + duration };
+  if (overlayToastTimer) clearTimeout(overlayToastTimer);
+  if (!eventToast) return;
+  eventToast.textContent = message;
+  eventToast.dataset.tone = tone;
+  eventToast.hidden = false;
+  eventToast.setAttribute('aria-hidden', 'false');
+  eventToast.classList.remove('is-visible');
+  void eventToast.offsetWidth;
+  eventToast.classList.add('is-visible');
+  overlayToastTimer = setTimeout(() => {
+    hideEventToast();
+    overlayToast = null;
+  }, duration);
 }
 
 function updateStat(el, previous, next, animate) {
@@ -994,6 +1278,7 @@ function startReview(decision) {
 
   stage.dataset.decision = '';
   stage.dataset.phase = 'review';
+  currentClipDecision = decision;
 
   setCardEntrant(decision);
   cardReply.textContent = 'Sedang menimbang alasanmu…';
@@ -1090,6 +1375,7 @@ function revealDecision(decision, stateSnapshot) {
     cardAvatar.classList.toggle('is-vip', decision.vip);
   }
 
+  currentClipDecision = decision;
   scene?.reveal(decision, stateSnapshot ?? { citizens: hudState.citizens });
   if (stateSnapshot) applyState(stateSnapshot, { animate: true, syncScene: false });
 
@@ -1133,6 +1419,7 @@ function goIdle() {
   resetDecisionAccent();
   stage.dataset.decision = '';
   stage.dataset.phase = 'idle';
+  currentClipDecision = null;
   audio.cancelSpeech();
   scene?.goIdle();
   if (scene && hudState?.citizens) scene.setCitizens(hudState.citizens);
@@ -1159,9 +1446,16 @@ async function present(decision, stateSnapshot, run) {
   await run.wait(HOLD_MS[decision.decision] ?? 2900);
 }
 
-/** Pesta sihir selalu prioritas: selama pesta/antreannya ada, presentasi keputusan ditahan dulu. */
+/** Pesta sihir & Duel Penyihir selalu prioritas: selama pesta/duel/antreannya ada, presentasi keputusan ditahan dulu. */
 function isCelebrationBlockingPresentations() {
-  return Boolean(activeCelebration || celebrationGapTimer || celebrationQueue.length > 0);
+  return Boolean(
+    activeCelebration ||
+      celebrationGapTimer ||
+      celebrationQueue.length > 0 ||
+      activeDuel ||
+      duelGapTimer ||
+      duelQueue.length > 0,
+  );
 }
 
 /** Potong presentasi & ucapan yang sedang berjalan seketika (dipakai saat pesta datang / reset). */
@@ -1314,6 +1608,7 @@ function finishCelebration() {
     celebrationGapTimer = null;
     const proceed = () => {
       if (celebrationQueue.length > 0) startNextCelebration();
+      else if (duelQueue.length > 0) startNextDuel();
       else drainPresentations();
     };
     if (endedTier === 'ball' && scene?.isCelebrationStageActive?.()) {
@@ -1340,8 +1635,9 @@ function enqueueCelebration(rawCelebration) {
   if (!activeCelebration && !celebrationGapTimer) startNextCelebration();
 }
 
-/** Dipanggil saat event pesta masuk: potong ucapan/presentasi yang sedang berjalan lalu mulai pesta. */
+/** Dipanggil saat event pesta masuk: potong ucapan/presentasi/duel yang sedang berjalan lalu mulai pesta. */
 function prioritizeCelebration(rawCelebration) {
+  if (activeDuel || duelGapTimer) cancelDuel();
   const busyPresenting =
     presenting ||
     Boolean(presentationRun) ||
@@ -1360,6 +1656,238 @@ function cancelCelebrations() {
   activeCelebration = null;
   hideCelebrationBanner();
   scene?.stopCelebration?.(true);
+}
+
+// ── Duel Penyihir (gift duel / !duel / tombol control room) ────────────────
+
+const duelQueue = [];
+const DUEL_QUEUE_MAX = 2;
+const DUEL_GAP_MS = 420;
+let activeDuel = null;
+let duelTickTimer = null;
+let duelGapTimer = null;
+
+function normalizeDuel(raw) {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  const metaFor = (team, fallback) => {
+    const meta = TEAM_META[team] || TEAM_META[fallback];
+    return { team: meta.id, teamLabel: meta.label, color: meta.color, accent: meta.accent, emblem: meta.emblem, kind: meta.kind };
+  };
+  const makeSide = (side, fallbackTeam, fallbackUsername) => {
+    const s = side && typeof side === 'object' ? side : {};
+    const meta = metaFor(s.team, fallbackTeam);
+    const username = String(s.username || fallbackUsername).slice(0, 24) || fallbackUsername;
+    return {
+      ...meta,
+      username,
+      initial: Array.from(String(s.initial || username || '★'))[0] || '★',
+      score: Math.max(0, Math.floor(Number(s.score) || 0)),
+      vip: Boolean(s.vip) || meta.id === 'royal',
+    };
+  };
+  const challenger = makeSide(data.challenger, 'gryffindor', 'penantang');
+  let opponent = makeSide(data.opponent, 'slytherin', 'lawan');
+  if (!data.opponent?.team && opponent.team === challenger.team) {
+    opponent = { ...opponent, ...metaFor(challenger.team === 'slytherin' ? 'gryffindor' : 'slytherin', 'slytherin') };
+  }
+  const winner = data.winner === 'opponent' ? 'opponent' : 'challenger';
+  const durationMs = Math.min(20000, Math.max(2000, Number(data.durationMs) || 6000));
+  const winnerAtMs = Math.min(durationMs - 300, Math.max(600, Number(data.winnerAtMs) || Math.round(durationMs * 0.72)));
+  const winnerSide = winner === 'opponent' ? opponent : challenger;
+  return {
+    id: String(data.id || `duel-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`),
+    challenger,
+    opponent,
+    winner,
+    winnerSide,
+    winnerAtMs,
+    durationMs,
+    scores: { challenger: challenger.score, opponent: opponent.score },
+    winnerAnnounced: false,
+    reason: String(data.reason || 'control').slice(0, 40),
+  };
+}
+
+function clearDuelTimers() {
+  if (duelTickTimer) {
+    clearTimeout(duelTickTimer);
+    duelTickTimer = null;
+  }
+  if (duelGapTimer) {
+    clearTimeout(duelGapTimer);
+    duelGapTimer = null;
+  }
+}
+
+function hideDuelBanner() {
+  stage.removeAttribute('data-duel');
+  if (!duelBanner) return;
+  duelBanner.classList.remove('is-playing', 'is-win');
+  duelBanner.hidden = true;
+  duelBanner.setAttribute('aria-hidden', 'true');
+}
+
+function showDuelBanner(duel) {
+  if (!duelBanner) return;
+  duelBanner.hidden = false;
+  duelBanner.setAttribute('aria-hidden', 'false');
+  duelBanner.classList.remove('is-win', 'is-playing');
+  duelBanner.style.setProperty('--duel-ms', `${duel.durationMs}ms`);
+  duelTitle.textContent = '⚔️ DUEL PENYIHIR!';
+  duelSub.textContent = `@${duel.challenger.username} ${duel.challenger.emblem} ${duel.challenger.teamLabel} vs @${duel.opponent.username} ${duel.opponent.emblem} ${duel.opponent.teamLabel}`;
+  void duelBanner.offsetWidth;
+  duelBanner.classList.add('is-playing');
+  stage.dataset.duel = 'active';
+}
+
+function showDuelWinner(duel) {
+  if (activeDuel !== duel) return;
+  duel.winnerAnnounced = true;
+  if (!duelBanner) return;
+  const w = duel.winnerSide;
+  const l = duel.winner === 'challenger' ? duel.opponent : duel.challenger;
+  duelBanner.classList.add('is-win');
+  duelTitle.textContent = `🏆 @${w.username} MENANG!`;
+  duelSub.textContent = `⚔️ ${w.emblem} ${w.teamLabel} ${w.score} — ${l.score} ${l.emblem} ${l.teamLabel} · ${w.username} vs ${l.username}`;
+}
+
+function startNextDuel() {
+  if (activeDuel || duelQueue.length === 0) return;
+  if (activeCelebration || celebrationGapTimer || celebrationQueue.length > 0) return;
+  const duel = duelQueue.shift();
+  activeDuel = duel;
+  if (presenting || presentationRun || stage.dataset.phase !== 'idle') {
+    cutPresentation();
+    goIdle();
+  }
+  scene?.startDuel?.(duel);
+  audio.playDuelStart();
+  showDuelBanner(duel);
+  postToParent({ type: 'hogwarts:duel', duelId: duel.id, phase: 'start' });
+
+  // Sinkronkan banner dengan timeline scene (elapsed scene bisa lebih lambat saat FPS drop),
+  // dengan fallback waktu nyata untuk mode /hud tanpa scene WebGL atau bila scene tersendat.
+  const startedAt = performance.now();
+  const tick = () => {
+    duelTickTimer = null;
+    if (activeDuel !== duel) return;
+    const realElapsed = performance.now() - startedAt;
+    const info = scene?.getDuelState?.() || null;
+
+    if (!duel.winnerAnnounced) {
+      const due = info
+        ? info.phase === 'finish' || info.ending || realElapsed >= duel.winnerAtMs + 3000
+        : realElapsed >= duel.winnerAtMs;
+      if (due) {
+        showDuelWinner(duel);
+        audio.playDuelWin();
+        postToParent({
+          type: 'hogwarts:duel',
+          duelId: duel.id,
+          phase: 'win',
+          winnerUsername: duel.winnerSide.username,
+          winnerTeam: duel.winnerSide.team,
+        });
+      }
+    }
+
+    if (duel.winnerAnnounced) {
+      const done = info
+        ? info.ending || info.elapsed >= info.duration - 0.02 || realElapsed >= duel.durationMs + 8000
+        : realElapsed >= duel.durationMs;
+      if (done) {
+        finishDuel(duel);
+        return;
+      }
+    }
+    duelTickTimer = setTimeout(tick, 60);
+  };
+  duelTickTimer = setTimeout(tick, Math.min(500, duel.winnerAtMs));
+}
+
+function finishDuel(duel = activeDuel) {
+  if (!activeDuel || (duel && activeDuel !== duel)) return;
+  clearDuelTimers();
+  activeDuel = null;
+  hideDuelBanner();
+  scene?.stopDuel?.(false);
+  duelGapTimer = setTimeout(() => {
+    duelGapTimer = null;
+    if (celebrationQueue.length > 0) startNextCelebration();
+    else if (duelQueue.length > 0) startNextDuel();
+    else drainPresentations();
+  }, DUEL_GAP_MS);
+}
+
+function enqueueDuel(rawDuel) {
+  const duel = normalizeDuel(rawDuel);
+  if (duelQueue.length >= DUEL_QUEUE_MAX) duelQueue.shift();
+  duelQueue.push(duel);
+  if (!activeDuel && !duelGapTimer && !activeCelebration && !celebrationGapTimer && celebrationQueue.length === 0) {
+    startNextDuel();
+  }
+}
+
+function prioritizeDuel(rawDuel) {
+  // Pesta yang sedang berjalan tidak dipotong; duel menunggu pesta selesai.
+  if (activeCelebration || celebrationGapTimer || celebrationQueue.length > 0) {
+    enqueueDuel(rawDuel);
+    return;
+  }
+  const busyPresenting =
+    presenting ||
+    Boolean(presentationRun) ||
+    presentationQueue.length > 0 ||
+    stage.dataset.phase !== 'idle';
+  if (busyPresenting) {
+    cutPresentation();
+    goIdle();
+  }
+  enqueueDuel(rawDuel);
+}
+
+function cancelDuel() {
+  clearDuelTimers();
+  duelQueue.length = 0;
+  activeDuel = null;
+  hideDuelBanner();
+  scene?.stopDuel?.(true);
+}
+
+function handleGiftEffect(effect) {
+  if (!effect || typeof effect !== 'object') return;
+  scene?.playGiftEffect?.(effect);
+  audio.playGiftEffect(effect.kind);
+  if (effect.description) showEventToast(effect.description, 'gift', 3000);
+  postToParent({ type: 'hogwarts:gift-effect', kind: effect.kind, username: effect.username });
+}
+
+function handlePatronusSpell(spell) {
+  if (!spell || typeof spell !== 'object') return;
+  scene?.castPatronus?.(spell);
+  audio.playPatronus();
+  const label = String(spell.text || `🦌 @${spell.username || 'tamu'} memanggil Patronus!`);
+  showEventToast(label, 'patronus', 3200);
+  postToParent({ type: 'hogwarts:patronus', username: spell.username, team: spell.team });
+}
+
+function handleChatCommandMessage(message) {
+  const text = String(message.text || '').trim();
+  if (!text) return;
+  const tone =
+    message.command === 'vote'
+      ? 'vote'
+      : message.command === 'predict'
+        ? 'predict'
+        : message.command === 'patronus'
+          ? 'patronus'
+          : message.command === 'cup'
+            ? 'info'
+            : message.command === 'duel'
+              ? 'duel'
+              : 'info';
+  // Duel sudah punya banner sendiri; cukup toast singkat untuk ack chat.
+  showEventToast(text, tone, message.command === 'cup' || message.command === 'predict' ? 3800 : 3000);
 }
 
 // ── WebSocket ──────────────────────────────────────────────────────────────
@@ -1390,6 +1918,9 @@ function handleMessage(message) {
       // Override tema tersimpan di server (dipilih dari control room) berlaku juga untuk tab/OBS yang baru dibuka.
       scene?.setThemeOverride?.(message.theme);
     }
+    if (message.type === 'init' && message.poll) {
+      renderPoll(message.poll);
+    }
     if (message.limits && typeof message.limits === 'object') {
       limits = {
         citizens: Math.max(1, Number(message.limits.citizens) || limits.citizens),
@@ -1401,6 +1932,10 @@ function handleMessage(message) {
       if (message.state?.updatedAt === null || message.state?.updatedAt === undefined) {
         cutPresentation({ notifyParent: false });
         cancelCelebrations();
+        cancelDuel();
+        hideEventToast();
+        overlayToast = null;
+        renderPoll({ question: POLL_QUESTION, total: 0, counts: {}, updatedAt: null });
         goIdle();
       }
     }
@@ -1414,6 +1949,31 @@ function handleMessage(message) {
 
   if (message.type === 'celebration') {
     prioritizeCelebration(message.celebration);
+    return;
+  }
+
+  if (message.type === 'duel' && message.duel) {
+    prioritizeDuel(message.duel);
+    return;
+  }
+
+  if (message.type === 'giftEffect' && message.effect) {
+    handleGiftEffect(message.effect);
+    return;
+  }
+
+  if (message.type === 'spell' && message.spell) {
+    if (message.spell.kind === 'patronus') handlePatronusSpell(message.spell);
+    return;
+  }
+
+  if (message.type === 'chatCommand') {
+    handleChatCommandMessage(message);
+    return;
+  }
+
+  if (message.type === 'poll') {
+    renderPoll(message.poll);
     return;
   }
 
@@ -1486,6 +2046,8 @@ setTimeout(unlockAudio, 500);
 
 buildTeamGrid();
 buildHouseCup();
+buildPoll();
+renderPoll({ question: POLL_QUESTION, total: 0, counts: {}, updatedAt: null });
 applyState(
   { revision: 0, stats: { allow: 0, reject: 0, ban: 0 }, citizens: [], banned: [], recent: [], updatedAt: null },
   { animate: false, syncScene: true },

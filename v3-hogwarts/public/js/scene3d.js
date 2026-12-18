@@ -203,6 +203,35 @@ function createGlowTexture() {
   return t;
 }
 
+function createStarTexture() {
+  const c = makeCanvas(96, 96);
+  const ctx = c.getContext('2d');
+  ctx.translate(48, 48);
+  const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 46);
+  glow.addColorStop(0, 'rgba(255,255,255,0.9)');
+  glow.addColorStop(0.42, 'rgba(255,255,255,0.3)');
+  glow.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(0, 0, 46, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  for (let i = 0; i < 10; i += 1) {
+    const radius = i % 2 === 0 ? 30 : 12.5;
+    const angle = -Math.PI / 2 + (i / 10) * TAU;
+    const x = Math.cos(angle) * radius;
+    const y = Math.sin(angle) * radius;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 function createPuffTexture() {
   const c = makeCanvas(128, 128);
   const ctx = c.getContext('2d');
@@ -885,6 +914,7 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
   // ── Tekstur & material cache ──────────────────────────────────────────────
   const cobbleTex = createCobbleTexture();
   const glowTex = createGlowTexture();
+  const starTex = createStarTexture();
   const puffTex = createPuffTexture();
   const signTex = createSignTexture();
   const floorTex = createStageFloorTexture();
@@ -3083,6 +3113,9 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
     resetRequested: false,
     skippedEntrantId: null,
     houseCup: { weekLeader: null, monthLeader: null },
+    giftFx: { count: 0, lastKind: null, lastLabel: null, lastUsername: null, lastAt: 0 },
+    duel: null,
+    patronusCast: { count: 0, lastTeam: null, lastUsername: null, lastAt: 0 },
   };
 
   // ── Efek partikel 3D ───────────────────────────────────────────────────────
@@ -3234,6 +3267,149 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
     spawnGlowBurst(origin, palette[0], 8, 1.4, 0.9 * intensity, 0.75, -0.2);
   }
 
+  // ── Efek gift kecil: taburan bintang, kilat langit, hujan meteor, percikan Royal ──
+  function spawnStarShower(colorHex = '#ffd15c') {
+    const palette = [colorHex, '#ff9ed8', '#fff3d6', '#ffe27a', '#bfe6ff'];
+    for (let i = 0; i < 38; i += 1) {
+      const material = new THREE.SpriteMaterial({
+        map: starTex,
+        color: palette[i % palette.length],
+        transparent: true,
+        opacity: 1,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const sprite = new THREE.Sprite(material);
+      const s = rand(0.38, 0.8);
+      sprite.scale.set(s, s, 1);
+      const x = rand(-5.6, 5.0);
+      sprite.position.set(x, rand(8.4, 10.2), rand(0.4, 3.4));
+      spawnFxMesh(sprite, {
+        kind: 'star',
+        vel: new THREE.Vector3(rand(-0.5, 0.5), rand(-2.9, -1.8), rand(-0.2, 0.4)),
+        gravity: -0.55,
+        drag: 0.15,
+        spin: new THREE.Vector3(0, 0, rand(-2.4, 2.4)),
+        age: 0,
+        life: rand(2.2, 3.3),
+        material,
+        fade: true,
+      });
+    }
+  }
+
+  function spawnMeteorRain(colorHex = '#b07bff') {
+    const palette = [colorHex, '#ffd15c', '#ffe9a3', '#9bd7ff', '#b07bff'];
+    for (let i = 0; i < 24; i += 1) {
+      const material = new THREE.SpriteMaterial({
+        map: glowTex,
+        color: palette[i % palette.length],
+        transparent: true,
+        opacity: 1,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const vx = rand(-11.5, -8.6);
+      const vy = rand(-7.0, -5.3);
+      const vz = rand(0.3, 1.1);
+      const len = Math.hypot(vx, vy);
+      material.rotation = Math.atan2(-vx, vy);
+      const sprite = new THREE.Sprite(material);
+      const s = rand(0.55, 0.95);
+      sprite.scale.set(s * 0.5, s * 2.5, 1);
+      sprite.position.set(rand(0.8, 8.8), rand(7.4, 10.0), rand(-1.8, 2.2));
+      const life = rand(0.95, 1.35);
+      spawnFxMesh(sprite, {
+        kind: 'meteor',
+        vel: new THREE.Vector3(vx, vy, vz),
+        gravity: 0,
+        drag: 0,
+        age: 0,
+        life,
+        material,
+        fade: true,
+        onEnd: (pos) => {
+          spawnGlowBurst(pos.clone(), new THREE.Color(palette[i % palette.length]).getHex(), 4, 1.0, 0.4, 0.55, -0.2);
+        },
+      });
+      if (i < 10) {
+        // Kepala meteor lebih terang di depan ekor.
+        const headMat = new THREE.SpriteMaterial({
+          map: glowTex,
+          color: '#ffffff',
+          transparent: true,
+          opacity: 0.9,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const head = new THREE.Sprite(headMat);
+        head.scale.set(s * 0.75, s * 0.75, 1);
+        head.position.copy(sprite.position);
+        spawnFxMesh(head, {
+          kind: 'meteor',
+          vel: new THREE.Vector3(vx, vy, vz),
+          gravity: 0,
+          drag: 0,
+          age: 0,
+          life,
+          material: headMat,
+          fade: true,
+        });
+      }
+    }
+  }
+
+  function spawnSkyLightning(colorHex = '#9bd7ff', glowHex = '#fff3d6') {
+    const bolts = [
+      [new THREE.Vector3(-6.6, 9.2, -2.8), new THREE.Vector3(-5.2, 3.6, -2.0)],
+      [new THREE.Vector3(3.4, 9.0, -2.4), new THREE.Vector3(2.2, 4.4, -1.3)],
+      [new THREE.Vector3(-1.0, 9.6, -4.0), new THREE.Vector3(0.4, 5.6, -2.6)],
+    ];
+    for (const [from, to] of bolts) {
+      spawnLightning(from, to, new THREE.Color(colorHex).getHex(), new THREE.Color(glowHex).getHex());
+    }
+    spawnPuffs(new THREE.Vector3(-2.4, 3.0, -0.2), 8, 2.2, 0xbfd8ff);
+  }
+
+  function spawnRoyalSparkles(colorHex = '#ffd15c', accentHex = '#c39bff') {
+    const gold = new THREE.Color(colorHex).getHex();
+    const accent = new THREE.Color(accentHex).getHex();
+    spawnGlowBurst(portal.center.clone(), gold, 26, 3.0, 0.62, 1.35, -0.5);
+    spawnGlowBurst(portal.center.clone(), accent, 16, 2.3, 0.5, 1.15, -0.4);
+    spawnGlowBurst(new THREE.Vector3(DAIS.x, DAIS.topY + 1.0, DAIS.z), gold, 10, 1.7, 0.42, 0.9, -0.25);
+  }
+
+  /** Efek 3D singkat untuk gift kecil (dipanggil overlay saat menerima pesan `giftEffect`). */
+  function playGiftEffect(effect) {
+    const kind = ['stars', 'lightning', 'meteor', 'sparkle'].includes(effect?.kind) ? effect.kind : 'sparkle';
+    const color = /^#[0-9a-f]{6}$/i.test(String(effect?.color || '')) ? effect.color : '#ffd15c';
+    if (kind === 'stars') spawnStarShower(color);
+    else if (kind === 'lightning') spawnSkyLightning(color);
+    else if (kind === 'meteor') spawnMeteorRain(color);
+    else spawnRoyalSparkles(color);
+    state.giftFx.count += 1;
+    state.giftFx.lastKind = kind;
+    state.giftFx.lastLabel = String(effect?.label || kind);
+    state.giftFx.lastUsername = String(effect?.username || '');
+    state.giftFx.lastAt = state.time;
+    return kind;
+  }
+
+  /** Sambaran patronus: kilau perak-biru di sekitar rusa patronus + burst di halaman. */
+  function castPatronus(spell = {}) {
+    const teamId = TEAM_SCENE[spell?.team] ? spell.team : 'ravenclaw';
+    const accent = TEAM_SCENE[teamId]?.portalAccent || '#bfe6ff';
+    const origin = patronusRoot.position.clone();
+    spawnGlowBurst(origin, 0xbfe6ff, 22, 2.8, 0.6, 1.25, -0.35);
+    spawnGlowBurst(origin, new THREE.Color(accent).getHex(), 12, 2.0, 0.46, 1.0, -0.2);
+    spawnPuffs(new THREE.Vector3(origin.x, 0.25, origin.z + 1.6), 8, 1.6, 0xcfe4ff);
+    state.patronusCast.count += 1;
+    state.patronusCast.lastTeam = teamId;
+    state.patronusCast.lastUsername = String(spell?.username || '');
+    state.patronusCast.lastAt = state.time;
+    return teamId;
+  }
+
   function clearFx() {
     for (const item of fx) {
       if (item.mesh.parent) item.mesh.parent.remove(item.mesh);
@@ -3263,6 +3439,13 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
       }
       if (item.kind === 'lightning' && item.material) item.material.opacity = Math.max(0, k * 1.2);
       if (item.age >= item.life) {
+        if (item.onEnd) {
+          try {
+            item.onEnd(item.mesh.position);
+          } catch {
+            // efek lanjutan opsional
+          }
+        }
         if (item.mesh.parent) item.mesh.parent.remove(item.mesh);
         item.material?.dispose?.();
         item.geometry?.dispose?.();
@@ -3846,6 +4029,280 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
         danceSpell(guest.chibi, beat, dt);
         updateLabelScale(guest.chibi, g.position.z, 0.84);
       }
+    }
+  }
+
+  // ── Duel Penyihir: 2 karakter saling tembak sihir ±6 dtk, pemenang dirayakan ──
+  const DUEL_POS = {
+    challenger: new THREE.Vector3(-1.55, 0.035, 4.75),
+    opponent: new THREE.Vector3(2.65, 0.035, 4.75),
+  };
+
+  function spawnDuelBolt(from, to, colorHex, accentHex, onEnd, { life = 0.24, size = 0.92 } = {}) {
+    const vel = to.clone().sub(from).divideScalar(life);
+    const color = new THREE.Color(colorHex).getHex();
+    const accent = new THREE.Color(accentHex).getHex();
+    const layers = [
+      { color, scale: size * 1.3, opacity: 0.95, onEnd },
+      { color: 0xffffff, scale: size * 0.52, opacity: 0.95, onEnd: null },
+      { color: accent, scale: size * 0.9, opacity: 0.72, onEnd: null },
+    ];
+    layers.forEach((layer, index) => {
+      const material = new THREE.SpriteMaterial({
+        map: glowTex,
+        color: layer.color,
+        transparent: true,
+        opacity: layer.opacity,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const sprite = new THREE.Sprite(material);
+      const spread = index === 2 ? 0.24 : 0.1;
+      sprite.position.copy(from).add(new THREE.Vector3(rand(-spread, spread), rand(-spread, spread), 0));
+      sprite.scale.set(layer.scale, layer.scale, 1);
+      spawnFxMesh(sprite, {
+        kind: 'bolt',
+        vel: vel.clone(),
+        gravity: 0,
+        drag: 0,
+        age: 0,
+        life,
+        material,
+        fade: true,
+        onEnd: layer.onEnd || undefined,
+      });
+    });
+    spawnGlowBurst(from, color, 4, 1.2, 0.3, 0.25, 0);
+  }
+
+  function cleanupDuelNow() {
+    const d = state.duel;
+    if (!d) return;
+    for (const side of ['challenger', 'opponent']) {
+      const chibi = d[side]?.chibi;
+      if (!chibi) continue;
+      if (chibi.group?.parent) chibi.group.parent.remove(chibi.group);
+      disposeChibi(chibi);
+    }
+    state.duel = null;
+  }
+
+  function startDuel(duel) {
+    cleanupDuelNow();
+    const durationMs = Math.min(20000, Math.max(2000, Number(duel?.durationMs) || 6000));
+    const winnerAtMs = Math.min(
+      durationMs - 300,
+      Math.max(800, Number(duel?.winnerAtMs) || Math.round(durationMs * 0.72)),
+    );
+    const makeSide = (data, side) => {
+      const teamKey = TEAM_SCENE[data?.team] ? data.team : 'gryffindor';
+      const team = TEAM_SCENE[teamKey];
+      const username = String(data?.username || side);
+      const chibi = createStudent({
+        username,
+        initial: data?.initial || Array.from(username)[0]?.toUpperCase() || '★',
+        teamId: teamKey,
+        vip: teamKey === 'royal' || Boolean(data?.vip),
+        heightScale: 1.04,
+        label: true,
+      });
+      const home = DUEL_POS[side];
+      chibi.group.position.copy(home);
+      chibi.group.rotation.y = side === 'challenger' ? Math.PI / 2 : -Math.PI / 2;
+      scene.add(chibi.group);
+      return {
+        username,
+        teamId: teamKey,
+        teamLabel: team.label,
+        chibi,
+        baseX: home.x,
+        baseZ: home.z,
+        hit: 0,
+        loserFxDone: false,
+        teamPortal: team.portal,
+        teamAccent: team.portalAccent,
+        teamColor: team.color,
+      };
+    };
+    state.duel = {
+      id: duel?.id || null,
+      elapsed: 0,
+      duration: durationMs / 1000,
+      winnerAt: winnerAtMs / 1000,
+      winner: duel?.winner === 'opponent' ? 'opponent' : 'challenger',
+      winnerUsername: String(duel?.winnerUsername || duel?.[duel?.winner === 'opponent' ? 'opponent' : 'challenger']?.username || ''),
+      winnerTeam: String(duel?.winnerTeam || ''),
+      phase: 'faceoff',
+      ending: false,
+      endT: 0,
+      castCount: 0,
+      castSide: 'challenger',
+      nextCastAt: 0.85,
+      finisherDone: false,
+      winFxDone: false,
+      challenger: makeSide(duel?.challenger, 'challenger'),
+      opponent: makeSide(duel?.opponent, 'opponent'),
+    };
+  }
+
+  function stopDuel(immediate = false) {
+    const d = state.duel;
+    if (!d) return;
+    if (immediate) {
+      cleanupDuelNow();
+      return;
+    }
+    if (!d.ending) {
+      d.ending = true;
+      d.endT = 0.42;
+    }
+  }
+
+  function updateDuel(dt) {
+    const d = state.duel;
+    if (!d) return;
+    const t = state.time;
+
+    if (d.ending) {
+      d.endT -= dt;
+      const k = clamp(d.endT / 0.42, 0, 1);
+      for (const side of ['challenger', 'opponent']) {
+        const f = d[side];
+        f.chibi.group.scale.setScalar(1.04 * Math.max(0.01, k));
+      }
+      if (d.endT <= 0) cleanupDuelNow();
+      return;
+    }
+
+    d.elapsed += dt;
+    const elapsed = d.elapsed;
+    const isCast = elapsed >= 0.8 && elapsed < d.winnerAt;
+    const isFinish = elapsed >= d.winnerAt;
+    if (isFinish) {
+      d.phase = 'finish';
+    } else if (elapsed >= 0.8) {
+      d.phase = 'cast';
+    } else {
+      d.phase = 'faceoff';
+    }
+
+    for (const side of ['challenger', 'opponent']) {
+      const f = d[side];
+      const g = f.chibi.group;
+      const p = f.chibi.parts;
+      const dir = side === 'challenger' ? 1 : -1;
+      let x = f.baseX;
+      let z = f.baseZ;
+      let y = 0.035;
+      let yaw = side === 'challenger' ? Math.PI / 2 : -Math.PI / 2;
+      resetStudentPose(f.chibi, dt, 10);
+      p.shadow.position.y = 0.025;
+
+      if (d.phase === 'faceoff') {
+        const bob = Math.abs(Math.sin(t * 4.6 + (side === 'challenger' ? 0 : 1.7))) * 0.045;
+        y = 0.035 + bob;
+        p.armL.rotation.x = -0.55;
+        p.armR.rotation.x = -0.55;
+        p.bodyGroup.position.y = Math.sin(t * 3.4 + dir) * 0.02;
+      } else if (isCast) {
+        if (f.hit > 0) {
+          f.hit = Math.max(0, f.hit - dt);
+          const h = f.hit / 0.25;
+          x -= dir * 0.16 * h;
+          p.bodyGroup.rotation.x = 0.17 * h;
+        }
+        p.armR.rotation.x = -1.3 + Math.sin(t * 13 + dir) * 0.14;
+        p.armL.rotation.x = -0.35;
+        p.bodyGroup.position.y = Math.sin(t * 7.5 + dir) * 0.03;
+      } else {
+        const won = d.winner === side;
+        if (won) {
+          const beat = t * 8.6 + (side === 'challenger' ? 0 : 0.8);
+          const jump = Math.abs(Math.sin(beat * 0.5)) * 0.36;
+          y = 0.035 + jump;
+          yaw = side === 'challenger' ? Math.PI / 2 - 0.28 : -Math.PI / 2 + 0.28;
+          danceSpell(f.chibi, beat, dt);
+          p.shadow.position.y = 0.025 - jump;
+          p.shadow.scale.setScalar(Math.max(0.55, 1 - jump * 0.55));
+          if (!d.winFxDone) {
+            d.winFxDone = true;
+            const origin = new THREE.Vector3(x, 1.25, z + 0.15);
+            spawnConfetti(f.teamId, 1.15, origin);
+            spawnFirework(
+              new THREE.Vector3(x + dir * 0.4, 6.0, z - 1.7),
+              [f.teamPortal, f.teamAccent, '#fff3d6', f.teamColor],
+              1.06,
+            );
+            spawnGlowBurst(origin, new THREE.Color(f.teamPortal).getHex(), 20, 3.1, 0.6, 1.2, -0.4);
+          }
+        } else {
+          // Kalah: terlempar ke belakang, tertunduk, lalu asap kecil.
+          const since = elapsed - d.winnerAt;
+          const k = clamp(since / 0.45, 0, 1);
+          x = f.baseX + dir * 0.58 * k;
+          z = f.baseZ - 0.22 * k;
+          const hop = Math.sin(clamp(since / 0.3, 0, 1) * Math.PI) * 0.22;
+          y = 0.035 + hop;
+          yaw = (side === 'challenger' ? Math.PI / 2 : -Math.PI / 2) - dir * 0.55 * k;
+          p.bodyGroup.rotation.x = -0.48 * k;
+          p.head.rotation.x = -0.26 * k;
+          p.armL.rotation.z = -0.55 * k;
+          p.armR.rotation.z = 0.55 * k;
+          p.shadow.position.y = 0.025 - hop;
+          if (!f.loserFxDone && since > 0.3) {
+            f.loserFxDone = true;
+            spawnPuffs(new THREE.Vector3(x, 0.18, z), 8, 0.75, 0xb9c4e8);
+          }
+        }
+      }
+      g.position.set(x, y, z);
+      g.rotation.y = dampAngle(g.rotation.y, yaw, 8, dt);
+      g.scale.setScalar(1.04);
+      updateLabelScale(f.chibi, z, 0.9);
+    }
+
+    if (d.phase === 'cast') {
+      const totalCasts = Math.max(1, Math.floor((d.winnerAt - 0.85) / 0.42));
+      while (elapsed >= d.nextCastAt && d.castCount < totalCasts) {
+        d.castCount += 1;
+        d.nextCastAt += 0.42;
+        const side = d.castSide;
+        d.castSide = side === 'challenger' ? 'opponent' : 'challenger';
+        const from = d[side];
+        const to = d[side === 'challenger' ? 'opponent' : 'challenger'];
+        const start = new THREE.Vector3(from.chibi.group.position.x, 1.38, from.chibi.group.position.z + 0.08);
+        const target = new THREE.Vector3(to.chibi.group.position.x, 1.25, to.chibi.group.position.z + 0.08);
+        spawnDuelBolt(start, target, from.teamPortal, from.teamAccent, (pos) => {
+          to.hit = 0.25;
+          spawnGlowBurst(pos.clone(), new THREE.Color(from.teamAccent).getHex(), 10, 1.8, 0.42, 0.6, -0.2);
+        });
+      }
+    }
+
+    if (d.phase === 'finish' && !d.finisherDone) {
+      d.finisherDone = true;
+      const wSide = d.winner;
+      const lSide = wSide === 'challenger' ? 'opponent' : 'challenger';
+      const w = d[wSide];
+      const l = d[lSide];
+      const start = new THREE.Vector3(w.baseX + (wSide === 'challenger' ? 0.35 : -0.35), 1.5, w.baseZ + 0.05);
+      const target = new THREE.Vector3(l.baseX + (lSide === 'challenger' ? -0.35 : 0.35), 1.3, l.baseZ + 0.05);
+      spawnDuelBolt(
+        start,
+        target,
+        w.teamPortal,
+        w.teamAccent,
+        (pos) => {
+          spawnGlowBurst(pos.clone(), new THREE.Color(w.teamPortal).getHex(), 24, 3.4, 0.68, 1.0, -0.3);
+          spawnLightning(
+            new THREE.Vector3(pos.x, 5.2, pos.z - 0.8),
+            pos.clone(),
+            new THREE.Color(w.teamAccent).getHex(),
+            new THREE.Color(w.teamPortal).getHex(),
+          );
+        },
+        { life: 0.34, size: 1.3 },
+      );
     }
   }
 
@@ -4853,6 +5310,7 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 1.35);
 
     updateCelebration(dt);
+    updateDuel(dt);
     updatePortals(dt);
     updateHeadmaster(dt);
     updateResidents(dt);
@@ -4935,6 +5393,25 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
     isCelebrationActive() {
       return Boolean(state.celebration);
     },
+    startDuel,
+    stopDuel,
+    isDuelActive() {
+      return Boolean(state.duel);
+    },
+    getDuelState() {
+      const d = state.duel;
+      if (!d) return null;
+      return {
+        phase: d.phase,
+        elapsed: d.elapsed,
+        duration: d.duration,
+        winnerAt: d.winnerAt,
+        winner: d.winner,
+        ending: Boolean(d.ending),
+      };
+    },
+    playGiftEffect,
+    castPatronus,
     syncCitizens,
     setCitizens(citizens, opts = {}) {
       syncCitizens(citizens, opts);
@@ -5147,7 +5624,47 @@ export async function createHogwartsScene({ canvas, preview = false, layout = 'l
           x: Number(patronusRoot.position.x.toFixed(2)),
           y: Number(patronusRoot.position.y.toFixed(2)),
           z: Number(patronusRoot.position.z.toFixed(2)),
+          castCount: state.patronusCast.count,
+          lastTeam: state.patronusCast.lastTeam,
+          lastUsername: state.patronusCast.lastUsername,
         },
+        giftFx: {
+          count: state.giftFx.count,
+          lastKind: state.giftFx.lastKind,
+          lastLabel: state.giftFx.lastLabel,
+          lastUsername: state.giftFx.lastUsername,
+          active: fx.filter((item) => item.kind === 'star' || item.kind === 'meteor' || item.kind === 'lightning').length,
+        },
+        fxCount: fx.length,
+        duel: state.duel
+          ? {
+              id: state.duel.id,
+              active: true,
+              phase: state.duel.phase,
+              elapsed: Number(state.duel.elapsed.toFixed(2)),
+              duration: state.duel.duration,
+              winnerAt: state.duel.winnerAt,
+              winner: state.duel.winner,
+              winnerUsername: state.duel.winnerUsername,
+              winnerTeam: state.duel.winnerTeam,
+              ending: Boolean(state.duel.ending),
+              bolts: fx.filter((item) => item.kind === 'bolt').length,
+              challenger: {
+                username: state.duel.challenger.username,
+                team: state.duel.challenger.teamId,
+                x: Number(state.duel.challenger.chibi.group.position.x.toFixed(3)),
+                y: Number(state.duel.challenger.chibi.group.position.y.toFixed(3)),
+                z: Number(state.duel.challenger.chibi.group.position.z.toFixed(3)),
+              },
+              opponent: {
+                username: state.duel.opponent.username,
+                team: state.duel.opponent.teamId,
+                x: Number(state.duel.opponent.chibi.group.position.x.toFixed(3)),
+                y: Number(state.duel.opponent.chibi.group.position.y.toFixed(3)),
+                z: Number(state.duel.opponent.chibi.group.position.z.toFixed(3)),
+              },
+            }
+          : null,
         residents: [...state.residents.values()].map((res) => ({
           id: res.id,
           username: res.username,

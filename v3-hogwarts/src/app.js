@@ -256,7 +256,7 @@ export function createHogwartsApp(options = {}) {
           team,
           teamLabel: meta.label,
           poll,
-          text: `🗳️ @${username} memilih ${meta.emblem} ${meta.label}! (${poll.total} suara · tim ini dipakai untuk komentar berikutnya bila belum disebut)`,
+          text: `🗳️ @${username} memilih ${meta.emblem} ${meta.label}! (${poll.total} suara · tim dipakai untuk komentar berikutnya)`,
         });
         logger.log(`[chat] @${username} !vote ${team} → ${poll.total} suara.`);
         return reply;
