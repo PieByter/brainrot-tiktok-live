@@ -11,7 +11,7 @@ import { createHogwartsApp } from '../src/app.js';
 import { TEAMS } from '../src/teams.js';
 
 const silentLogger = { warn() {}, log() {}, error() {} };
-const zeroHouses = { gryffindor: 0, hufflepuff: 0, slytherin: 0, ravenclaw: 0, royal: 0, dark: 0 };
+const zeroHouses = { gryffindor: 0, hufflepuff: 0, slytherin: 0, ravenclaw: 0, royal: 0, death: 0 };
 
 function listen(server) {
   return new Promise((resolve, reject) => {
@@ -143,13 +143,13 @@ test('API & WebSocket Hogwarts 3D', async (t) => {
     assert.equal(data.celebration.labels.ball, 'ROYAL BALL');
     assert.deepEqual(
       data.teams.map((team) => team.id),
-      ['gryffindor', 'hufflepuff', 'slytherin', 'ravenclaw', 'royal', 'dark'],
+      ['gryffindor', 'hufflepuff', 'slytherin', 'ravenclaw', 'royal', 'death'],
     );
     assert.equal(data.teams.filter((team) => team.kind === 'standard').length, 4);
     assert.equal(data.teams.filter((team) => team.kind === 'special').length, 2);
   });
 
-  await t.test('overlay WebSocket menerima init; manual allow + VIP → Royal Champion', async () => {
+  await t.test('overlay WebSocket menerima init; manual allow + VIP â†’ Royal Champion', async () => {
     overlay = await connectWs(base, 'overlay');
     assert.equal(overlay.init.state.revision, 0);
     assert.equal(overlay.init.limits.citizens, 9);
@@ -206,7 +206,7 @@ test('API & WebSocket Hogwarts 3D', async (t) => {
     assert.equal(wsMessage.decision.initial, 'B');
   });
 
-  await t.test('manual: balasan kustom, tim Dark Magic, dan tim otomatis dari Sorting Hat', async () => {
+  await t.test('manual: balasan kustom, tim Death Eaters, dan tim otomatis dari Sorting Hat', async () => {
     const pendingReject = overlay.waitFor(
       (message) => message.type === 'decision' && message.decision.username === 'warga_biasa',
     );
@@ -226,21 +226,21 @@ test('API & WebSocket Hogwarts 3D', async (t) => {
     assert.equal(reject.data.state.citizens.length, 1);
     await pendingReject;
 
-    const dark = await postJson(base, '/api/test/manual', {
+    const death = await postJson(base, '/api/test/manual', {
       username: 'siti_gelap',
       comment: 'Saya bawa ramuan terlarang untuk menjaga malam Hogwarts',
       decision: 'allow',
-      team: 'dark',
+      team: 'death',
     });
-    assert.equal(dark.response.status, 200);
-    assert.equal(dark.data.decision.team, 'dark');
-    assert.equal(dark.data.decision.teamLabel, 'Dark Magic');
-    assert.equal(dark.data.decision.teamKind, 'special');
-    assert.equal(dark.data.decision.vip, false);
-    assert.match(dark.data.decision.reply, /Dark Magic/i);
-    assert.equal(dark.data.state.citizens[0].username, 'siti_gelap');
-    assert.equal(dark.data.state.citizens[0].team, 'dark');
-    assert.equal(dark.data.state.stats.houses.dark, 1);
+    assert.equal(death.response.status, 200);
+    assert.equal(death.data.decision.team, 'death');
+    assert.equal(death.data.decision.teamLabel, 'Death Eaters');
+    assert.equal(death.data.decision.teamKind, 'special');
+    assert.equal(death.data.decision.vip, false);
+    assert.match(death.data.decision.reply, /Death Eaters/i);
+    assert.equal(death.data.state.citizens[0].username, 'siti_gelap');
+    assert.equal(death.data.state.citizens[0].team, 'death');
+    assert.equal(death.data.state.stats.houses.death, 1);
 
     const auto = await postJson(base, '/api/test/manual', {
       username: 'warga_auto',
@@ -264,7 +264,7 @@ test('API & WebSocket Hogwarts 3D', async (t) => {
     assert.equal(manualRoyal.data.decision.vip, true);
     assert.match(manualRoyal.data.decision.reply, /Royal Champion/i);
 
-    // Komentar minta Royal Champion tanpa tim & tanpa VIP → dialihkan ke standar.
+    // Komentar minta Royal Champion tanpa tim & tanpa VIP â†’ dialihkan ke standar.
     const denied = await postJson(base, '/api/test/manual', {
       username: 'minta_royal',
       comment: 'Royal Champion! Saya bawa kue gratis untuk asrama Hufflepuff',
@@ -277,7 +277,7 @@ test('API & WebSocket Hogwarts 3D', async (t) => {
     assert.match(denied.data.decision.reply, /penyawer/i);
   });
 
-  await t.test('uji AI offline: pilihan tim, Royal tanpa sawer, Dark Magic, generik reject, spam/injection ban', async () => {
+  await t.test('uji AI offline: pilihan tim, Royal tanpa sawer, Death Eaters, generik reject, spam/injection ban', async () => {
     const creative = await postJson(base, '/api/test/judge', {
       username: 'tukang_kopi',
       comment: 'Gryffindor! Saya bawa kopi gratis buat warga Hogwarts tiap malam',
@@ -318,14 +318,14 @@ test('API & WebSocket Hogwarts 3D', async (t) => {
     assert.equal(royalDenied.data.decision.royalDenied, true);
     assert.match(royalDenied.data.decision.reply, /Royal Champion/i);
 
-    const dark = await postJson(base, '/api/test/judge', {
+    const death = await postJson(base, '/api/test/judge', {
       username: 'murid_gelap',
-      comment: 'Dark Magic! Saya bawa ramuan terlarang untuk menjaga malam Hogwarts',
+      comment: 'Death Eaters! Saya bawa ramuan terlarang untuk menjaga malam Hogwarts',
     });
-    assert.equal(dark.data.decision.decision, 'allow');
-    assert.equal(dark.data.decision.team, 'dark');
-    assert.equal(dark.data.decision.teamLabel, 'Dark Magic');
-    assert.equal(dark.data.decision.royalDenied, false);
+    assert.equal(death.data.decision.decision, 'allow');
+    assert.equal(death.data.decision.team, 'death');
+    assert.equal(death.data.decision.teamLabel, 'Death Eaters');
+    assert.equal(death.data.decision.royalDenied, false);
 
     const spam = await postJson(base, '/api/test/judge', {
       username: 'promo_slot88',
@@ -348,7 +348,7 @@ test('API & WebSocket Hogwarts 3D', async (t) => {
     assert.equal(injection.data.decision.team, null);
 
     const finalState = injection.data.state;
-    // allow: budi(royal), siti_gelap(dark), warga_auto(gryff), tester_royal(royal), minta_royal(huffle), tukang_kopi(gryff), tukang_buku(ravenclaw), pengen_royal(huffle), murid_gelap(dark) = 9
+    // allow: budi(royal), siti_gelap(death), warga_auto(gryff), tester_royal(royal), minta_royal(huffle), tukang_kopi(gryff), tukang_buku(ravenclaw), pengen_royal(huffle), murid_gelap(death) = 9
     assert.equal(finalState.stats.allow, 9);
     assert.equal(finalState.stats.reject, 2);
     assert.equal(finalState.stats.ban, 2);
@@ -358,11 +358,11 @@ test('API & WebSocket Hogwarts 3D', async (t) => {
       slytherin: 0,
       ravenclaw: 1,
       royal: 2,
-      dark: 2,
+      death: 2,
     });
     assert.equal(finalState.citizens.length, 9);
     assert.equal(finalState.citizens[0].username, 'murid_gelap');
-    assert.equal(finalState.citizens[0].team, 'dark');
+    assert.equal(finalState.citizens[0].team, 'death');
     assert.ok(finalState.citizens.some((c) => c.username === 'tukang_buku' && c.team === 'ravenclaw'));
     assert.equal(finalState.banned.length, 2);
     assert.equal(finalState.recent.length, 13);
@@ -440,7 +440,7 @@ test('API & WebSocket Hogwarts 3D', async (t) => {
     assert.equal(message.state.revision, nextRevision);
   });
 
-  await t.test('gift TikTok: Royal Champion 15 menit + Pesta Sihir ≥50rb & Royal Ball ≥100rb', async () => {
+  await t.test('gift TikTok: Royal Champion 15 menit + Pesta Sihir â‰¥50rb & Royal Ball â‰¥100rb', async () => {
     control = await connectWs(base, 'control');
     const status = await (await fetch(`${base}/api/status`)).json();
     assert.equal(status.celebration.enabled, true);
@@ -606,3 +606,4 @@ test('API & WebSocket Hogwarts 3D', async (t) => {
     assert.match(await missing.text(), /404/);
   });
 });
+

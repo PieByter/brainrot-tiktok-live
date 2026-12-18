@@ -12,7 +12,7 @@ function makeTempDir() {
 }
 
 function zeroHouses() {
-  return { gryffindor: 0, hufflepuff: 0, slytherin: 0, ravenclaw: 0, royal: 0, dark: 0 };
+  return { gryffindor: 0, hufflepuff: 0, slytherin: 0, ravenclaw: 0, royal: 0, death: 0 };
 }
 
 function fakeDecision(id, username, decision, extra = {}) {
@@ -54,7 +54,7 @@ test('store mencatat statistik, penyihir per tim, banned, dan riwayat', () => {
   assert.equal(store.limits.citizens, 9);
 
   store.record(fakeDecision('1', 'budi', 'allow', { team: 'gryffindor' }));
-  store.record(fakeDecision('2', 'siti', 'allow', { team: 'dark' }));
+  store.record(fakeDecision('2', 'siti', 'allow', { team: 'death' }));
   store.record(fakeDecision('3', 'warga_biasa', 'reject'));
   store.record(fakeDecision('4', 'promo_slot88', 'ban'));
 
@@ -62,11 +62,11 @@ test('store mencatat statistik, penyihir per tim, banned, dan riwayat', () => {
   assert.equal(state.stats.allow, 2);
   assert.equal(state.stats.reject, 1);
   assert.equal(state.stats.ban, 1);
-  assert.deepEqual(state.stats.houses, { ...zeroHouses(), gryffindor: 1, dark: 1 });
+  assert.deepEqual(state.stats.houses, { ...zeroHouses(), gryffindor: 1, death: 1 });
   assert.equal(state.citizens.length, 2);
   assert.equal(state.citizens[0].username, 'siti');
-  assert.equal(state.citizens[0].team, 'dark');
-  assert.equal(state.citizens[0].teamLabel, 'Dark Magic');
+  assert.equal(state.citizens[0].team, 'death');
+  assert.equal(state.citizens[0].teamLabel, 'Death Eaters');
   assert.equal(state.citizens[0].vip, false);
   assert.equal(state.citizens[1].username, 'budi');
   assert.equal(state.citizens[1].team, 'gryffindor');
@@ -196,7 +196,7 @@ test('store markCitizenRoyal: penyihir yang sudah ada naik jadi Royal Champion t
   assert.equal(updated.citizens.find((c) => c.username === 'siti').team, 'hufflepuff');
   assert.equal(updated.revision, before.revision + 1);
 
-  // Tidak ada perubahan kedua kalinya → tidak menaikkan revision.
+  // Tidak ada perubahan kedua kalinya â†’ tidak menaikkan revision.
   assert.equal(store.markCitizenRoyal('budi'), null);
   assert.equal(store.markCitizenRoyal('tidak_ada'), null);
 
@@ -216,3 +216,4 @@ test('store tahan terhadap file state.json yang rusak', () => {
   store.record(fakeDecision('1', 'budi', 'allow'));
   assert.equal(store.getState().stats.allow, 1);
 });
+

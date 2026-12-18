@@ -1,4 +1,4 @@
-﻿// Konektor TikTok Live (opsional). Membaca komentar live lewat tiktok-live-connector.
+// Konektor TikTok Live (opsional). Membaca komentar live lewat tiktok-live-connector.
 // Tidak pernah membuat server crash kalau paket belum terpasang atau akun sedang tidak live.
 
 function formatError(error, username) {
@@ -244,7 +244,7 @@ export function createTikTokService({ config, onChat, onGift, onStatusChange, lo
 
       connection.on(DisconnectedEventName, () => {
         if (stopped) return;
-        update({ connected: false, connecting: false, error: 'Terputus dari TikTok Live. Mencoba lagiâ€¦' });
+        update({ connected: false, connecting: false, error: 'Terputus dari TikTok Live. Mencoba lagi…' });
         scheduleRetry();
       });
 

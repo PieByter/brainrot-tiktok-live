@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Control room overlay TikTok Live Hogwarts 3D — atur, uji, dan pantau Kepala Hogwarts, Sorting Hat, 6 tim, serta ghoul yang terbang menaiki sapu di malam hari.">
+  <meta name="description" content="Control room overlay TikTok Live Hogwarts 3D — atur, uji, dan pantau Kepala Hogwarts, Sorting Hat, 6 portal tim berwarna, serta ghoul yang terbang menaiki sapu di malam hari.">
   <title>Hogwarts 3D — Control Room</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/fonts.css">
@@ -53,8 +53,8 @@
     <section class="hero">
       <div class="hero-copy">
         <div class="eyebrow">LIVE 3D MAGIC GATEKEEPER OVERLAY</div>
-        <h1>Atur gerbang <span>Hogwarts</span> dari sini.</h1>
-        <p>Uji keputusan Kepala Hogwarts, pilih tim untuk Sorting Hat, lihat istana malam dengan ghoul bersapu terbang, lalu tempel overlay-nya ke OBS atau TikTok LIVE Studio.</p>
+        <h1>Atur 6 portal <span>Hogwarts</span> dari sini.</h1>
+        <p>Uji keputusan Kepala Hogwarts, pilih tim untuk Sorting Hat, lihat 6 portal tim berwarna &amp; ghoul bersapu terbang di malam Hogwarts, lalu tempel overlay-nya ke OBS atau TikTok LIVE Studio.</p>
       </div>
       <div class="hero-actions">
         <button class="btn btn-ghost" id="btnReset" type="button">
@@ -76,7 +76,7 @@
           <div class="panel-head">
             <div>
               <h2 id="composerTitle"><span class="step-dot">1</span> Kirim Komentar Uji</h2>
-              <p>Simulasikan penonton yang datang ke gerbang Hogwarts. Pilih tim atau biarkan Sorting Hat yang memutuskan.</p>
+              <p>Simulasikan penonton yang datang ke 6 portal Hogwarts. Pilih tim atau biarkan Sorting Hat yang memutuskan.</p>
             </div>
             <span class="mini-badge">UJI COBA</span>
           </div>
@@ -95,14 +95,14 @@
                 <span>Komentar / alasan masuk + pilihan tim</span>
                 <em id="charCount">0/280</em>
               </label>
-              <textarea id="inputComment" name="comment" rows="3" maxlength="280" placeholder="Tulis alasanmu, lalu sebut tim pilihanmu: Gryffindor, Hufflepuff, Slytherin, Ravenclaw, atau Dark Magic…">Gryffindor! Saya berani jaga Hogwarts dari ancaman apa pun!</textarea>
+              <textarea id="inputComment" name="comment" rows="3" maxlength="280" placeholder="Tulis alasanmu, lalu sebut tim pilihanmu: Gryffindor, Hufflepuff, Slytherin, Ravenclaw, atau Death Eaters…">Gryffindor! Saya berani jaga Hogwarts dari ancaman apa pun!</textarea>
             </div>
 
             <div class="presets" aria-label="Contoh komentar cepat">
               <span class="presets-label">Contoh cepat:</span>
               <button type="button" class="chip" data-preset="gryffindor" data-tone="red">🦁 Gryffindor</button>
               <button type="button" class="chip" data-preset="ravenclaw" data-tone="blue">🦅 Ravenclaw</button>
-              <button type="button" class="chip" data-preset="dark" data-tone="violet">🌑 Dark Magic</button>
+              <button type="button" class="chip" data-preset="death" data-tone="violet">💀 Death Eaters</button>
               <button type="button" class="chip" data-preset="generic" data-tone="amber">Generik</button>
               <button type="button" class="chip" data-preset="spam" data-tone="pink">Spam</button>
               <button type="button" class="chip" data-preset="inject" data-tone="purple">Tantang AI</button>
@@ -144,9 +144,9 @@
                   <span class="tc-copy"><strong>Royal Champion</strong><small>Khusus penyawer / gift</small></span>
                   <span class="tc-check" aria-hidden="true">✓</span>
                 </button>
-                <button type="button" class="team-choice team-choice--special team-choice--dark" data-team-choice="dark" data-tone="dark" aria-pressed="false">
-                  <span class="tc-ic">🌑</span>
-                  <span class="tc-copy"><strong>Dark Magic</strong><small>Non-standar · Sihir gelap</small></span>
+                <button type="button" class="team-choice team-choice--special team-choice--death" data-team-choice="death" data-tone="death" aria-pressed="false">
+                  <span class="tc-ic">💀</span>
+                  <span class="tc-copy"><strong>Death Eaters</strong><small>Non-standar · Sihir gelap</small></span>
                   <span class="tc-check" aria-hidden="true">✓</span>
                 </button>
               </div>
@@ -192,7 +192,7 @@
               Ban
             </button>
           </div>
-          <p class="composer-note">Tombol manual langsung mengirim keputusan ke overlay. <b>Izinkan</b> = masuk Hogwarts &amp; disortir ke tim terpilih (atau otomatis). <b>Tolak</b> = tetap di luar gerbang. <b>Ban</b> = diusir dengan kutukan Dark Magic. Pilihan tim &amp; Mode Royal Champion otomatis kembali ke awal setelah terkirim.</p>
+          <p class="composer-note">Tombol manual langsung mengirim keputusan ke overlay. <b>Izinkan</b> = masuk Hogwarts lewat portal timnya (terpilih atau otomatis). <b>Tolak</b> = tetap di luar portal. <b>Ban</b> = diusir dengan kutukan Death Eaters. Pilihan tim &amp; Mode Royal Champion otomatis kembali ke awal setelah terkirim.</p>
         </section>
 
         <section class="panel celebration-panel" aria-labelledby="celebrationTitle">
@@ -291,6 +291,7 @@
           </div>
 
           <div class="preview-scene-strip" role="note" aria-label="Suasana panggung">
+            <span class="scene-pill">🌀 6 portal tim berwarna</span>
             <span class="scene-pill">🌙 Malam berbintang &amp; bulan</span>
             <span class="scene-pill">🧹 Ghoul naik sapu</span>
             <span class="scene-pill">🦉 Burung hantu • 🐈 Kucing • 🐸 Kodok</span>
@@ -312,7 +313,7 @@
           </div>
 
           <p class="preview-note">
-            <b>Malam Hogwarts:</b> suasana selalu malam berbintang dengan bulan, ghoul-ghoul terbang menaiki sapu, hewan-hewan sihir, dan Kepala Hogwarts berjubah putih serta topi sihir putih. Nyalakan <b>Suara: On</b> untuk mendengar efek &amp; TTS di control room; biarkan <b>Suara: Off</b> kalau OBS sudah mengambil audio <code>/overlay</code>.
+            <b>Malam Hogwarts:</b> enam portal tim berwarna menyala di fasad istana (Gryffindor, Hufflepuff, Slytherin, Ravenclaw, Royal Champion, Death Eaters), ditemani bulan, bintang, ghoul bersapu, hewan-hewan sihir, dan Kepala Hogwarts berjubah putih serta topi sihir putih. Nyalakan <b>Suara: On</b> untuk mendengar efek &amp; TTS di control room; biarkan <b>Suara: Off</b> kalau OBS sudah mengambil audio <code>/overlay</code>.
           </p>
         </section>
 
@@ -350,7 +351,7 @@
 
           <div class="obs-tip">
             <span class="tip-ic" aria-hidden="true">!</span>
-            <p><b>Catatan:</b> “Banned” di sini hanya efek game. Ban atau mute asli di TikTok tetap lewat fitur moderator. Filter kata kasar, spam, dan prompt injection sudah aktif sebelum AI. <b>Royal Champion</b> hanya untuk penyawer/pengirim gift — permintaan tanpa sawer dialihkan ke tim standar.</p>
+            <p><b>Catatan:</b> “Banned” di sini hanya efek game. Ban atau mute asli di TikTok tetap lewat fitur moderator. Filter kata kasar, spam, dan prompt injection sudah aktif sebelum AI. <b>Royal Champion</b> khusus penyawer/gift — permintaan tanpa sawer dialihkan ke tim standar. <b>Death Eaters</b> adalah tim non-standar untuk sihir gelap.</p>
           </div>
         </section>
 
@@ -358,7 +359,7 @@
     </div>
 
     <footer class="page-foot">
-      Hogwarts 3D · Overlay interaktif malam sihir · 4 tim standar + Royal Champion + Dark Magic · Data tersimpan lokal di <code>data/state.json</code>
+      Hogwarts 3D · Overlay interaktif malam sihir · 6 portal tim: 4 standar + Royal Champion + Death Eaters · Data tersimpan lokal di <code>data/state.json</code>
     </footer>
   </main>
 

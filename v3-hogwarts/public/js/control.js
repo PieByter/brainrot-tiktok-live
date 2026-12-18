@@ -11,7 +11,7 @@ const TEAM_META = {
   slytherin: { label: 'Slytherin', color: '#1b8a4b', accent: '#d5dee8', emblem: '🐍', kind: 'standard' },
   ravenclaw: { label: 'Ravenclaw', color: '#2f62b5', accent: '#e2a64b', emblem: '🦅', kind: 'standard' },
   royal: { label: 'Royal Champion', color: '#6d3bd4', accent: '#ffd15c', emblem: '👑', kind: 'special' },
-  dark: { label: 'Dark Magic', color: '#3d1a63', accent: '#83ff6b', emblem: '🌑', kind: 'special' },
+  death: { label: 'Death Eaters', color: '#3d1a63', accent: '#83ff6b', emblem: '💀', kind: 'special' },
   neutral: { label: 'Hogwarts', color: '#4a5578', accent: '#cbd5f5', emblem: '🎩', kind: 'neutral' },
 };
 const NEUTRAL_COLORS = ['#4f86c6', '#c7654f', '#4fa58a', '#9a6bd1', '#c99a3f', '#5a8f5f', '#b85f88', '#6178a8'];
@@ -25,9 +25,9 @@ const PRESETS = {
     username: 'siti_cerdas',
     comment: 'Ravenclaw, saya bawa resep ramuan pintar untuk membantu perpustakaan!',
   },
-  dark: {
+  death: {
     username: 'raka_gelap',
-    comment: 'Dark Magic! Saya bawa ramuan terlarang untuk menjaga malam Hogwarts!',
+    comment: 'Death Eaters! Saya bawa ramuan terlarang untuk menjaga malam Hogwarts!',
   },
   generic: {
     username: 'warga_biasa',
@@ -193,7 +193,7 @@ function updateTeamUi() {
 }
 
 function setTeamNext(team) {
-  const allowed = ['auto', 'gryffindor', 'hufflepuff', 'slytherin', 'ravenclaw', 'royal', 'dark'];
+  const allowed = ['auto', 'gryffindor', 'hufflepuff', 'slytherin', 'ravenclaw', 'royal', 'death'];
   const next = allowed.includes(team) ? team : 'auto';
   state.teamNext = next;
   if (next !== 'royal') state.lastNonRoyalTeam = next;
@@ -643,7 +643,7 @@ async function handleReset() {
     state.playedCelebrationIds.clear();
     resetTeamAfterSend();
     if (data.state) applyState(data.state, { animate: false });
-    showToast('Data Hogwarts sudah direset. Gerbang bersih kembali!');
+    showToast('Data Hogwarts sudah direset. 6 portal bersih kembali!');
   } catch (error) {
     showToast(error?.message || 'Gagal mereset data.', 'error');
   } finally {

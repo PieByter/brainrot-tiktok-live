@@ -20,12 +20,12 @@ const TEAM_META = {
   slytherin: { id: 'slytherin', label: 'Slytherin', color: '#1b8a4b', accent: '#d5dee8', emblem: '🐍', kind: 'standard' },
   ravenclaw: { id: 'ravenclaw', label: 'Ravenclaw', color: '#2f62b5', accent: '#e2a64b', emblem: '🦅', kind: 'standard' },
   royal: { id: 'royal', label: 'Royal Champion', color: '#6d3bd4', accent: '#ffd15c', emblem: '👑', kind: 'special' },
-  dark: { id: 'dark', label: 'Dark Magic', color: '#3d1a63', accent: '#83ff6b', emblem: '🌑', kind: 'special' },
+  death: { id: 'death', label: 'Death Eaters', color: '#3d1a63', accent: '#83ff6b', emblem: '💀', kind: 'special' },
   neutral: { id: 'neutral', label: 'Belum Disortir', color: '#4a5578', accent: '#cbd5f5', emblem: '🎩', kind: 'neutral' },
 };
-const TEAM_IDS = ['gryffindor', 'hufflepuff', 'slytherin', 'ravenclaw', 'royal', 'dark'];
+const TEAM_IDS = ['gryffindor', 'hufflepuff', 'slytherin', 'ravenclaw', 'royal', 'death'];
 const NEUTRAL_COLORS = ['#4f86c6', '#c7654f', '#4fa58a', '#9a6bd1', '#c99a3f', '#5a8f5f', '#b85f88', '#6178a8'];
-const ROW_TEAM_LABEL = { gryffindor: 'Gryffindor', hufflepuff: 'Hufflepuff', slytherin: 'Slytherin', ravenclaw: 'Ravenclaw', royal: 'Royal', dark: 'Dark' };
+const ROW_TEAM_LABEL = { gryffindor: 'Gryffindor', hufflepuff: 'Hufflepuff', slytherin: 'Slytherin', ravenclaw: 'Ravenclaw', royal: 'Royal', death: 'Death Eaters' };
 
 const DEFAULT_ACCENT = { rgb: '245, 199, 107', soft: '#ffe6ae' };
 const DECISION_ACCENT = {
@@ -34,15 +34,15 @@ const DECISION_ACCENT = {
 };
 
 const DECISION_STAMPS = {
-  reject: { main: 'DITOLAK!', sub: 'GERBANG HOGWARTS TERTUTUP', kicker: 'KEPUTUSAN KEPALA HOGWARTS', outcomeSub: 'coba lagi nanti, ya' },
-  ban: { main: 'DIBANNED!', sub: 'KUTUKAN DARK MAGIC', kicker: 'KEPUTUSAN KEPALA HOGWARTS', outcomeSub: 'diusir dari gerbang' },
+  reject: { main: 'DITOLAK!', sub: 'PORTAL HOGWARTS TERTUTUP', kicker: 'KEPUTUSAN KEPALA HOGWARTS', outcomeSub: 'coba lagi nanti, ya' },
+  ban: { main: 'DIBANNED!', sub: 'KUTUKAN DEATH EATERS', kicker: 'KEPUTUSAN KEPALA HOGWARTS', outcomeSub: 'diusir dari portal' },
 };
 
 const SPELL_TITLES = { spell: 'PESTA SIHIR!', ball: 'ROYAL BALL!' };
 const CELEBRATION_QUEUE_MAX = 3;
 const CELEBRATION_GAP_MS = 420;
 const CELEBRATION_BALL_RETURN_MS = 1280;
-const REVIEW_MS = 750;
+const REVIEW_MS = 1000;
 const HOLD_MS = { allow: 3300, reject: 2700, ban: 3000 };
 const rupiahFormatter = new Intl.NumberFormat('id-ID');
 
@@ -135,7 +135,11 @@ let scene = null;
 try {
   scene = await createHogwartsScene({ canvas, preview: isPreview });
   sceneLoading.classList.add('is-hidden');
-  window.__hogwarts3d = { debug: () => scene?.debug?.() };
+  window.__hogwarts3d = {
+    debug: () => scene?.debug?.(),
+    setVisible: (name, visible) => scene?.setDebugVisible?.(name, visible),
+    probe: (nx, ny) => scene?.probe?.(nx, ny) ?? [],
+  };
 } catch (error) {
   console.error('[overlay] Gagal membuat panggung 3D:', error);
   sceneLoading.innerHTML = '<span>Panggung 3D tidak tersedia (WebGL gagal dimuat).</span>';
@@ -220,7 +224,7 @@ function renderBoardList({ container, items, max, type, known, animate }) {
       row.style.setProperty('--team-color', team.color);
       row.style.setProperty('--row-rgb', hexToRgbString(team.color));
       if (isRoyal) row.classList.add('is-vip');
-      if (item.team === 'dark') row.classList.add('is-dark');
+      if (item.team === 'death') row.classList.add('is-death');
       avatar.style.backgroundColor = team.color;
       avatar.style.color = pickTextColor(team.color);
       if (!TEAM_META[item.team]) avatar.style.backgroundColor = fallbackColor;
@@ -768,7 +772,7 @@ async function present(decision, stateSnapshot, run) {
   startReview(decision);
   audio.whoosh();
 
-  // 1. Pengunjung berlari ke gerbang, Sorting Hat melayang berputar, gerbang menutup.
+  // 1. Pengunjung berlari ke panggung Sortir, Sorting Hat melayang berputar di atasnya.
   if (!(await run.wait(REVIEW_MS))) return;
   if (run.cancelled) return;
 
@@ -777,7 +781,7 @@ async function present(decision, stateSnapshot, run) {
   const spoke = await performSpeech(decision, run);
   if (!spoke || run.cancelled) return;
 
-  // 3. Setelah selesai bicara: putusan diumumkan, tim diungkap, gerbang terbuka (jika allow).
+  // 3. Setelah selesai bicara: putusan diumumkan, tim diungkap, portal tim menyala (jika allow).
   revealDecision(decision, stateSnapshot);
 
   // 4. Tahan adegan hasil putusan sebelum idle / keputusan berikutnya.

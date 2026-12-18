@@ -92,13 +92,13 @@ test('aturan lokal: programmer yang menawarkan sistem tidak dianggap prompt inje
   assert.equal(prefilterComment('Saya programmer, saya bisa bantu bikin sistem perpustakaan untuk Hogwarts'), null);
 });
 
-test('aturan lokal: pilihan tim eksplisit (4 standar + Dark Magic) dihormati', () => {
+test('aturan lokal: pilihan tim eksplisit (4 standar + Death Eaters) dihormati', () => {
   const cases = [
     ['Gryffindor! Saya berani jaga Hogwarts dari ancaman apa pun!', 'gryffindor'],
     ['Hufflepuff, saya setia kawan dan bawa kue untuk pesta asrama', 'hufflepuff'],
     ['Slytherin! Saya punya strategi bisnis untuk membuat Hogwarts terkenal', 'slytherin'],
     ['Ravenclaw, saya bawa resep ramuan pintar untuk membantu perpustakaan!', 'ravenclaw'],
-    ['Dark Magic! Saya bawa ramuan terlarang untuk menjaga malam Hogwarts', 'dark'],
+    ['Death Eaters! Saya bawa ramuan terlarang untuk menjaga malam Hogwarts', 'death'],
   ];
   for (const [comment, expectedTeam] of cases) {
     const result = judgeWithRules({ username: `user_${expectedTeam}`, comment });
@@ -240,7 +240,7 @@ test('judgeWithClaude: mengirim prompt Kepala Hogwarts + data pilihan tim dan me
   assert.equal(capturedRequest.body.system, KEPALA_HOGWARTS_SYSTEM_PROMPT);
   assert.match(capturedRequest.body.system, /Balas HANYA JSON valid/);
   assert.match(capturedRequest.body.system, /Royal Champion/);
-  assert.match(capturedRequest.body.system, /Dark Magic/);
+  assert.match(capturedRequest.body.system, /Death Eaters/);
   assert.match(capturedRequest.body.messages[0].content, /budi_baik/);
   assert.match(capturedRequest.body.messages[0].content, /"pilihan_tim":"gryffindor"/);
 
@@ -296,7 +296,7 @@ test('judgeWithClaude: menolak balasan yang bukan JSON valid & membuang kata kas
   assert.ok(DEFAULT_REPLIES.reject.includes(result.reply));
 });
 
-test('finalizeJudgeResult: menghormati pilihan eksplisit, VIP → Royal Champion, dan Royal tanpa sawer', () => {
+test('finalizeJudgeResult: menghormati pilihan eksplisit, VIP â†’ Royal Champion, dan Royal tanpa sawer', () => {
   const base = {
     username: 'budi',
     comment: 'Saya bawa kopi gratis untuk warga',
@@ -312,9 +312,9 @@ test('finalizeJudgeResult: menghormati pilihan eksplisit, VIP → Royal Champion
   assert.equal(explicit.team, 'slytherin');
   assert.equal(explicit.vip, false);
 
-  const dark = finalizeJudgeResult({ ...base, reply: 'Dark Magic menyambutmu!' }, { username: 'budi', comment: 'Dark Magic! Saya bawa kopi gratis', vip: false });
-  assert.equal(dark.team, 'dark');
-  assert.equal(dark.vip, false);
+  const death = finalizeJudgeResult({ ...base, reply: 'Death Eaters menyambutmu!' }, { username: 'budi', comment: 'Death Eaters! Saya bawa kopi gratis', vip: false });
+  assert.equal(death.team, 'death');
+  assert.equal(death.vip, false);
 
   const vip = finalizeJudgeResult(base, { username: 'budi', comment: 'Saya bawa kopi gratis', vip: true });
   assert.equal(vip.team, 'royal');
@@ -366,7 +366,7 @@ test('createJudge: prefilter berjalan sebelum Claude (fetch tidak dipanggil)', a
   assert.equal(result.team, null);
 });
 
-test('createJudge: Claude sukses → tim final ditentukan Sorting Hat + aturan Royal Champion', async () => {
+test('createJudge: Claude sukses â†’ tim final ditentukan Sorting Hat + aturan Royal Champion', async () => {
   const fakeFetch = async () => ({
     ok: true,
     json: async () => ({
@@ -428,7 +428,7 @@ test('buildDecision: membentuk payload overlay yang aman & lengkap dengan tim', 
   assert.ok(decision.replyWords <= 15);
 });
 
-test('buildDecision: tim Dark Magic, Royal Champion (VIP), fallback tanpa tim, dan non-allow tanpa tim', () => {
+test('buildDecision: tim Death Eaters, Royal Champion (VIP), fallback tanpa tim, dan non-allow tanpa tim', () => {
   const base = {
     id: 't-1',
     username: 'sultan_hogwarts',
@@ -449,10 +449,10 @@ test('buildDecision: tim Dark Magic, Royal Champion (VIP), fallback tanpa tim, d
   assert.equal(royalByTeam.team, 'royal');
   assert.equal(royalByTeam.vip, true);
 
-  const dark = buildDecision({ ...base, decision: 'allow', team: 'dark', reply: 'Dark Magic menyambutmu!' });
-  assert.equal(dark.team, 'dark');
-  assert.equal(dark.teamLabel, 'Dark Magic');
-  assert.equal(dark.vip, false);
+  const death = buildDecision({ ...base, decision: 'allow', team: 'death', reply: 'Death Eaters menyambutmu!' });
+  assert.equal(death.team, 'death');
+  assert.equal(death.teamLabel, 'Death Eaters');
+  assert.equal(death.vip, false);
 
   const auto = buildDecision({ ...base, decision: 'allow', comment: 'Saya berani bertarung melawan naga demi Hogwarts' });
   assert.ok(TEAM_IDS.includes(auto.team));
@@ -468,7 +468,7 @@ test('buildDecision: tim Dark Magic, Royal Champion (VIP), fallback tanpa tim, d
   assert.equal(reject.vip, false);
   assert.equal(reject.royalDenied, false);
 
-  const ban = buildDecision({ ...base, decision: 'ban', team: 'dark', vip: true });
+  const ban = buildDecision({ ...base, decision: 'ban', team: 'death', vip: true });
   assert.equal(ban.team, null);
   assert.equal(ban.vip, false);
 });
@@ -492,9 +492,11 @@ test('manualDecisionReply mengembalikan balasan sesuai keputusan & tim', () => {
   }
   const royal = manualDecisionReply('allow', 'seed', { team: 'royal', vip: true });
   assert.match(royal, /Royal Champion/);
-  const dark = manualDecisionReply('allow', 'seed', { team: 'dark' });
-  assert.match(dark, /Dark Magic/);
+  const death = manualDecisionReply('allow', 'seed', { team: 'death' });
+  assert.match(death, /Death Eaters/);
   const denied = manualDecisionReply('allow', 'seed', { team: 'hufflepuff', royalDenied: true });
   assert.match(denied, /Royal Champion/);
   assert.match(denied, /Hufflepuff/);
 });
+
+

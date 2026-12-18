@@ -1,7 +1,7 @@
-﻿/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-   KOTA RECEH 3D â€” OBS Overlay (1920 Ã— 1080)
+/* ════════════════════════════════════════════════════════════════════════
+   KOTA RECEH 3D — OBS Overlay (1920 × 1080)
    Istana malam Three.js + HUD glassmorphism
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+   ════════════════════════════════════════════════════════════════════════ */
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -47,7 +47,7 @@ html, body {
 .stage[data-decision="reject"] { --accent-rgb: 255, 169, 77; --accent-soft: #ffc57e; }
 .stage[data-decision="ban"] { --accent-rgb: 255, 92, 108; --accent-soft: #ff98a3; }
 
-/* â”€â”€ Panggung 3D â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Panggung 3D ───────────────────────────────────────────────────────── */
 
 .scene3d {
   position: absolute;
@@ -91,7 +91,7 @@ html, body {
 }
 .scene-loading.is-hidden { opacity: 0; pointer-events: none; }
 
-/* â”€â”€ Stempel besar di gerbang â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Stempel besar di fasad portal ───────────────────────────────────────────── */
 
 .gate-stamp {
   position: absolute;
@@ -131,7 +131,7 @@ html, body {
 }
 .gate-stamp.show { animation: gateStampSlam 2.8s cubic-bezier(0.2, 1.25, 0.35, 1) both; }
 
-/* â”€â”€ Kilat alarm & getaran â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Kilat alarm & getaran ─────────────────────────────────────────────── */
 
 .alarm-tint {
   position: absolute;
@@ -144,7 +144,7 @@ html, body {
 .stage[data-phase="reveal"][data-decision="ban"] .alarm-tint { animation: alarmPulse 0.42s linear 5; }
 .stage.shake { animation: stageShake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
 
-/* â”€â”€ Banner Pesta Sihir (gift TikTok â‰¥ ambang) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Banner Pesta Sihir (gift TikTok ≥ ambang) ─────────────────────────── */
 
 .celebration-banner {
   position: absolute;
@@ -246,7 +246,7 @@ html, body {
   animation: celebCountdown var(--celebration-ms, 9000ms) linear forwards;
 }
 
-/* â”€â”€ UI atas: brand, ribbon, statistik â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── UI atas: brand, ribbon, statistik ─────────────────────────────────── */
 
 .brand {
   position: absolute;
@@ -392,7 +392,7 @@ html, body {
 }
 .stat-text strong.is-bumped { animation: statBump 0.45s cubic-bezier(0.2, 1.4, 0.4, 1); }
 
-/* â”€â”€ Papan warga & hall of shame â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Papan warga & hall of shame ───────────────────────────────────────── */
 
 .board {
   position: absolute;
@@ -565,7 +565,7 @@ html, body {
 }
 .slot-empty--blank { opacity: 0.62; }
 .slot-empty--blank::after {
-  content: 'Â· Â· Â·';
+  content: '· · ·';
   letter-spacing: 5px;
   font-style: normal;
   opacity: 0.85;
@@ -615,7 +615,7 @@ html, body {
   font-size: 10px;
 }
 
-/* â”€â”€ Kartu keputusan â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Kartu keputusan ───────────────────────────────────────────────────── */
 
 .decision-card {
   position: absolute;
@@ -954,7 +954,7 @@ html, body {
 }
 .outcome-sub { font-size: 11px; font-weight: 800; color: rgba(255, 244, 221, 0.55); }
 
-/* â”€â”€ Catatan offline â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Catatan offline ───────────────────────────────────────────────────── */
 
 .offline-note {
   position: fixed;
@@ -975,9 +975,9 @@ html, body {
 }
 .offline-note.is-visible { opacity: 1; }
 
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+/* ════════════════════════════════════════════════════════════════════════
    KEYFRAMES
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+   ════════════════════════════════════════════════════════════════════════ */
 
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes livePulse {
@@ -1213,7 +1213,7 @@ body { background: #040712; }
 }
 .team-pill.is-special { background: rgba(255, 255, 255, 0.052); }
 .team-pill[data-team="royal"] { border-color: rgba(255, 209, 92, 0.42); border-left-color: #6d3bd4; background: linear-gradient(90deg, rgba(109, 59, 212, 0.24), rgba(255, 209, 92, 0.08)); }
-.team-pill[data-team="dark"] { border-color: rgba(131, 255, 107, 0.28); border-left-color: #3d1a63; background: linear-gradient(90deg, rgba(61, 26, 99, 0.36), rgba(131, 255, 107, 0.05)); }
+.team-pill[data-team="death"] { border-color: rgba(131, 255, 107, 0.28); border-left-color: #3d1a63; background: linear-gradient(90deg, rgba(61, 26, 99, 0.36), rgba(131, 255, 107, 0.05)); }
 
 .board-list { gap: 3px; }
 .board-row {
@@ -1246,7 +1246,7 @@ body { background: #040712; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 .row-team[data-team="royal"] { background: linear-gradient(135deg, #ffe9a3, #ffd15c 50%, #e6a93a); color: #2a1766; }
-.row-team[data-team="dark"] { background: linear-gradient(135deg, #35135b, #221038); color: #9dff86; border: 1px solid rgba(131, 255, 107, 0.45); }
+.row-team[data-team="death"] { background: linear-gradient(135deg, #35135b, #221038); color: #9dff86; border: 1px solid rgba(131, 255, 107, 0.45); }
 .row-crown {
   width: 20px;
   height: 20px;
@@ -1266,8 +1266,9 @@ body { background: #040712; }
   border-left-color: #ffd15c;
 }
 .cit-row.is-vip .row-name { color: #ffe6a6; }
-.cit-row.is-dark { border-color: rgba(131, 255, 107, 0.2); }
-.cit-row.is-dark .row-name { color: #e9dcff; }
+.cit-row.is-death { border-color: rgba(131, 255, 107, 0.2); }
+.cit-row.is-death .row-name { color: #e9dcff; }
+.row-team[data-team="death"] { font-size: 7.2px; padding: 3px 5px 2px; }
 .ban-row {
   height: 30px;
   border-left-color: rgba(255, 92, 108, 0.62);
@@ -1392,7 +1393,7 @@ body { background: #040712; }
 .stage[data-phase="review"] .outcome-review { font-family: 'Cinzel', Georgia, serif; font-weight: 800; font-size: 14px; letter-spacing: 1.4px; }
 .stage[data-phase="speaking"] .outcome-speaking { font-family: 'Cinzel', Georgia, serif; font-weight: 800; font-size: 11.5px; letter-spacing: 0.9px; }
 
-/* ── Stempel gerbang ── */
+/* ── Stempel portal ── */
 .gate-stamp {
   left: 1110px;
   top: 560px;

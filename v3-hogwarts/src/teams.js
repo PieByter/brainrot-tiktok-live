@@ -1,13 +1,13 @@
-// Tim / asrama Hogwarts:
+// Tim / asrama Hogwarts (6 portal):
 // - 4 tim standar: Gryffindor, Hufflepuff, Slytherin, Ravenclaw
-// - 2 tim non-standar: Royal Champion (khusus penyawer / VIP) dan Dark Magic
+// - 2 tim non-standar: Royal Champion (khusus penyawer / VIP) dan Death Eaters
 // Modul ini dipakai server (penentuan tim, validasi API, balasan) dan tes.
 
 import { hashString, pickBySeed } from './text.js';
 
 export const STANDARD_TEAMS = ['gryffindor', 'hufflepuff', 'slytherin', 'ravenclaw'];
-export const SPECIAL_TEAMS = ['royal', 'dark'];
-export const TEAM_IDS = ['gryffindor', 'hufflepuff', 'slytherin', 'ravenclaw', 'royal', 'dark'];
+export const SPECIAL_TEAMS = ['royal', 'death'];
+export const TEAM_IDS = ['gryffindor', 'hufflepuff', 'slytherin', 'ravenclaw', 'royal', 'death'];
 
 export const TEAMS = {
   gryffindor: {
@@ -71,17 +71,17 @@ export const TEAMS = {
     accent: '#ffd15c',
     tagline: 'Tim non-standar khusus penyawer / pengirim gift TikTok.',
   },
-  dark: {
-    id: 'dark',
-    label: 'Dark Magic',
-    short: 'Dark Magic',
+  death: {
+    id: 'death',
+    label: 'Death Eaters',
+    short: 'Death Eaters',
     kind: 'special',
-    emblem: '🌑',
-    animal: 'Ular Hitam',
+    emblem: '💀',
+    animal: 'Topeng Perak',
     motto: 'Sihir Terlarang',
     color: '#3d1a63',
     accent: '#83ff6b',
-    tagline: 'Tim non-standar untuk jiwa pemberani yang memilih sihir gelap.',
+    tagline: 'Tim non-standar untuk pengikut sihir gelap Death Eaters.',
   },
 };
 
@@ -92,7 +92,11 @@ const TEAM_ALIASES = {
   slytherin: ['slytherin', 'slyterin', 'sliterin', 'slitherin', 'slytheryn', 'slyth', 'slytherinn'],
   ravenclaw: ['ravenclaw', 'ravenclaw', 'raven', 'rowena'],
   royal: ['royal champion', 'royalchampion', 'royal', 'champion', 'juara royal', 'tim royal', 'raja sawer'],
-  dark: ['dark magic', 'darkmagic', 'dark', 'sihir hitam', 'ilmu hitam', 'black magic', 'sihir gelap', 'tim gelap'],
+  // Death Eaters: nama resmi + alias Indonesia + alias lama (tetap diarahkan ke Death Eaters).
+  death: [
+    'death eaters', 'death eater', 'deatheater', 'deatheaters', 'death', 'pelahap maut', 'topeng perak',
+    'sihir hitam', 'ilmu hitam', 'black magic', 'sihir gelap', 'tim gelap', 'dark magic', 'darkmagic', 'dark',
+  ],
 };
 
 // Lengkapi alias dengan nama resmi (huruf kecil) supaya "Ravenclaw" dsb. pasti terbaca.
@@ -172,10 +176,10 @@ const HOUSE_TRAIT_PATTERNS = {
     /\b(ambisi|ambisius|cerdik|kecerdik|licik|strategi|strategis|pemimpin|memimpin|juara|menang|kompetisi|berkompetisi|bisnis|wirausaha|kaya|sukses|berkuasa|kekuasaan|jaringan|relasi|negosiasi|diplomasi|target|prestasi|berprestasi|unggul|terbaik)\b/g,
   ravenclaw:
     /\b(pintar|kepintaran|cerdas|kecerdasan|bijak|kebijaksanaan|buku|membaca|membaca buku|perpustakaan|ilmu|pengetahuan|belajar|pelajar|teliti|riset|meneliti|kreatif|kreativitas|teka teki|teka-teki|teknologi|aplikasi|programmer|kode|desain|seni|menulis|penulis|analisis|logika|ramuan|resep)\b/g,
-  dark: /\b(dark|gelap|kegelapan|kutukan|mengutuk|terlarang|sihir hitam|ilmu hitam|black magic|ramuan terlarang|racun|beracun|mayat|kuburan|hantu|iblis|dementor|horcrux|necromancy|bayangan|tengkorak|ular hitam|rahasia gelap|jiwa gelap)\b/g,
+  death: /\b(death eaters|death eater|pelahap maut|topeng perak|gelap|kegelapan|kutukan|mengutuk|terlarang|sihir hitam|ilmu hitam|black magic|ramuan terlarang|racun|beracun|mayat|kuburan|hantu|iblis|dementor|horcrux|necromancy|bayangan|tengkorak|ular hitam|rahasia gelap|jiwa gelap)\b/g,
 };
 
-const SORTING_HOUSE_IDS = ['gryffindor', 'hufflepuff', 'slytherin', 'ravenclaw', 'dark'];
+const SORTING_HOUSE_IDS = ['gryffindor', 'hufflepuff', 'slytherin', 'ravenclaw', 'death'];
 
 function countMatches(text, pattern) {
   pattern.lastIndex = 0;
@@ -226,7 +230,7 @@ export function pickHouseByTraits(comment, { username = '', standardOnly = false
  * 1. Royal Champion hanya untuk penyawer (vip = true / gift aktif / Mode Royal Champion).
  *    Kalau VIP, Royal Champion selalu menang atas pilihan lain.
  * 2. Pilihan eksplisit penonton (requestedTeam dari control room atau nama tim di komentar)
- *    dihormati untuk Gryffindor/Hufflepuff/Slytherin/Ravenclaw/Dark Magic.
+ *    dihormati untuk Gryffindor/Hufflepuff/Slytherin/Ravenclaw/Death Eaters.
  * 3. Kalau tidak memilih, pakai saran AI (`suggestedTeam`) atau sifat komentar (Sorting Hat).
  * 4. Minta Royal Champion tanpa sawer → `royalDenied: true`, dialihkan ke tim standar.
  */

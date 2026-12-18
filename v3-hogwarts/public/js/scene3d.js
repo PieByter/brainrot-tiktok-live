@@ -1,5 +1,5 @@
 // Hogwarts 3D — pemandangan Three.js malam hari:
-// istana bergaya Hogwarts, gerbang besi, Kepala Hogwarts berjubah & topi sihir putih,
+// istana bergaya Hogwarts, fasad 6 portal tim berwarna, panggung Sortir, Kepala Hogwarts berjubah & topi sihir putih,
 // ghoul-ghoul terbang menaiki sapu, hewan-hewan sihir (burung hantu, kucing, kodok, rusa patronus),
 // Sorting Hat, penyihir per tim, Pesta Sihir, dan panggung Royal Ball.
 
@@ -49,17 +49,41 @@ function pickTextColor(hex) {
   return lum > 0.56 ? '#171a35' : '#ffffff';
 }
 
-// Data visual tim (cermin dari src/teams.js; dipakai untuk jubah, label, dan konfeti).
+// Data visual tim (cermin dari src/teams.js; dipakai untuk jubah, label, portal, dan konfeti).
 const TEAM_SCENE = {
-  gryffindor: { id: 'gryffindor', label: 'Gryffindor', color: '#b8202e', accent: '#ffc857', kind: 'standard' },
-  hufflepuff: { id: 'hufflepuff', label: 'Hufflepuff', color: '#d9a514', accent: '#ffe27a', kind: 'standard' },
-  slytherin: { id: 'slytherin', label: 'Slytherin', color: '#1b8a4b', accent: '#d5dee8', kind: 'standard' },
-  ravenclaw: { id: 'ravenclaw', label: 'Ravenclaw', color: '#2f62b5', accent: '#e2a64b', kind: 'standard' },
-  royal: { id: 'royal', label: 'Royal Champion', color: '#6d3bd4', accent: '#ffd15c', kind: 'special' },
-  dark: { id: 'dark', label: 'Dark Magic', color: '#3d1a63', accent: '#83ff6b', kind: 'special' },
-  neutral: { id: 'neutral', label: 'Belum Disortir', color: '#4a5578', accent: '#cbd5f5', kind: 'neutral' },
+  gryffindor: {
+    id: 'gryffindor', label: 'Gryffindor', color: '#b8202e', accent: '#ffc857', kind: 'standard', emblem: '🦁',
+    portal: '#ff3b4a', portalDeep: '#5e0a14', portalAccent: '#ffc857',
+  },
+  hufflepuff: {
+    id: 'hufflepuff', label: 'Hufflepuff', color: '#d9a514', accent: '#ffe27a', kind: 'standard', emblem: '🦡',
+    portal: '#ffd23f', portalDeep: '#7a5a00', portalAccent: '#fff0a8',
+  },
+  slytherin: {
+    id: 'slytherin', label: 'Slytherin', color: '#1b8a4b', accent: '#d5dee8', kind: 'standard', emblem: '🐍',
+    portal: '#2fe08a', portalDeep: '#0c4a2a', portalAccent: '#d5dee8',
+  },
+  ravenclaw: {
+    id: 'ravenclaw', label: 'Ravenclaw', color: '#2f62b5', accent: '#e2a64b', kind: 'standard', emblem: '🦅',
+    portal: '#4f8fff', portalDeep: '#102b63', portalAccent: '#e2a64b',
+  },
+  royal: {
+    id: 'royal', label: 'Royal Champion', color: '#6d3bd4', accent: '#ffd15c', kind: 'special', emblem: '👑',
+    portal: '#a56bff', portalDeep: '#3f1b8a', portalAccent: '#ffd15c',
+  },
+  death: {
+    id: 'death', label: 'Death Eaters', color: '#3d1a63', accent: '#83ff6b', kind: 'special', emblem: '💀',
+    portal: '#74ff62', portalDeep: '#26103f', portalAccent: '#c39bff',
+  },
+  neutral: { id: 'neutral', label: 'Belum Disortir', color: '#4a5578', accent: '#cbd5f5', kind: 'neutral', emblem: '🎩' },
 };
-const TEAM_IDS = ['gryffindor', 'hufflepuff', 'slytherin', 'ravenclaw', 'royal', 'dark'];
+const TEAM_IDS = ['gryffindor', 'hufflepuff', 'slytherin', 'ravenclaw', 'royal', 'death'];
+
+function hexToRgba(hex, alpha = 1) {
+  const raw = String(hex || '').replace('#', '');
+  if (!/^[0-9a-f]{6}$/i.test(raw)) return `rgba(255,255,255,${alpha})`;
+  return `rgba(${parseInt(raw.slice(0, 2), 16)}, ${parseInt(raw.slice(2, 4), 16)}, ${parseInt(raw.slice(4, 6), 16)}, ${alpha})`;
+}
 
 // ── Canvas & tekstur prosedural ─────────────────────────────────────────────
 
@@ -257,7 +281,7 @@ function createBannerTexture(teamId) {
   ctx.fillRect(24, 22, 144, 14);
   ctx.globalAlpha = 1;
   const isRoyal = teamId === 'royal';
-  const isDark = teamId === 'dark';
+  const isDeath = teamId === 'death';
   ctx.fillStyle = team.accent;
   ctx.strokeStyle = team.accent;
   ctx.textAlign = 'center';
@@ -276,21 +300,25 @@ function createBannerTexture(teamId) {
     ctx.fill();
     ctx.fillStyle = '#2a1766';
     ctx.fillRect(48, 164, 96, 16);
-  } else if (isDark) {
-    // Bulan sabit & bintang.
+  } else if (isDeath) {
+    // Tengkorak Death Eaters.
+    ctx.fillStyle = team.accent;
     ctx.beginPath();
-    ctx.arc(96, 152, 48, 0.4, Math.PI * 1.7);
-    ctx.arc(112, 144, 42, Math.PI * 1.55, 0.55, true);
-    ctx.closePath();
+    ctx.arc(96, 142, 48, 0, TAU);
+    ctx.fill();
+    ctx.fillRect(68, 166, 56, 38);
+    ctx.fillStyle = '#24103a';
+    ctx.beginPath();
+    ctx.arc(78, 140, 13, 0, TAU);
+    ctx.arc(114, 140, 13, 0, TAU);
     ctx.fill();
     ctx.beginPath();
-    for (let i = 0; i < 10; i += 1) {
-      const r = i % 2 === 0 ? 18 : 7;
-      const a = -Math.PI / 2 + (i * Math.PI) / 5;
-      ctx.lineTo(124 + Math.cos(a) * r, 110 + Math.sin(a) * r);
-    }
+    ctx.moveTo(96, 152);
+    ctx.lineTo(87, 168);
+    ctx.lineTo(105, 168);
     ctx.closePath();
     ctx.fill();
+    for (const tx of [76, 88, 100, 112]) ctx.fillRect(tx, 186, 5, 16);
   } else {
     // Bintang besar + garis diagonal.
     ctx.beginPath();
@@ -333,17 +361,187 @@ function drawCrown(ctx, cx, cy, w, h, color = '#ffd15c') {
   ctx.restore();
 }
 
+function drawSkullIcon(ctx, cx, cy, r, color = '#8dff77', holeColor = '#24103a') {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(cx, cy - r * 0.12, r, 0, TAU);
+  ctx.fill();
+  ctx.fillRect(cx - r * 0.58, cy + r * 0.3, r * 1.16, r * 0.82);
+  ctx.fillStyle = holeColor;
+  ctx.beginPath();
+  ctx.arc(cx - r * 0.38, cy - r * 0.14, r * 0.27, 0, TAU);
+  ctx.arc(cx + r * 0.38, cy - r * 0.14, r * 0.27, 0, TAU);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + r * 0.06);
+  ctx.lineTo(cx - r * 0.18, cy + r * 0.36);
+  ctx.lineTo(cx + r * 0.18, cy + r * 0.36);
+  ctx.closePath();
+  ctx.fill();
+  for (const tx of [-0.4, -0.14, 0.14, 0.4]) ctx.fillRect(cx + tx * r - r * 0.06, cy + r * 0.64, r * 0.12, r * 0.42);
+  ctx.restore();
+}
+
+/** Ikon vektor tim untuk papan nama portal (bintang / mahkota / tengkorak). */
+function drawPortalTeamIcon(ctx, teamId, cx, cy, r) {
+  const team = TEAM_SCENE[teamId] || TEAM_SCENE.gryffindor;
+  ctx.save();
+  ctx.fillStyle = team.portalDeep;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, TAU);
+  ctx.fill();
+  ctx.lineWidth = Math.max(3, r * 0.12);
+  ctx.strokeStyle = team.portal;
+  ctx.stroke();
+  if (teamId === 'royal') {
+    drawCrown(ctx, cx, cy + r * 0.05, r * 1.15, r * 0.82, team.portalAccent);
+  } else if (teamId === 'death') {
+    drawSkullIcon(ctx, cx, cy, r * 0.62, team.portal, team.portalDeep);
+  } else {
+    const outer = r * 0.58;
+    ctx.fillStyle = team.portalAccent;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i += 1) {
+      const rr = i % 2 === 0 ? outer : outer * 0.44;
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** Papan nama di atas setiap portal tim (teks besar + ikon). */
+function createPortalLabelTexture(teamId) {
+  const team = TEAM_SCENE[teamId] || TEAM_SCENE.gryffindor;
+  const c = makeCanvas(560, 124);
+  const ctx = c.getContext('2d');
+  const bg = ctx.createLinearGradient(0, 0, 560, 0);
+  bg.addColorStop(0, teamId === 'death' ? '#1b0c2f' : '#0d1336');
+  bg.addColorStop(0.5, teamId === 'death' ? '#24103f' : '#101a45');
+  bg.addColorStop(1, teamId === 'death' ? '#120a22' : '#090e2b');
+  ctx.fillStyle = bg;
+  roundRectPath(ctx, 5, 6, 550, 112, 26);
+  ctx.fill();
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = team.portal;
+  roundRectPath(ctx, 5, 6, 550, 112, 26);
+  ctx.stroke();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = hexToRgba(team.portalAccent, 0.72);
+  roundRectPath(ctx, 16, 17, 528, 90, 17);
+  ctx.stroke();
+  drawPortalTeamIcon(ctx, teamId, 62, 62, 35);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = teamId === 'royal' ? '#ffe6ae' : teamId === 'death' ? '#d9ffd0' : '#fff7e8';
+  ctx.shadowColor = hexToRgba(team.portal, 0.85);
+  ctx.shadowBlur = 14;
+  fitText(ctx, team.label.toUpperCase(), 404, 52, '800 {size}px "Cinzel", Georgia, serif');
+  ctx.fillText(team.label.toUpperCase(), 112, 65);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+/** Tekstur pusaran energi portal 512×512 (transparan di tepi, untuk additive blending). */
+function createPortalTexture(teamId) {
+  const team = TEAM_SCENE[teamId] || TEAM_SCENE.gryffindor;
+  const size = 512;
+  const c = makeCanvas(size, size);
+  const ctx = c.getContext('2d');
+  const cx = size / 2;
+  const cy = size / 2;
+  // Inti pusaran.
+  const core = ctx.createRadialGradient(cx, cy, 2, cx, cy, 244);
+  if (teamId === 'death') {
+    core.addColorStop(0, 'rgba(230,255,220,0.98)');
+    core.addColorStop(0.16, hexToRgba(team.portal, 0.95));
+    core.addColorStop(0.45, hexToRgba(team.portal, 0.62));
+    core.addColorStop(0.72, 'rgba(38, 16, 63, 0.82)');
+    core.addColorStop(0.92, 'rgba(20, 8, 36, 0.42)');
+    core.addColorStop(1, 'rgba(10, 4, 20, 0)');
+  } else {
+    core.addColorStop(0, 'rgba(255,255,255,0.98)');
+    core.addColorStop(0.14, hexToRgba(team.portalAccent, 0.95));
+    core.addColorStop(0.42, hexToRgba(team.portal, 0.9));
+    core.addColorStop(0.74, hexToRgba(team.portalDeep, 0.74));
+    core.addColorStop(0.94, hexToRgba(team.portalDeep, 0.22));
+    core.addColorStop(1, hexToRgba(team.portalDeep, 0));
+  }
+  ctx.fillStyle = core;
+  ctx.fillRect(0, 0, size, size);
+  // Lengan spiral.
+  ctx.globalCompositeOperation = 'lighter';
+  const arms = 5;
+  for (let arm = 0; arm < arms; arm += 1) {
+    const baseAngle = (arm / arms) * TAU + 0.25;
+    for (let step = 0; step < 32; step += 1) {
+      const t = step / 31;
+      const radius = 12 + t * 212;
+      const angle = baseAngle + t * 3.6;
+      const x = cx + Math.cos(angle) * radius;
+      const y = cy + Math.sin(angle) * radius;
+      const dot = 4 + (1 - t) * 13;
+      const color = teamId === 'death'
+        ? (step % 4 === 0 ? team.portalAccent : step % 3 === 0 ? '#eaffdf' : team.portal)
+        : (step % 4 === 0 ? team.portalAccent : step % 3 === 0 ? '#ffffff' : team.portal);
+      ctx.fillStyle = hexToRgba(color, (1 - t * 0.72) * 0.5);
+      ctx.beginPath();
+      ctx.arc(x, y, dot, 0, TAU);
+      ctx.fill();
+    }
+  }
+  // Cincin & percikan.
+  for (const [radius, width, alpha] of [[208, 10, 0.42], [150, 5, 0.3]]) {
+    ctx.strokeStyle = hexToRgba(team.portalAccent, alpha);
+    ctx.lineWidth = width;
+    ctx.setLineDash([18, 22]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0.2, TAU);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  for (let i = 0; i < 34; i += 1) {
+    const a = i * 2.399963;
+    const r = 36 + ((i * 53) % 170);
+    const x = cx + Math.cos(a) * r;
+    const y = cy + Math.sin(a) * r;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.8)' : hexToRgba(team.portalAccent, 0.74);
+    ctx.beginPath();
+    ctx.arc(x, y, i % 5 === 0 ? 3.4 : 1.9, 0, TAU);
+    ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  // Masker lingkaran lembut.
+  ctx.globalCompositeOperation = 'destination-in';
+  const mask = ctx.createRadialGradient(cx, cy, 10, cx, cy, 252);
+  mask.addColorStop(0, 'rgba(0,0,0,1)');
+  mask.addColorStop(0.82, 'rgba(0,0,0,1)');
+  mask.addColorStop(0.96, 'rgba(0,0,0,0.45)');
+  mask.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = mask;
+  ctx.fillRect(0, 0, size, size);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
 function createLabelTexture({ username, initial, teamId, vip = false }) {
   const team = TEAM_SCENE[teamId] || TEAM_SCENE.neutral;
   const isRoyal = teamId === 'royal' || vip;
-  const isDark = teamId === 'dark';
+  const isDeath = teamId === 'death';
   const c = makeCanvas(560, 144);
   const ctx = c.getContext('2d');
   const bg = ctx.createLinearGradient(0, 0, 560, 0);
   if (isRoyal) {
     bg.addColorStop(0, 'rgba(37, 20, 86, 0.95)');
     bg.addColorStop(1, 'rgba(16, 12, 48, 0.93)');
-  } else if (isDark) {
+  } else if (isDeath) {
     bg.addColorStop(0, 'rgba(24, 12, 46, 0.95)');
     bg.addColorStop(1, 'rgba(9, 9, 28, 0.93)');
   } else {
@@ -354,7 +552,7 @@ function createLabelTexture({ username, initial, teamId, vip = false }) {
   roundRectPath(ctx, 6, 8, 548, 126, 34);
   ctx.fill();
   ctx.lineWidth = 7;
-  ctx.strokeStyle = isRoyal ? '#ffd15c' : isDark ? '#83ff6b' : team.accent;
+  ctx.strokeStyle = isRoyal ? '#ffd15c' : isDeath ? '#83ff6b' : team.accent;
   roundRectPath(ctx, 6, 8, 548, 126, 34);
   ctx.stroke();
   if (isRoyal) {
@@ -369,7 +567,7 @@ function createLabelTexture({ username, initial, teamId, vip = false }) {
   ctx.arc(66, 71, 42, 0, TAU);
   ctx.fill();
   ctx.lineWidth = 5;
-  ctx.strokeStyle = isRoyal ? '#ffe9a3' : isDark ? '#83ff6b' : team.accent;
+  ctx.strokeStyle = isRoyal ? '#ffe9a3' : isDeath ? '#83ff6b' : team.accent;
   ctx.stroke();
   ctx.fillStyle = pickTextColor(team.color);
   ctx.textAlign = 'center';
@@ -379,15 +577,16 @@ function createLabelTexture({ username, initial, teamId, vip = false }) {
   // Nama.
   const nameText = `@${username || 'penonton'}`;
   ctx.textAlign = 'left';
-  ctx.fillStyle = isRoyal ? '#fff2c8' : isDark ? '#f1e8ff' : '#fff6e4';
-  fitText(ctx, nameText, isRoyal ? 340 : 400, 44, '900 {size}px Nunito, "Segoe UI", sans-serif');
+  ctx.fillStyle = isRoyal ? '#fff2c8' : isDeath ? '#eaffdf' : '#fff6e4';
+  fitText(ctx, nameText, 400, 44, '900 {size}px Nunito, "Segoe UI", sans-serif');
   ctx.fillText(nameText, 124, 56);
   // Baris kedua: nama tim.
   const subText = (team.label || 'Hogwarts').toUpperCase();
-  ctx.fillStyle = isRoyal ? '#ffd15c' : isDark ? '#8dff77' : team.accent;
-  fitText(ctx, subText, 360, 25, '800 {size}px "Cinzel", Georgia, serif');
+  ctx.fillStyle = isRoyal ? '#ffd15c' : isDeath ? '#8dff77' : team.accent;
+  fitText(ctx, subText, 380, 25, '800 {size}px "Cinzel", Georgia, serif');
   ctx.fillText(subText, 125, 100);
   if (isRoyal) drawCrown(ctx, 508, 56, 44, 34, '#ffd15c');
+  if (isDeath) drawSkullIcon(ctx, 508, 56, 20, '#8dff77', '#24103a');
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
@@ -608,9 +807,26 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
   scene.fog = new THREE.Fog(0x0a1030, 36, 96);
 
   // ── Konstanta tata letak dunia ─────────────────────────────────────────────
-  const GATE = { x: 1.25, z: 1.8, halfOpening: 2.05, springY: 3.45, pillarH: 6.15 };
-  const WALL_Z = 1.32;
-  const LOOP = { cx: 1.45, cz: -5.35, rx: 1.85, rz: 1.35 };
+  // 6 portal tim disusun 3 kolom × 2 baris di fasad depan istana:
+  // baris atas   : Gryffindor (kiri), Hufflepuff (tengah), Slytherin (kanan)
+  // baris bawah  : Ravenclaw (kiri), Royal Champion (tengah), Death Eaters (kanan)
+  const PORTAL_COLS = [-2.55, 0.5, 3.25];
+  const PORTAL_TOP_Y = 2.98;
+  const PORTAL_BOTTOM_Y = 0.12;
+  const PORTAL_LAYOUT = {
+    gryffindor: { x: PORTAL_COLS[0], baseY: PORTAL_TOP_Y, row: 'top', col: 0 },
+    hufflepuff: { x: PORTAL_COLS[1], baseY: PORTAL_TOP_Y, row: 'top', col: 1 },
+    slytherin: { x: PORTAL_COLS[2], baseY: PORTAL_TOP_Y, row: 'top', col: 2 },
+    ravenclaw: { x: PORTAL_COLS[0], baseY: PORTAL_BOTTOM_Y, row: 'bottom', col: 0 },
+    royal: { x: PORTAL_COLS[1], baseY: PORTAL_BOTTOM_Y, row: 'bottom', col: 1 },
+    death: { x: PORTAL_COLS[2], baseY: PORTAL_BOTTOM_Y, row: 'bottom', col: 2 },
+  };
+  const PORTAL_GEOM = { openR: 0.7, archR: 0.9, springY: 0.95, labelY: 2.52, zFront: 0.18 };
+  const FACADE = { cx: 0.4, z: -0.5, topY: 6.02, width: 11.6 };
+  const DAIS = { x: 0.5, z: 2.35, topY: 0.24, radius: 0.95 };
+  const LOOP = { cx: 0.5, cz: 2.35, rx: 2.65, rz: 0.96 };
+  const SORT_SPOT = new THREE.Vector3(DAIS.x, DAIS.topY, DAIS.z + 0.06);
+  const SORT_HAT_POS = new THREE.Vector3(DAIS.x, 3.5, DAIS.z + 0.02);
   const STAGE = { x: 1.05, z: 5.35, top: 0.95, rx: 3.0, rz: 1.8, speed: 0.62 };
   const HEADMASTER_HOME = { x: -4.28, y: 0, z: 3.7, rotY: 0.17, scale: 1.02 };
   const CAM_BASE = new THREE.Vector3(-1.05, 4.72, 16.9);
@@ -868,13 +1084,13 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
   warmFill.target.position.set(0.5, 2.4, 1.5);
   scene.add(warmFill, warmFill.target);
 
-  const GATE_LIGHT_IDLE = 34;
-  const gateLight = new THREE.PointLight(0xffc070, GATE_LIGHT_IDLE, 17, 1.8);
-  gateLight.position.set(GATE.x, 3.9, 3.35);
+  const GATE_LIGHT_IDLE = 38;
+  const gateLight = new THREE.PointLight(0xffc070, GATE_LIGHT_IDLE, 18, 1.8);
+  gateLight.position.set(0.3, 4.1, 2.7);
   scene.add(gateLight);
 
-  const courtLight = new THREE.PointLight(0x8fb4ff, 30, 19, 1.8);
-  courtLight.position.set(LOOP.cx, 4.6, -5.2);
+  const courtLight = new THREE.PointLight(0x8fb4ff, 32, 20, 1.8);
+  courtLight.position.set(DAIS.x, 4.6, 2.3);
   scene.add(courtLight);
 
   // ── Langit: bintang kelap-kelip (shader), bulan, awan ─────────────────────
@@ -1005,13 +1221,13 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
 
   // Bulan besar dengan halo.
   const moonGroup = new THREE.Group();
-  moonGroup.position.set(-9.0, 12.35, -56);
+  moonGroup.position.set(-32.0, 10.9, -56);
   const moonMat = new THREE.MeshBasicMaterial({ color: 0xfff0c6, fog: false });
   const moonMesh = new THREE.Mesh(sphereGeo(3.15, 28, 20), moonMat);
   moonMesh.castShadow = false;
   moonMesh.receiveShadow = false;
   moonGroup.add(moonMesh);
-  const craterMat = new THREE.MeshBasicMaterial({ color: 0xe8d6a8, fog: false, transparent: true, opacity: 0.7 });
+  const craterMat = new THREE.MeshBasicMaterial({ color: 0xe6d3a5, fog: false, transparent: true, opacity: 0.42 });
   for (const [x, y, r] of [[-1.15, 0.9, 0.72], [0.95, 0.5, 0.52], [0.25, -1.25, 0.6], [-0.55, -0.45, 0.32]]) {
     const z = Math.sqrt(Math.max(0.1, 3.15 * 3.15 - x * x - y * y)) + 0.03;
     const crater = new THREE.Mesh(sphereGeo(r, 14, 10), craterMat);
@@ -1020,9 +1236,9 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     crater.material.fog = false;
     moonGroup.add(crater);
   }
-  const moonHalo1 = makeGlowSprite(0xffe1a6, 22, 0.5);
+  const moonHalo1 = makeGlowSprite(0xffe1a6, 17, 0.32);
   moonHalo1.position.z = -1.5;
-  const moonHalo2 = makeGlowSprite(0xa9b8ff, 38, 0.22);
+  const moonHalo2 = makeGlowSprite(0xa9b8ff, 30, 0.12);
   moonHalo2.position.z = -2;
   moonGroup.add(moonHalo1, moonHalo2);
   scene.add(moonGroup);
@@ -1054,10 +1270,10 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
   })();
   const clouds = [];
   for (const [x, y, z, sc, op, speed, col] of [
-    [-15, 11.6, -46, 21, 0.25, 0.6, 0x7b86d9],
-    [11, 9.5, -50, 24, 0.27, 0.45, 0x6f7bd0],
-    [-1, 15.5, -55, 26, 0.2, 0.5, 0x8f8ade],
-    [22, 13.2, -44, 18, 0.18, 0.7, 0x7d7ad2],
+    [7, 11.4, -46, 20, 0.22, 0.6, 0x7b86d9],
+    [16, 9.8, -50, 22, 0.24, 0.45, 0x6f7bd0],
+    [1, 15.6, -55, 24, 0.18, 0.5, 0x8f8ade],
+    [25, 13.4, -44, 18, 0.17, 0.7, 0x7d7ad2],
   ]) {
     const m = new THREE.SpriteMaterial({ map: cloudTex, color: col, transparent: true, opacity: op, depthWrite: false, fog: false });
     const s = new THREE.Sprite(m);
@@ -1194,7 +1410,7 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
   addMesh(castleRoot, new THREE.TorusGeometry(0.6, 0.08, 8, 20), castleTrim, HALL.cx, 9.0, HALL.cz + HALL.d / 2 + 0.46, { cast: false });
 
   // Menara-menara kastil.
-  addTower({ x: 1.0, z: -22.2, r: 1.55, h: 8.2, roofH: 2.7, roof: roofPurple, windowMat: windowGold, flags: true, angles: [-0.36, 0, 0.36] });
+  addTower({ x: 1.0, z: -22.2, r: 1.55, h: 8.2, roofH: 2.7, roof: roofPurple, windowMat: windowGold, angles: [-0.36, 0, 0.36] });
   // (Menara kiri depan sengaja tidak dipasang supaya bulan & ghoul bersapu terlihat jelas di celah langit.)
   addTower({ x: 6.9, z: -17.2, r: 1.4, h: 7.6, roofH: 2.8, roof: roofPurple, windowMat: windowAmber });
   addTower({ x: -7.8, z: -21.6, r: 1.32, h: 6.8, roofH: 2.5, roof: roofSlate, body: stoneDark, windowMat: windowAmber, angles: [0, 0.45] });
@@ -1214,244 +1430,206 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
 
   scene.add(castleRoot);
 
-  // ── Tembok & gerbang depan ────────────────────────────────────────────────
-  const gateRoot = new THREE.Group();
-  const gateStatic = new THREE.Group();
-  gateRoot.add(gateStatic);
+  // ── Fasad 6 portal tim + halaman Sortir ───────────────────────────────────
+  // Bukan lagi satu gerbang: enam portal bercahaya warna tim tersusun 3×2 di fasad istana.
+  const gateRoot = new THREE.Group();   // dinamis: pusaran, cincin, glow tiap portal
+  const gateStatic = new THREE.Group(); // statis: fasad, bingkai batu, papan nama
+  scene.add(gateRoot, gateStatic);
 
-  const WALL_TOP = 2.72;
-  const gateHalfOuter = 3.02;
-  for (const side of [-1, 1]) {
-    const wallW = 9.2;
-    const wallX = GATE.x + side * (gateHalfOuter + wallW / 2);
-    addMesh(gateStatic, boxGeo(wallW, WALL_TOP, 1.05), stoneDark, wallX, WALL_TOP / 2, WALL_Z, { cast: true, receive: true });
-    addMesh(gateStatic, boxGeo(wallW, 0.22, 1.25), castleTrim, wallX, WALL_TOP + 0.05, WALL_Z, { cast: false });
-    const count = Math.floor(wallW / 0.95);
-    for (let i = 0; i < count; i += 1) {
-      const bx = wallX - wallW / 2 + 0.48 + i * 0.95;
-      addMesh(gateStatic, boxGeo(0.5, 0.42, 1.08), stoneDark, bx, WALL_TOP + 0.34, WALL_Z, { cast: false });
-    }
+  // 1) Fasad batu belakang & ornamen.
+  addMesh(gateStatic, boxGeo(FACADE.width, FACADE.topY, 0.9), mat(0x232b58, { roughness: 0.92, emissive: 0x090f2e, emissiveIntensity: 0.45 }), FACADE.cx, FACADE.topY / 2, FACADE.z, { cast: true, receive: true });
+  addMesh(gateStatic, boxGeo(FACADE.width + 0.5, 0.34, 1.2), castleTrim, FACADE.cx, FACADE.topY + 0.08, FACADE.z + 0.08, { cast: false });
+  addMesh(gateStatic, boxGeo(FACADE.width + 0.3, 0.32, 1.1), stoneDark, FACADE.cx, 0.16, FACADE.z + 0.05, { cast: false, receive: true });
+  for (let i = 0; i < 14; i += 1) {
+    addMesh(gateStatic, boxGeo(0.56, 0.44, 0.95), stoneDark, -5.05 + i * 0.84, FACADE.topY + 0.4, FACADE.z, { cast: false });
   }
-  // Menara sudut tembok kiri (kanan tertutup papan HUD, tetap dibuat untuk kedalaman).
-  for (const [tx, tz, th] of [[GATE.x - gateHalfOuter - 8.6, WALL_Z, 5.4], [GATE.x + gateHalfOuter + 8.6, WALL_Z, 5.7]]) {
-    addMesh(gateStatic, cylGeo(1.05, 1.2, th, 14), stoneDark, tx, th / 2, tz, { cast: false });
-    addMesh(gateStatic, coneGeo(1.42, 2.3, 14), roofSlate, tx, th + 1.15, tz, { cast: false });
+  // Menara sudut fasad.
+  for (const [tx, th, roofC] of [[-5.6, 7.0, roofPurple], [6.4, 7.25, roofSlate]]) {
+    addMesh(gateStatic, cylGeo(0.86, 1.02, th, 14), stoneDark, tx, th / 2, FACADE.z - 0.1, { cast: false });
+    addMesh(gateStatic, new THREE.TorusGeometry(0.92, 0.12, 8, 20), castleTrim, tx, th - 0.25, FACADE.z - 0.1, { cast: false, rx: Math.PI / 2 });
+    addMesh(gateStatic, coneGeo(1.2, 2.05, 14), roofC, tx, th + 1.02, FACADE.z - 0.1, { cast: false });
+    addMesh(gateStatic, sphereGeo(0.14, 8, 6), goldMat, tx, th + 2.12, FACADE.z - 0.1, { cast: false });
+  }
+  // Pilaster batu di sela kolom portal + lentera hangat kecil.
+  for (const px of [-4.18, -1.02, 2.02, 5.05]) {
+    addMesh(gateStatic, boxGeo(0.42, 5.75, 0.55), castleTrim, px, 3.0, FACADE.z + 0.55, { cast: false });
+    addMesh(gateStatic, boxGeo(0.54, 0.34, 0.66), stoneLight, px, 5.55, FACADE.z + 0.6, { cast: false });
+    addMesh(gateStatic, boxGeo(0.54, 0.34, 0.66), stoneLight, px, 0.55, FACADE.z + 0.6, { cast: false });
+    addMesh(gateStatic, cylGeo(0.14, 0.17, 0.26, 10), basic(0xffc978), px, 4.55, FACADE.z + 0.88, { cast: false });
+    addMesh(gateStatic, coneGeo(0.23, 0.22, 4), ironMat, px, 4.82, FACADE.z + 0.88, { cast: false, ry: Math.PI / 4 });
+    const gl = makeGlowSprite(0xffbe6a, 1.7, 0.55);
+    gl.position.set(px, 4.58, FACADE.z + 0.95);
+    gateStatic.add(gl);
   }
 
-  // Pilar gerbang.
-  for (const side of [-1, 1]) {
-    const px = GATE.x + side * (GATE.halfOpening + 0.56);
-    addMesh(gateStatic, boxGeo(1.05, GATE.pillarH, 1.25), stoneMat, px, GATE.pillarH / 2, GATE.z, { cast: true, receive: true });
-    addMesh(gateStatic, boxGeo(1.45, 0.7, 1.6), stoneDark, px, 0.35, GATE.z, { cast: false });
-    addMesh(gateStatic, boxGeo(1.3, 0.3, 1.5), castleTrim, px, 2.35, GATE.z, { cast: false });
-    addMesh(gateStatic, boxGeo(1.32, 0.36, 1.55), castleTrim, px, GATE.pillarH + 0.1, GATE.z, { cast: false });
-    // Ornamen batu di depan pilar.
-    addMesh(gateStatic, boxGeo(0.22, 2.0, 0.18), stoneLight, px, 4.2, GATE.z + 0.65, { cast: false });
-  }
-  // Atap menara kecil di pilar kiri.
-  const leftPillarX = GATE.x - (GATE.halfOpening + 0.56);
-  const rightPillarX = GATE.x + (GATE.halfOpening + 0.56);
-  addMesh(gateStatic, coneGeo(0.82, 1.65, 10), roofPurple, leftPillarX, GATE.pillarH + 1.05, GATE.z, { cast: false });
-  addMesh(gateStatic, sphereGeo(0.13, 8, 6), goldMat, leftPillarX, GATE.pillarH + 1.95, GATE.z, { cast: false });
-
-  // Lintel atas gerbang & lengkungan batu.
-  addMesh(gateStatic, boxGeo(4.35, 0.82, 1.2), stoneMat, GATE.x, 5.88, GATE.z, { cast: false });
-  addMesh(gateStatic, new THREE.TorusGeometry(GATE.halfOpening, 0.3, 10, 30, Math.PI), stoneLight, GATE.x, GATE.springY, GATE.z + 0.12, { cast: false });
-  addMesh(gateStatic, new THREE.TorusGeometry(GATE.halfOpening - 0.27, 0.075, 8, 26, Math.PI), goldMat, GATE.x, GATE.springY, GATE.z + 0.36, { cast: false });
-  // Batu kunci arch.
-  addMesh(gateStatic, boxGeo(0.55, 0.8, 0.55), castleTrim, GATE.x, GATE.springY + GATE.halfOpening + 0.2, GATE.z + 0.28, { cast: false });
-  addMesh(gateStatic, makeStarGeometry(0.22, 0.095, 0.06), goldMat, GATE.x, GATE.springY + GATE.halfOpening + 0.2, GATE.z + 0.58, { cast: false });
-
-  // Papan nama HOGWARTS (ringkas supaya kastil, bulan, & ghoul tetap terlihat).
-  addMesh(gateStatic, boxGeo(3.78, 0.95, 0.22), mat(0x0c1234, { roughness: 0.7, emissive: 0x060a20, emissiveIntensity: 0.4 }), GATE.x, 5.9, GATE.z + 0.72, { cast: false });
-  addMesh(gateStatic, boxGeo(3.94, 0.1, 0.28), goldMat, GATE.x, 6.4, GATE.z + 0.74, { cast: false });
-  addMesh(gateStatic, boxGeo(3.94, 0.1, 0.28), goldMat, GATE.x, 5.4, GATE.z + 0.74, { cast: false });
-  const signMesh = new THREE.Mesh(
-    planeGeo(3.66, 0.915),
-    new THREE.MeshBasicMaterial({ map: signTex, transparent: true, depthWrite: false }),
-  );
-  signMesh.position.set(GATE.x, 5.9, GATE.z + 0.86);
-  signMesh.renderOrder = 0;
+  // 2) Papan nama HOGWARTS di puncak fasad.
+  const signY = 6.5;
+  const signZ = 0.38;
+  addMesh(gateStatic, boxGeo(3.32, 0.9, 0.22), mat(0x0c1234, { roughness: 0.7, emissive: 0x060a20, emissiveIntensity: 0.42 }), FACADE.cx, signY, signZ, { cast: false });
+  addMesh(gateStatic, boxGeo(3.46, 0.1, 0.28), goldMat, FACADE.cx, signY + 0.47, signZ + 0.02, { cast: false });
+  addMesh(gateStatic, boxGeo(3.46, 0.1, 0.28), goldMat, FACADE.cx, signY - 0.47, signZ + 0.02, { cast: false });
+  const signMesh = new THREE.Mesh(planeGeo(3.2, 0.8), new THREE.MeshBasicMaterial({ map: signTex, transparent: true, depthWrite: false }));
+  signMesh.position.set(FACADE.cx, signY, signZ + 0.14);
   signMesh.userData.dynamic = true;
   gateStatic.add(signMesh);
 
-  // Patung burung hantu batu di pilar kanan.
-  {
-    const owlStatue = new THREE.Group();
-    owlStatue.position.set(rightPillarX, GATE.pillarH + 0.28, GATE.z);
-    addMesh(owlStatue, sphereGeo(0.36, 16, 12), stoneLight, 0, 0.4, 0, { scale: [0.95, 1.2, 0.9], cast: false });
-    addMesh(owlStatue, sphereGeo(0.28, 16, 12), stoneLight, 0, 0.86, 0.02, { scale: [1.05, 0.95, 0.98], cast: false });
-    addMesh(owlStatue, coneGeo(0.08, 0.18, 6), goldMat, 0, 0.84, 0.3, { cast: false, rx: 1.3 });
+  // 3) Enam portal tim: bingkai batu (statis) + pusaran energi warna tim (dinamis).
+  const portals = {};
+  const portalColorById = {};
+  function buildPortal(teamId, layout) {
+    const team = TEAM_SCENE[teamId];
+    const pg = new THREE.Group();
+    pg.position.set(layout.x, layout.baseY, PORTAL_GEOM.zFront);
+    pg.userData.team = teamId;
+    gateRoot.add(pg);
+    const springY = PORTAL_GEOM.springY;
+    const archR = PORTAL_GEOM.archR;
+    const portalColor = team.portal;
+    const portalTrimMat = mat(portalColor, { roughness: 0.38, metalness: 0.3, emissive: portalColor, emissiveIntensity: 0.8 });
+    const stoneFrameMat = mat(0x5a6596, { roughness: 0.86, emissive: 0x0a1134, emissiveIntensity: 0.34 });
+    // Pilar kiri-kanan + plinth + kapital + pita warna tim.
     for (const side of [-1, 1]) {
-      addMesh(owlStatue, coneGeo(0.09, 0.2, 5), stoneLight, side * 0.16, 1.08, 0.02, { cast: false, rz: -side * 0.2 });
-      addMesh(owlStatue, sphereGeo(0.055, 8, 6), basic(0xffd98a), side * 0.1, 0.9, 0.25, { cast: false });
-      addMesh(owlStatue, boxGeo(0.06, 0.52, 0.36), stoneLight, side * 0.34, 0.48, 0, { cast: false, rz: side * 0.15 });
+      addMesh(gateStatic, boxGeo(0.68, 0.3, 0.72), stoneDark, layout.x + side * 0.95, layout.baseY + 0.15, PORTAL_GEOM.zFront - 0.05, { cast: false });
+      addMesh(gateStatic, boxGeo(0.38, 1.08, 0.44), stoneFrameMat, layout.x + side * 0.95, layout.baseY + 0.66, PORTAL_GEOM.zFront - 0.07, { cast: true });
+      addMesh(gateStatic, boxGeo(0.58, 0.22, 0.58), castleTrim, layout.x + side * 0.95, layout.baseY + 1.14, PORTAL_GEOM.zFront - 0.04, { cast: false });
+      addMesh(gateStatic, boxGeo(0.12, 0.78, 0.09), portalTrimMat, layout.x + side * 0.95, layout.baseY + 0.68, PORTAL_GEOM.zFront + 0.17, { cast: false });
+      addMesh(gateStatic, boxGeo(0.24, 0.1, 0.5), mat(team.portalAccent, { roughness: 0.4, metalness: 0.3, emissive: team.portalAccent, emissiveIntensity: 0.6 }), layout.x + side * 0.95, layout.baseY + 1.02, PORTAL_GEOM.zFront + 0.03, { cast: false });
     }
-    gateStatic.add(owlStatue);
-  }
+    // Lengkungan batu + lis warna tim.
+    addMesh(gateStatic, new THREE.TorusGeometry(archR, 0.23, 10, 28, Math.PI), stoneFrameMat, layout.x, layout.baseY + springY, PORTAL_GEOM.zFront - 0.06, { cast: false });
+    addMesh(gateStatic, new THREE.TorusGeometry(archR - 0.07, 0.075, 8, 26, Math.PI), portalTrimMat, layout.x, layout.baseY + springY, PORTAL_GEOM.zFront + 0.17, { cast: false });
+    // Batu kunci + permata warna aksen.
+    addMesh(gateStatic, boxGeo(0.34, 0.46, 0.42), castleTrim, layout.x, layout.baseY + springY + archR + 0.13, PORTAL_GEOM.zFront + 0.02, { cast: false });
+    addMesh(gateStatic, sphereGeo(0.12, 12, 10), mat(team.portalAccent, { roughness: 0.3, metalness: 0.35, emissive: team.portalAccent, emissiveIntensity: 0.75 }), layout.x, layout.baseY + springY + archR + 0.14, PORTAL_GEOM.zFront + 0.28, { cast: false, scale: [1, 1, 0.55] });
 
-  // ── Pintu gerbang besi (kiri & kanan) ─────────────────────────────────────
-  function buildGateLeaf(side) {
-    const leaf = new THREE.Group();
-    const width = GATE.halfOpening - 0.03;
-    const height = GATE.springY - 0.04;
-    const dir = side === 'left' ? 1 : -1;
-    // Rangka horizontal.
-    for (const y of [0.28, 1.2, 2.2, height - 0.14]) {
-      addMesh(leaf, boxGeo(width, 0.13, 0.12), ironMat, dir * width * 0.5, y, 0, { cast: true });
-    }
-    // Rangka vertikal & jeruji tombak.
-    const bars = 7;
-    for (let i = 0; i <= bars; i += 1) {
-      const t = i / bars;
-      const x = dir * (0.07 + t * (width - 0.14));
-      const isEdge = i === 0 || i === bars;
-      addMesh(leaf, cylGeo(isEdge ? 0.085 : 0.06, isEdge ? 0.085 : 0.06, height, 8), ironMat, x, height / 2 + 0.02, 0, { cast: true });
-      addMesh(leaf, coneGeo(0.12, 0.3, 6), goldMat, x, height + 0.16, 0, { cast: false });
-      // Ujung bawah runcing.
-      if (!isEdge) addMesh(leaf, coneGeo(0.085, 0.24, 6), ironMat, x, -0.1, 0, { cast: false, rx: Math.PI });
-    }
-    // Ornamen spiral emas di bagian atas.
-    for (const cx of [0.54, width - 0.5]) {
-      addMesh(leaf, new THREE.TorusGeometry(0.3, 0.05, 7, 20), goldMat, dir * cx, 2.72, 0.05, { cast: false });
-      addMesh(leaf, new THREE.TorusGeometry(0.16, 0.04, 7, 16), goldMat, dir * cx, 2.72, 0.06, { cast: false });
-    }
-    // Medali tengah.
-    addMesh(leaf, new THREE.TorusGeometry(0.3, 0.075, 8, 22), goldMat, dir * (width - 0.28), 1.7, 0.08, { cast: false });
-    addMesh(leaf, makeStarGeometry(0.18, 0.08, 0.05), goldMat, dir * (width - 0.28), 1.7, 0.12, { cast: false });
-    return leaf;
-  }
-  const leftPivot = new THREE.Group();
-  leftPivot.position.set(GATE.x - GATE.halfOpening + 0.02, 0.04, GATE.z + 0.4);
-  const rightPivot = new THREE.Group();
-  rightPivot.position.set(GATE.x + GATE.halfOpening - 0.02, 0.04, GATE.z + 0.4);
-  leftPivot.add(buildGateLeaf('left'));
-  rightPivot.add(buildGateLeaf('right'));
-  leftPivot.userData.dynamic = true;
-  rightPivot.userData.dynamic = true;
-  gateRoot.add(leftPivot, rightPivot);
+    // Papan nama tim di atas portal.
+    const label = new THREE.Mesh(
+      planeGeo(2.04, 0.452),
+      new THREE.MeshBasicMaterial({ map: createPortalLabelTexture(teamId), transparent: true, depthWrite: false }),
+    );
+    label.position.set(layout.x, layout.baseY + PORTAL_GEOM.labelY, PORTAL_GEOM.zFront + 0.36);
+    label.renderOrder = 1;
+    gateStatic.add(label);
 
-  // Lentera gantung di pilar.
-  const lanterns = [];
-  for (const side of [-1, 1]) {
-    const px = GATE.x + side * (GATE.halfOpening + 0.56);
-    const bracket = new THREE.Group();
-    bracket.position.set(px + side * 0.48, 4.55, GATE.z + 0.62);
-    addMesh(bracket, boxGeo(0.85, 0.08, 0.08), ironMat, side * 0.28, 0, 0, { cast: false });
-    addMesh(bracket, cylGeo(0.025, 0.025, 0.42, 6), ironMat, side * 0.68, -0.24, 0, { cast: false });
-    gateRoot.add(bracket);
-    const lantern = new THREE.Group();
-    lantern.position.set(px + side * 1.16, 4.16, GATE.z + 0.62);
-    addMesh(lantern, boxGeo(0.34, 0.44, 0.34), mat(0x1a2244, { roughness: 0.5, metalness: 0.4 }), 0, 0, 0, { cast: false });
-    addMesh(lantern, boxGeo(0.25, 0.32, 0.37), basic(0xffc978), 0, 0, 0, { cast: false });
-    addMesh(lantern, boxGeo(0.38, 0.27, 0.04), basic(0xffc978), 0, 0, 0, { cast: false });
-    addMesh(lantern, boxGeo(0.04, 0.27, 0.38), basic(0xffc978), 0, 0, 0, { cast: false });
-    addMesh(lantern, coneGeo(0.3, 0.26, 4), ironMat, 0, 0.34, 0, { cast: false, ry: Math.PI / 4 });
-    addMesh(lantern, coneGeo(0.18, 0.2, 4), ironMat, 0, -0.3, 0, { cast: false, ry: Math.PI / 4, rx: Math.PI });
-    const glow = makeGlowSprite(0xffc070, 2.2, 0.75);
-    lantern.add(glow);
-    lantern.userData.dynamic = true;
-    lantern.userData.phase = side * 1.4;
-    gateRoot.add(lantern);
-    lanterns.push(lantern);
+    // Pusaran energi portal.
+    const backing = new THREE.Mesh(
+      new THREE.CircleGeometry(PORTAL_GEOM.openR + 0.035, 36),
+      new THREE.MeshBasicMaterial({ color: team.portalDeep, transparent: true, opacity: 0.68, depthWrite: false, fog: false }),
+    );
+    backing.position.set(0, springY, 0.1);
+    backing.renderOrder = 1;
+    pg.add(backing);
+    const swirlMat = new THREE.MeshBasicMaterial({
+      map: createPortalTexture(teamId), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    });
+    const swirl = new THREE.Mesh(new THREE.CircleGeometry(PORTAL_GEOM.openR, 44), swirlMat);
+    swirl.position.set(0, springY, 0.16);
+    swirl.renderOrder = 2;
+    pg.add(swirl);
+    const ringMatA = new THREE.MeshBasicMaterial({ color: portalColor, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    const ringMatB = new THREE.MeshBasicMaterial({ color: team.portalAccent, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    const ringA = new THREE.Mesh(new THREE.TorusGeometry(PORTAL_GEOM.openR + 0.02, 0.05, 8, 36), ringMatA);
+    ringA.position.set(0, springY, 0.25);
+    ringA.renderOrder = 3;
+    const ringB = new THREE.Mesh(new THREE.TorusGeometry(PORTAL_GEOM.openR - 0.13, 0.022, 6, 30), ringMatB);
+    ringB.position.set(0, springY, 0.3);
+    ringB.renderOrder = 3;
+    pg.add(ringA, ringB);
+    const glowBackMat = new THREE.SpriteMaterial({ map: glowTex, color: portalColor, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false });
+    const glowBack = new THREE.Sprite(glowBackMat);
+    glowBack.scale.set(3.0, 3.0, 1);
+    glowBack.position.set(0, springY, -0.02);
+    glowBack.renderOrder = 4;
+    const glowFrontMat = new THREE.SpriteMaterial({ map: glowTex, color: team.portalAccent, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false });
+    const glowFront = new THREE.Sprite(glowFrontMat);
+    glowFront.scale.set(1.8, 1.8, 1);
+    glowFront.position.set(0, springY, 0.34);
+    glowFront.renderOrder = 5;
+    pg.add(glowBack, glowFront);
+    const orbiters = [];
+    for (let i = 0; i < 2; i += 1) {
+      const om = new THREE.SpriteMaterial({ map: glowTex, color: i === 0 ? team.portalAccent : '#ffffff', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+      const os = new THREE.Sprite(om);
+      os.scale.set(0.36, 0.36, 1);
+      os.position.set(0, springY, 0.37);
+      os.renderOrder = 5;
+      pg.add(os);
+      orbiters.push(os);
+    }
+    portalColorById[teamId] = portalColor;
+    portals[teamId] = {
+      id: teamId,
+      label: team.label,
+      group: pg,
+      layout,
+      labelMesh: label,
+      swirl,
+      swirlMat,
+      backing,
+      ringA,
+      ringB,
+      ringMatA,
+      ringMatB,
+      glowBack,
+      glowBackMat,
+      glowFront,
+      glowFrontMat,
+      orbiters,
+      phase: (hashString(teamId) % 1000) / 1000 * TAU,
+      spinDir: layout.col % 2 === 0 ? 1 : -1,
+      intensity: 0,
+      center: new THREE.Vector3(layout.x, layout.baseY + springY, PORTAL_GEOM.zFront + 0.2),
+    };
   }
-  scene.add(gateRoot);
+  for (const teamId of TEAM_IDS) buildPortal(teamId, PORTAL_LAYOUT[teamId]);
 
-  // ── Tanah, jalan, halaman & properti ──────────────────────────────────────
+  // 4) Halaman depan & Sorting Dais (pusat lintasan para penyihir).
   const groundRoot = new THREE.Group();
-  const groundPlane = addMesh(groundRoot, planeGeo(150, 110), mat(0x0f1a31, { roughness: 1 }), 0, -0.04, -16, { rx: -Math.PI / 2, cast: false, receive: true });
+  const groundPlane = addMesh(groundRoot, planeGeo(160, 110), mat(0x0f1a31, { roughness: 1 }), 0, -0.04, -16, { rx: -Math.PI / 2, cast: false, receive: true });
   groundPlane.receiveShadow = true;
-
-  const pathTex = cobbleTex.clone();
-  pathTex.needsUpdate = true;
-  pathTex.repeat.set(2.3, 6);
-  const pathMat = new THREE.MeshStandardMaterial({ map: pathTex, roughness: 0.9, color: 0xb8c4ff, emissive: 0x0b1230, emissiveIntensity: 0.36 });
-  addMesh(groundRoot, planeGeo(5.8, 12.5), pathMat, GATE.x, 0.012, 7.3, { rx: -Math.PI / 2, cast: false, receive: true });
 
   const plazaTex = cobbleTex.clone();
   plazaTex.needsUpdate = true;
-  plazaTex.repeat.set(3.2, 2.4);
-  const plazaMat = new THREE.MeshStandardMaterial({ map: plazaTex, roughness: 0.9, color: 0xa9b8ff, emissive: 0x0a1334, emissiveIntensity: 0.42 });
-  addMesh(groundRoot, planeGeo(7.2, 5.6), plazaMat, LOOP.cx, 0.014, LOOP.cz, { rx: -Math.PI / 2, cast: false, receive: true });
-
-  const innerPathTex = cobbleTex.clone();
-  innerPathTex.needsUpdate = true;
-  innerPathTex.repeat.set(1.6, 4);
-  const innerPathMat = new THREE.MeshStandardMaterial({ map: innerPathTex, roughness: 0.9, color: 0xa9b8ff, emissive: 0x0a1334, emissiveIntensity: 0.4 });
-  addMesh(groundRoot, planeGeo(4.4, 4.3), innerPathMat, GATE.x, 0.013, 0.4, { rx: -Math.PI / 2, cast: false, receive: true });
-  addMesh(groundRoot, planeGeo(4.6, 6.4), innerPathMat, GATE.x, 0.013, -10.0, { rx: -Math.PI / 2, cast: false, receive: true });
-  // Tepi jalan batu.
-  for (const side of [-1, 1]) {
-    addMesh(groundRoot, boxGeo(0.28, 0.24, 11.8), castleTrim, GATE.x + side * 2.95, 0.1, 7.3, { cast: false, receive: true });
-    addMesh(groundRoot, boxGeo(0.26, 0.2, 4.1), stoneDark, GATE.x + side * 2.25, 0.08, 0.35, { cast: false, receive: true });
-  }
+  plazaTex.repeat.set(4.2, 3.0);
+  const plazaMat = new THREE.MeshStandardMaterial({ map: plazaTex, roughness: 0.9, color: 0xb0beff, emissive: 0x0b1538, emissiveIntensity: 0.46 });
+  addMesh(groundRoot, planeGeo(13.2, 8.2), plazaMat, 0.35, 0.012, 2.9, { rx: -Math.PI / 2, cast: false, receive: true });
+  const pathTex = cobbleTex.clone();
+  pathTex.needsUpdate = true;
+  pathTex.repeat.set(2.4, 4);
+  const pathMat = new THREE.MeshStandardMaterial({ map: pathTex, roughness: 0.9, color: 0xaebcff, emissive: 0x0a1230, emissiveIntensity: 0.4 });
+  addMesh(groundRoot, planeGeo(6.0, 9.0), pathMat, 0.4, 0.011, 7.4, { rx: -Math.PI / 2, cast: false, receive: true });
   scene.add(groundRoot);
 
-  // ── Air mancur sihir di tengah halaman (pusat lintasan penyihir) ───────────
-  const fountainRoot = new THREE.Group();
-  {
-    const fx = LOOP.cx;
-    const fz = LOOP.cz;
-    addMesh(fountainRoot, cylGeo(0.72, 0.86, 0.3, 18), stoneLight, fx, 0.15, fz, { cast: false });
-    addMesh(fountainRoot, cylGeo(0.52, 0.62, 0.24, 18), castleTrim, fx, 0.42, fz, { cast: false });
-    addMesh(fountainRoot, cylGeo(0.24, 0.34, 0.95, 14), stoneLight, fx, 0.98, fz, { cast: false });
-    addMesh(fountainRoot, cylGeo(0.72, 0.4, 0.26, 18), stoneMat, fx, 1.52, fz, { cast: false });
-    addMesh(fountainRoot, new THREE.TorusGeometry(0.72, 0.06, 8, 22), goldMat, fx, 1.65, fz, { cast: false, rx: Math.PI / 2 });
-    const waterMat = new THREE.MeshBasicMaterial({ color: 0x76c8ff, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false });
-    addMesh(fountainRoot, cylGeo(0.62, 0.62, 0.05, 20), waterMat, fx, 1.64, fz, { cast: false });
-  }
-  scene.add(fountainRoot);
-  const fountainFlame = new THREE.Group();
-  fountainFlame.position.set(LOOP.cx, 1.95, LOOP.cz);
-  const flameOuter = addMesh(fountainFlame, coneGeo(0.27, 0.68, 8), new THREE.MeshBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 0.2, 0, { cast: false });
-  const flameInner = addMesh(fountainFlame, coneGeo(0.14, 0.42, 8), new THREE.MeshBasicMaterial({ color: 0xe8fbff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 0.12, 0, { cast: false });
-  const fountainGlow = makeGlowSprite(0x86d8ff, 2.5, 0.8);
-  fountainGlow.position.y = 0.25;
-  fountainFlame.add(fountainGlow);
-  scene.add(fountainFlame);
+  // Sorting Dais bercahaya (pengunjung menunggu & Sorting Hat melayang di atasnya).
+  const daisRoot = new THREE.Group();
+  addMesh(daisRoot, cylGeo(1.16, 1.26, 0.1, 30), stoneDark, DAIS.x, 0.05, DAIS.z, { cast: false, receive: true });
+  addMesh(daisRoot, cylGeo(1.0, 1.08, 0.08, 30), castleTrim, DAIS.x, 0.14, DAIS.z, { cast: false });
+  addMesh(daisRoot, cylGeo(0.92, 0.95, 0.06, 30), stoneLight, DAIS.x, 0.2, DAIS.z, { cast: false });
+  addMesh(daisRoot, new THREE.TorusGeometry(1.03, 0.06, 8, 30), goldMat, DAIS.x, 0.11, DAIS.z, { cast: false, rx: Math.PI / 2 });
+  scene.add(daisRoot);
+  const daisRuneMat = new THREE.MeshBasicMaterial({ color: 0x8fe8ff, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const daisRuneOuter = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.035, 8, 34), daisRuneMat);
+  daisRuneOuter.rotation.x = Math.PI / 2;
+  daisRuneOuter.position.set(DAIS.x, DAIS.topY + 0.012, DAIS.z);
+  const daisRuneInner = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.024, 8, 26), daisRuneMat);
+  daisRuneInner.rotation.x = Math.PI / 2;
+  daisRuneInner.position.set(DAIS.x, DAIS.topY + 0.012, DAIS.z);
+  const daisGlowMat = new THREE.SpriteMaterial({ map: glowTex, color: 0x8fe8ff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false });
+  const daisGlow = new THREE.Sprite(daisGlowMat);
+  daisGlow.scale.set(2.8, 2.8, 1);
+  daisGlow.position.set(DAIS.x, 0.55, DAIS.z);
+  daisGlow.renderOrder = 4;
+  scene.add(daisRuneOuter, daisRuneInner, daisGlow);
 
-  // ── Spanduk 6 tim di pilar & tembok ────────────────────────────────────────
-  function addClothBanner(teamId, x, y, z, w = 0.82, h = 1.62, rotY = 0) {
-    const tex = createBannerTexture(teamId);
-    const m = new THREE.Mesh(
-      planeGeo(w, h),
-      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
-    );
-    m.position.set(x, y, z);
-    m.rotation.y = rotY;
-    m.renderOrder = 0;
-    m.userData.dynamic = true;
-    gateStatic.add(m);
-    // Batang atas.
-    addMesh(gateStatic, cylGeo(0.04, 0.04, w + 0.24, 6), goldMat, x, y + h / 2 + 0.04, z + 0.03, { cast: false, rz: Math.PI / 2, ry: rotY });
-    return m;
-  }
-  addClothBanner('royal', leftPillarX, 3.28, GATE.z + 0.69, 0.72, 1.42);
-  addClothBanner('dark', rightPillarX, 3.28, GATE.z + 0.69, 0.72, 1.42);
-  addClothBanner('gryffindor', GATE.x - 4.05, 1.62, WALL_Z + 0.56, 0.86, 1.72);
-  addClothBanner('hufflepuff', GATE.x - 5.35, 1.62, WALL_Z + 0.56, 0.86, 1.72);
-  addClothBanner('ravenclaw', GATE.x + 3.95, 1.62, WALL_Z + 0.56, 0.86, 1.72);
-  addClothBanner('slytherin', GATE.x + 5.25, 1.62, WALL_Z + 0.56, 0.86, 1.72);
-
-  // ── Lampu jalan, brazier, & lilin melayang ────────────────────────────────
+  // 5) Properti depan: brazier hangat di kiri-kanan halaman.
   const frontProps = new THREE.Group();
-  for (const [bx, bz] of [[GATE.x - 2.5, 3.55], [GATE.x + 2.55, 3.5]]) {
+  for (const [bx, bz] of [[-2.0, 3.85], [2.85, 3.85]]) {
     addMesh(frontProps, cylGeo(0.24, 0.34, 0.16, 10), castleTrim, bx, 0.08, bz, { cast: false });
-    addMesh(frontProps, cylGeo(0.05, 0.07, 1.0, 8), ironMat, bx, 0.62, bz, { cast: false });
-    addMesh(frontProps, cylGeo(0.24, 0.15, 0.22, 10), ironMat, bx, 1.16, bz, { cast: false });
-    addMesh(frontProps, sphereGeo(0.14, 10, 8), basic(0xffb85c), bx, 1.25, bz, { cast: false, scale: [1, 0.6, 1] });
+    addMesh(frontProps, cylGeo(0.05, 0.07, 1.05, 8), ironMat, bx, 0.64, bz, { cast: false });
+    addMesh(frontProps, cylGeo(0.24, 0.15, 0.22, 10), ironMat, bx, 1.2, bz, { cast: false });
+    addMesh(frontProps, sphereGeo(0.14, 10, 8), basic(0xffb85c), bx, 1.29, bz, { cast: false, scale: [1, 0.6, 1] });
     const g = makeGlowSprite(0xffa64d, 1.7, 0.7);
-    g.position.set(bx, 1.32, bz);
-    frontProps.add(g);
-  }
-  // Tiang lentera di halaman dalam (terlihat lewat lengkungan gerbang).
-  for (const [lx, lz] of [[-1.3, -10.6], [4.0, -10.6]]) {
-    addMesh(frontProps, cylGeo(0.07, 0.12, 2.4, 8), ironMat, lx, 1.2, lz, { cast: false });
-    addMesh(frontProps, cylGeo(0.26, 0.18, 0.1, 10), ironMat, lx, 2.42, lz, { cast: false });
-    addMesh(frontProps, boxGeo(0.24, 0.32, 0.24), basic(0xffcf7a), lx, 2.62, lz, { cast: false });
-    addMesh(frontProps, coneGeo(0.24, 0.2, 4), ironMat, lx, 2.86, lz, { cast: false, ry: Math.PI / 4 });
-    const g = makeGlowSprite(0xffbe6a, 2.0, 0.6);
-    g.position.set(lx, 2.64, lz);
+    g.position.set(bx, 1.36, bz);
     frontProps.add(g);
   }
   scene.add(frontProps);
@@ -1462,9 +1640,10 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
   const candleWax = basic(0xfff1cf);
   const candleFlameMat = new THREE.MeshBasicMaterial({ color: 0xffc66b, fog: false });
   for (const [cx, cy, cz, s] of [
-    [-0.4, 4.9, -3.4, 0.9], [3.1, 5.6, -4.2, 1.0], [1.6, 6.4, -7.6, 1.1],
-    [-1.6, 5.5, -8.8, 0.95], [3.8, 6.9, -9.6, 1.05], [0.3, 7.4, -11.4, 1.1],
-    [2.7, 4.8, -1.2, 0.8], [4.3, 7.4, -13.6, 1.15], [-2.8, 7.1, -12.0, 0.9],
+    [-9.9, 5.5, -2.2, 0.95], [-8.6, 6.3, -3.0, 1.0], [-10.9, 6.7, -3.4, 0.95],
+    [-7.6, 5.1, -1.8, 0.85], [-6.4, 6.9, -3.6, 0.9], [-5.2, 5.9, -2.2, 0.85],
+    [-11.6, 5.1, -1.6, 0.85], [-9.2, 7.3, -4.2, 0.85], [-4.2, 7.2, -3.4, 0.8],
+    [-1.2, 6.95, -3.2, 0.8], [2.4, 7.1, -3.5, 0.85], [-7.9, 7.4, -4.6, 0.8],
   ]) {
     const g = new THREE.Group();
     addMesh(g, cylGeo(0.055 * s, 0.07 * s, 0.3 * s, 8), candleWax, 0, 0, 0, { cast: false });
@@ -1548,14 +1727,20 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     return g;
   }
 
+  // Jalur ghoul disesuaikan dengan celah langit kiri (sekitar bulan) & pita di atas fasad 6 portal.
   const GHOUL_PATHS = [
-    { cx: 0.3, cz: -9.5, rx: 7.2, rz: 2.4, y: 7.4, speed: 0.26, phase: 0.2, scale: 1.1 },
-    { cx: -2.6, cz: -5.8, rx: 4.2, rz: 1.3, y: 5.6, speed: 0.34, phase: 2.0, scale: 0.96 },
-    { cx: 1.1, cz: -6.4, rx: 5.0, rz: 1.5, y: 6.3, speed: -0.3, phase: 4.0, scale: 0.88 },
-    { cx: 0.2, cz: -10.8, rx: 8.5, rz: 2.2, y: 8.6, speed: -0.2, phase: 1.1, scale: 0.84 },
-    { cx: -1.2, cz: -7.8, rx: 3.6, rz: 1.4, y: 5.2, speed: 0.37, phase: 3.1, scale: 0.92 },
-    { cx: 3.4, cz: -9.2, rx: 4.8, rz: 2.0, y: 7.0, speed: -0.24, phase: 5.0, scale: 0.8 },
-    { cx: -5.2, cz: -9.0, rx: 3.8, rz: 1.7, y: 7.0, speed: 0.3, phase: 4.2, scale: 0.9 },
+    // 1) Mengelilingi bulan di langit kiri (sesekali melintas di depan bulan).
+    { cx: -9.0, cz: -5.0, rx: 1.8, rz: 1.0, y: 7.2, speed: 0.34, phase: 0.4, scale: 0.95 },
+    // 2) Tinggi di kiri-atas, dekat bintang.
+    { cx: -8.8, cz: -6.5, rx: 2.0, rz: 1.2, y: 7.75, speed: -0.26, phase: 1.1, scale: 0.8 },
+    // 3) Melintas di langit kiri-tengah, di atas patronus & di kiri topi Kepala Hogwarts.
+    { cx: -6.6, cz: -4.4, rx: 2.2, rz: 1.0, y: 5.6, speed: 0.36, phase: 0.9, scale: 0.92 },
+    // 4) Melintas di celah langit antara topi Kepala Hogwarts & papan nama HOGWARTS.
+    { cx: -3.0, cz: -3.2, rx: 2.4, rz: 1.2, y: 7.0, speed: 0.3, phase: 4.0, scale: 0.85 },
+    // 5) Lebih jauh di atas atap kiri.
+    { cx: -4.2, cz: -7.2, rx: 3.0, rz: 1.6, y: 6.6, speed: -0.3, phase: 5.0, scale: 0.82 },
+    // 6) Melintas di pita langit sempit di atas fasad portal.
+    { cx: 0.6, cz: -3.6, rx: 4.6, rz: 1.5, y: 7.35, speed: 0.24, phase: 3.2, scale: 0.76 },
   ];
   for (const path of GHOUL_PATHS) {
     const group = createGhoul(path.scale);
@@ -1603,11 +1788,11 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     return { group: g, wingL, wingR, head };
   }
   const OWL_PATHS = [
-    { cx: 0.2, cz: -6.0, rx: 4.0, rz: 1.4, y: 5.0, speed: 0.36, phase: 0.4, scale: 0.92, color: 0xf2ede0 },
-    { cx: -2.8, cz: -5.5, rx: 3.2, rz: 1.1, y: 4.6, speed: -0.42, phase: 2.4, scale: 0.8, color: 0xcdb28a },
-    { cx: 2.4, cz: -8.8, rx: 4.4, rz: 1.6, y: 6.8, speed: 0.27, phase: 4.6, scale: 0.8, color: 0xe6dfcf },
-    { cx: 0.8, cz: -4.6, rx: 3.2, rz: 1.0, y: 7.0, speed: 0.43, phase: 1.2, scale: 0.7, color: 0xbda57f },
-    { cx: -5.5, cz: -11.8, rx: 4.4, rz: 2.0, y: 7.2, speed: -0.3, phase: 5.5, scale: 0.72, color: 0xf4f1e8 },
+    { cx: -8.5, cz: -5.5, rx: 3.0, rz: 1.5, y: 6.8, speed: 0.38, phase: 0.4, scale: 0.92, color: 0xf2ede0 },
+    { cx: -5.0, cz: -4.2, rx: 3.6, rz: 1.6, y: 6.0, speed: -0.42, phase: 2.4, scale: 0.8, color: 0xcdb28a },
+    { cx: 0.2, cz: -4.5, rx: 5.2, rz: 2.2, y: 7.9, speed: 0.28, phase: 4.6, scale: 0.8, color: 0xe6dfcf },
+    { cx: -9.6, cz: -7.0, rx: 2.2, rz: 1.2, y: 5.8, speed: 0.46, phase: 1.2, scale: 0.68, color: 0xbda57f },
+    { cx: -2.8, cz: -7.5, rx: 4.4, rz: 2.0, y: 7.4, speed: -0.3, phase: 5.5, scale: 0.72, color: 0xf4f1e8 },
   ];
   for (const path of OWL_PATHS) {
     const owl = createOwl(path.scale, path.color);
@@ -1653,14 +1838,16 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     g.userData = { head, tail, tail2 };
     return g;
   }
+  // Kucing hitam di cornice fasad (di atas deretan portal, dekat celah langit kiri).
   const wallCat = createCat(0x181a2c, 0xe6ff7a);
-  wallCat.position.set(GATE.x - 3.86, 3.08, WALL_Z + 0.08);
-  wallCat.rotation.y = 0.75;
-  wallCat.scale.setScalar(0.9);
+  wallCat.position.set(-3.05, FACADE.topY + 0.25, FACADE.z + 0.64);
+  wallCat.rotation.y = 0.85;
+  wallCat.scale.setScalar(0.82);
   scene.add(wallCat);
 
+  // Kucing oranye berjalan santai di depan portal baris bawah.
   const courtCat = createCat(0xd88a3a, 0xbfe9ff);
-  courtCat.position.set(2.35, 0.03, -3.2);
+  courtCat.position.set(1.65, 0.03, 1.15);
   courtCat.scale.setScalar(0.84);
   scene.add(courtCat);
 
@@ -1685,9 +1872,9 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     return g;
   }
   for (const [tx, ty, tz, sc, tint, rot] of [
-    [GATE.x - 4.55, 3.075, WALL_Z + 0.08, 1.0, 0x567f46, 0.4],
-    [2.55, 0.03, -3.85, 1.1, 0x6a7a3c, 2.1],
-    [0.35, 0.03, -3.4, 0.9, 0x4d7244, -0.8],
+    [-1.58, 0.44, 0.46, 1.0, 0x567f46, 0.4],
+    [-0.42, 0.44, 0.44, 0.9, 0x4d7244, -0.8],
+    [2.32, 0.45, 0.46, 1.05, 0x6a7a3c, 2.1],
   ]) {
     const toad = createToad(tint);
     toad.position.set(tx, ty, tz);
@@ -1702,14 +1889,14 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
   // ── Rusa patronus perak yang melompat di halaman ───────────────────────────
   const patronusRoot = new THREE.Group();
   const patronusMat = new THREE.MeshBasicMaterial({
-    color: 0x86d4ff,
+    color: 0x70c8ff,
     transparent: true,
-    opacity: 0.4,
+    opacity: 0.34,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     fog: false,
   });
-  const patronusGlow = makeGlowSprite(0x6fc8ff, 3.2, 0.2);
+  const patronusGlow = makeGlowSprite(0x5fc0ff, 3.0, 0.15);
   patronusGlow.position.set(0, 1.8, 0);
   patronusRoot.add(patronusGlow);
   {
@@ -1756,9 +1943,9 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     const cyan = new THREE.Color(0x8fd8ff);
     const green = new THREE.Color(0x9dff9a);
     for (let i = 0; i < MOTE_COUNT; i += 1) {
-      const z = -12 + rnd() * 14.6;
-      const x = -7 + rnd() * 15.5;
-      const y = z < -3 ? 0.7 + rnd() * 6.4 : 1.6 + rnd() * 4.2;
+      const z = -5.5 + rnd() * 8.8;
+      const x = -11.5 + rnd() * 17.2;
+      const y = 0.8 + rnd() * 6.1;
       moteBase[i * 3] = x;
       moteBase[i * 3 + 1] = y;
       moteBase[i * 3 + 2] = z;
@@ -1821,7 +2008,7 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
   sortingHat.visible = false;
   scene.add(sortingHat);
 
-  // Berkas cahaya tim saat reveal (di atas gerbang).
+  // Berkas cahaya tim saat reveal (di portal tim yang aktif).
   const houseBeamMat = new THREE.MeshBasicMaterial({
     color: 0xffd15c,
     transparent: true,
@@ -1832,7 +2019,7 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     fog: false,
   });
   const houseBeam = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 0.5, 8, 20, 1, true), houseBeamMat);
-  houseBeam.position.set(GATE.x, 4.0, GATE.z + 0.4);
+  houseBeam.position.set(DAIS.x, 2.6, 1.0);
   houseBeam.visible = false;
   houseBeam.renderOrder = 4;
   scene.add(houseBeam);
@@ -1910,7 +2097,7 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     return mergedGroup;
   }
 
-  mergeStaticMeshes([gateStatic, castleRoot, groundRoot, hillsRoot, forestRoot, frontProps, fountainRoot]);
+  mergeStaticMeshes([gateStatic, castleRoot, groundRoot, daisRoot, hillsRoot, forestRoot, frontProps]);
 
   // ── Kepala Hogwarts 3D: jubah putih, topi sihir putih, janggut putih, tongkat & wand ──
   const headmasterRoot = new THREE.Group();
@@ -2275,7 +2462,7 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     const teamKey = TEAM_SCENE[teamId] ? teamId : 'neutral';
     const team = TEAM_SCENE[teamKey];
     const isRoyal = teamKey === 'royal';
-    const isDark = teamKey === 'dark';
+    const isDark = teamKey === 'death';
     const seed = hashString(`${username}|${teamKey}`);
     const skinTone = SKIN_TONES[seed % SKIN_TONES.length];
     const hairColor = HAIR_COLORS[(seed >> 4) % HAIR_COLORS.length];
@@ -2339,7 +2526,7 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
       addMesh(bodyGroup, sphereGeo(0.1, 10, 8), trimMat, 0, 1.42, 0.37, { cast: false, scale: [1.15, 1, 0.55] });
     }
     if (isDark) {
-      // Robe bergerigi khas Dark Magic.
+      // Robe bergerigi khas Death Eaters.
       addMesh(bodyGroup, boxGeo(0.2, 0.5, 0.04), trimMat, -0.2, 0.6, 0.34, { cast: false, rz: 0.2 });
       addMesh(bodyGroup, boxGeo(0.2, 0.44, 0.04), trimMat, 0.22, 0.62, 0.33, { cast: false, rz: -0.18 });
       addMesh(bodyGroup, sphereGeo(0.11, 10, 8), trimMat, 0, 1.42, 0.37, { cast: false, scale: [1.1, 1.1, 0.55] });
@@ -2545,9 +2732,7 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     time: 0,
     headmasterMood: 'idle',
     moodSince: 0,
-    doorsTarget: 1,
-    doorsOpen: 1,
-    doorRattle: 0,
+    portalActive: { team: null, life: 0, maxLife: 2.3 },
     shake: 0,
     darkAlarm: false,
     alarmT: 0,
@@ -2614,14 +2799,17 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     }
   }
 
-  function spawnConfetti(teamId = 'gryffindor', intensity = 1) {
+  function spawnConfetti(teamId = 'gryffindor', intensity = 1, center = null) {
     const team = TEAM_SCENE[teamId] || TEAM_SCENE.gryffindor;
-    const palette = [team.color, team.accent, '#fff3d6', '#ffd98e', team.id === 'dark' ? '#b98cff' : '#ffffff'];
+    const palette = [team.portal, team.portalAccent, team.color, '#fff3d6', team.id === 'death' ? '#b98cff' : '#ffffff'];
     const count = Math.round(44 * intensity);
+    const cx = center ? center.x : 0.5;
+    const cy = center ? center.y + 1.2 : 4.4;
+    const cz = center ? center.z + 0.9 : 2.2;
     for (let i = 0; i < count; i += 1) {
       const material = new THREE.MeshBasicMaterial({ color: palette[i % palette.length], side: THREE.DoubleSide, transparent: true, opacity: 1 });
       const mesh = new THREE.Mesh(fxConfettiGeo, material);
-      mesh.position.set(GATE.x + rand(-3.2, 3.2), rand(4.8, 7.6), GATE.z + rand(0.1, 2.6));
+      mesh.position.set(cx + rand(-2.2, 2.2), cy + rand(0.4, 2.8), cz + rand(-0.3, 1.8));
       mesh.rotation.set(rand(0, TAU), rand(0, TAU), rand(0, TAU));
       const sc = rand(0.7, 1.35);
       mesh.scale.setScalar(sc);
@@ -2896,21 +3084,22 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
       heightScale: 1.02,
       label: true,
     });
-    chibi.group.position.set(4.95, 0.035, 6.2);
+    chibi.group.position.set(4.95, 0.035, 6.15);
     chibi.group.rotation.y = Math.PI * 0.78;
     scene.add(chibi.group);
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(4.95, 0.035, 6.2),
-      new THREE.Vector3(4.1, 0.035, 4.7),
-      new THREE.Vector3(2.95, 0.035, 3.65),
-      new THREE.Vector3(GATE.x + 0.16, 0.035, 2.78),
+      new THREE.Vector3(4.95, 0.035, 6.15),
+      new THREE.Vector3(4.05, 0.035, 4.75),
+      new THREE.Vector3(2.65, 0.035, 3.7),
+      new THREE.Vector3(1.3, DAIS.topY, 2.78),
+      SORT_SPOT.clone(),
     ]);
     state.entrant = {
       chibi,
       decision,
       state: 'runToGate',
       t: 0,
-      dur: 0.82,
+      dur: 0.72,
       curve,
       curveIn: null,
       rejectCurve: null,
@@ -3137,8 +3326,8 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
       label: true,
     });
     if (celebration.tier === 'spell') {
-      chibi.group.position.set(2.72, 0.04, -1.95);
-      chibi.group.rotation.y = -0.08;
+      chibi.group.position.set(2.5, 0.035, 3.05);
+      chibi.group.rotation.y = -0.12;
     } else {
       chibi.group.position.set(STAGE.x, STAGE.top, STAGE.z + STAGE.rz);
       chibi.group.scale.setScalar(0.01);
@@ -3199,7 +3388,7 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
       spawnGlowBurst(new THREE.Vector3(STAGE.x, STAGE.top + 1.6, STAGE.z), 0xffd15c, 16, 3.2, 0.72, 1.1, -0.3);
     } else {
       state.stage.target = 0;
-      spawnFirework(new THREE.Vector3(-2.3, 6.2, -2.4), palette, 1.0);
+      spawnFirework(new THREE.Vector3(-8.6, 6.3, -2.2), palette, 1.0);
     }
   }
 
@@ -3217,7 +3406,7 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
       if (!p.ending) {
         p.ending = true;
         state.stage.target = 0;
-        spawnFirework(new THREE.Vector3(rand(-1.5, 3.6), rand(7.4, 9.2), -8.0), p.palette, 1.15);
+        spawnFirework(new THREE.Vector3(rand(-9.6, -8.4), rand(5.6, 6.4), rand(-2.6, -1.6)), p.palette, 1.15);
       }
       return;
     }
@@ -3276,8 +3465,8 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
           // Kembang api sihir di celah langit kiri (antara topi Kepala Hogwarts & papan nama) supaya selalu terlihat.
           const origin =
             p.bursts % 2 === 0
-              ? new THREE.Vector3(rand(-3.2, -1.4), rand(5.8, 6.8), rand(-3.4, -1.8))
-              : new THREE.Vector3(rand(-4.8, -3.3), rand(5.4, 6.6), rand(-2.6, -1.2));
+              ? new THREE.Vector3(rand(-10.3, -9.0), rand(5.5, 6.4), rand(-2.8, -1.8))
+              : new THREE.Vector3(rand(-7.2, -6.2), rand(5.7, 6.5), rand(-3.0, -2.0));
           spawnFirework(origin, p.palette, p.tier === 'ball' ? 1.18 : 1.05);
           if (p.tier === 'ball') spawnStageConfetti(0.85);
         }
@@ -3285,7 +3474,7 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
           if (p.tier === 'ball') {
             p.ending = true;
             sp.target = 0;
-            spawnFirework(new THREE.Vector3(rand(-1.5, 3.5), rand(7.4, 9.2), -8.2), p.palette, 1.2);
+            spawnFirework(new THREE.Vector3(rand(-9.5, -8.3), rand(5.7, 6.5), rand(-2.6, -1.6)), p.palette, 1.2);
           } else {
             stopCelebration(false);
           }
@@ -3308,8 +3497,8 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
         if (guest.leaveT <= 0) removePartyGuest(true);
       } else if (guest.kind === 'spell' && active?.tier === 'spell') {
         const beat = t * 7.2 + 1.1;
-        g.position.set(2.72, 0.04 + Math.abs(Math.sin(beat * 0.5)) * 0.24, -1.95);
-        g.rotation.y = -0.08 + Math.sin(beat * 0.25) * 0.28;
+        g.position.set(2.5, 0.035 + Math.abs(Math.sin(beat * 0.5)) * 0.24, 3.05);
+        g.rotation.y = -0.12 + Math.sin(beat * 0.25) * 0.28;
         g.scale.setScalar(1.06);
         danceSpell(guest.chibi, beat, dt);
         updateLabelScale(guest.chibi, g.position.z, 0.9);
@@ -3657,33 +3846,51 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     if (e.state === 'runToGate') {
       e.t += dt;
       const u = clamp(e.t / e.dur, 0, 1);
-      const p = e.curve.getPointAt(easeInOutCubic(u));
-      const tan = e.curve.getTangentAt(easeInOutCubic(u));
-      g.position.set(p.x, 0.035 + Math.abs(Math.sin(u * Math.PI * 4)) * 0.055, p.z);
+      const eased = easeInOutCubic(u);
+      const p = e.curve.getPointAt(eased);
+      const tan = e.curve.getTangentAt(eased);
+      g.position.set(p.x, p.y + Math.abs(Math.sin(u * Math.PI * 4)) * 0.05, p.z);
       g.rotation.y = Math.atan2(tan.x, tan.z);
       resetStudentPose(e.chibi, dt, 10);
       animateWalk(e.chibi, e.t * 15, 1);
       if (u >= 1) {
         e.state = 'waiting';
         e.t = 0;
-        g.position.set(GATE.x + 0.16, 0.035, 2.78);
-        g.rotation.y = 0.1;
+        g.position.copy(SORT_SPOT);
+        g.rotation.y = 0.08;
       }
     } else if (e.state === 'waiting') {
       e.t += dt;
-      g.position.set(GATE.x + 0.16, 0.035, 2.78);
-      g.rotation.y = dampAngle(g.rotation.y, 0.1, 6, dt);
+      g.position.copy(SORT_SPOT);
+      g.rotation.y = dampAngle(g.rotation.y, 0.08, 6, dt);
       resetStudentPose(e.chibi, dt, 10);
       e.chibi.parts.bodyGroup.position.y = Math.sin(t * 3.2) * 0.022 + Math.abs(Math.sin(t * 2.1)) * 0.018;
       e.chibi.parts.head.rotation.z = Math.sin(t * 1.8) * 0.04;
     } else if (e.state === 'walkIn') {
+      // Berjalan/terbang magis menuju portal timnya lalu tersedot ke dalam pusaran.
       e.t += dt;
       const u = clamp(e.t / e.dur, 0, 1);
-      const p = e.curveIn.getPointAt(u);
-      const tan = e.curveIn.getTangentAt(u);
-      g.position.set(p.x, 0.035, p.z);
-      g.rotation.y = Math.atan2(tan.x, tan.z);
-      animateWalk(e.chibi, e.t * 14, 0.95);
+      const eased = easeInOutCubic(u);
+      const p = e.curveIn.getPointAt(eased);
+      const tan = e.curveIn.getTangentAt(eased);
+      g.position.set(p.x, p.y, p.z);
+      const horiz = Math.hypot(tan.x, tan.z);
+      if (u < 0.82 && horiz > 0.05) g.rotation.y = dampAngle(g.rotation.y, Math.atan2(tan.x, tan.z), 10, dt);
+      else g.rotation.y = dampAngle(g.rotation.y, 0.05, 8, dt);
+      e.chibi.parts.shadow.visible = p.y < DAIS.topY + 0.25;
+      animateWalk(e.chibi, e.t * 15, 0.85);
+      if (!e.portalFxDone && u > 0.72) {
+        e.portalFxDone = true;
+        const portal = portals[e.sortedTeam];
+        if (portal) {
+          state.portalActive.team = e.sortedTeam;
+          state.portalActive.life = Math.max(state.portalActive.life, 1.35);
+          const fxColor = new THREE.Color(TEAM_SCENE[e.sortedTeam]?.portalAccent || '#ffffff').getHex();
+          spawnGlowBurst(portal.center.clone(), fxColor, 12, 2.2, 0.46, 0.85, -0.2);
+        }
+      }
+      const shrink = u > 0.86 ? Math.max(0.06, 1 - (u - 0.86) / 0.14) : 1;
+      g.scale.setScalar(base * shrink);
       if (u >= 1) {
         promoteEntrant();
         removeEntrant();
@@ -3695,14 +3902,14 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
       resetStudentPose(e.chibi, dt, 10);
       if (u < 0.2) {
         g.rotation.z = Math.sin(u * 46) * 0.05;
-        g.position.y = 0.035 - Math.sin((u / 0.2) * Math.PI) * 0.035;
+        g.position.y = SORT_SPOT.y - Math.sin((u / 0.2) * Math.PI) * 0.035;
         animateWalk(e.chibi, 0, 0);
       } else {
         const wu = (u - 0.2) / 0.8;
         const eased = easeInOutCubic(wu);
         const p = e.rejectCurve.getPointAt(eased);
         const tan = e.rejectCurve.getTangentAt(eased);
-        g.position.set(p.x, 0.035, p.z);
+        g.position.set(p.x, p.y, p.z);
         g.rotation.y = Math.atan2(tan.x, tan.z);
         g.rotation.z = 0;
         animateWalk(e.chibi, e.t * 13, 0.8);
@@ -3737,7 +3944,7 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     animateAura(e.chibi, t, 0);
   }
 
-  // ── Update Sorting Hat, gerbang, & dekorasi hidup ──────────────────────────
+  // ── Update Sorting Hat & 6 portal tim ──────────────────────────────────────
   function updateSortingHat(dt) {
     const h = state.sortingHat;
     const t = state.time;
@@ -3748,16 +3955,16 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     }
     sortingHat.visible = true;
     if (h.mode === 'active') {
-      h.scale = damp(h.scale, 1.04, 9, dt);
+      h.scale = damp(h.scale, 1.02, 9, dt);
       h.phase += dt * 2.2;
-      sortingHat.position.set(GATE.x + 0.16 + Math.sin(t * 0.9) * 0.05, 3.55 + Math.sin(t * 2.2) * 0.1, 2.86);
+      sortingHat.position.set(SORT_HAT_POS.x + Math.sin(t * 0.9) * 0.05, SORT_HAT_POS.y + Math.sin(t * 2.2) * 0.1, SORT_HAT_POS.z);
       sortingHat.rotation.set(0.06, h.phase, Math.sin(t * 1.7) * 0.08);
       sortingHat.scale.setScalar(clamp(h.scale, 0.01, 1.2));
       if (sortingHat.userData.glow) sortingHat.userData.glow.material.opacity = 0.34 + 0.14 * Math.sin(t * 5.2);
     } else if (h.mode === 'vanish') {
       h.vanishT += dt;
       const k = clamp(1 - h.vanishT / 0.42, 0, 1);
-      sortingHat.position.set(GATE.x + 0.16, 3.55 + (1 - k) * 0.7, 2.86);
+      sortingHat.position.set(SORT_HAT_POS.x, SORT_HAT_POS.y + (1 - k) * 0.7, SORT_HAT_POS.z);
       sortingHat.rotation.y += dt * 18;
       sortingHat.scale.setScalar(Math.max(0.001, k * k * 1.08));
       if (k <= 0) {
@@ -3768,30 +3975,59 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     }
   }
 
-  function updateGate(dt) {
-    const target = state.doorsTarget;
-    const speed = target === 0 ? 9.5 : 4.2;
-    state.doorsOpen = damp(state.doorsOpen, target, speed, dt);
-    if (target === 0 && state.doorsOpen < 0.03) state.doorsOpen = 0;
-    if (target === 1 && state.doorsOpen > 0.995) state.doorsOpen = 1;
-    const eased = smoothstep(state.doorsOpen);
-    let doorWiggle = 0;
-    if (state.doorRattle > 0) {
-      state.doorRattle = Math.max(0, state.doorRattle - dt);
-      doorWiggle = Math.sin(state.time * 58) * 0.04 * (state.doorRattle / 0.6);
-    }
-    const angle = eased * 1.3;
-    leftPivot.rotation.y = angle + doorWiggle;
-    rightPivot.rotation.y = -angle - doorWiggle;
+  function updatePortals(dt) {
+    const t = state.time;
+    const pa = state.portalActive;
+    if (pa.life > 0) pa.life = Math.max(0, pa.life - dt);
 
-    lanterns.forEach((lantern, i) => {
-      lantern.rotation.z = Math.sin(state.time * 1.15 + lantern.userData.phase) * 0.06;
-      lantern.rotation.x = Math.sin(state.time * 0.9 + i * 1.7) * 0.03;
-    });
+    // Animasi pusaran, cincin, glow, & debu bintang tiap portal.
+    for (const teamId of TEAM_IDS) {
+      const p = portals[teamId];
+      if (!p) continue;
+      const activeTarget = pa.team === teamId && pa.life > 0 ? clamp(pa.life / pa.maxLife, 0, 1) : 0;
+      p.intensity = damp(p.intensity, activeTarget, activeTarget > p.intensity ? 10 : 4.5, dt);
+      const act = smoothstep(clamp(p.intensity, 0, 1));
+      const idlePulse = 0.5 + 0.5 * Math.sin(t * 2.2 + p.phase);
+      const idlePulse2 = 0.5 + 0.5 * Math.sin(t * 3.1 + p.phase * 1.7);
+      p.swirl.rotation.z = t * (0.55 + act * 1.9) * p.spinDir + p.phase;
+      const swirlScale = 1 + 0.035 * idlePulse + act * 0.09;
+      p.swirl.scale.set(swirlScale, swirlScale, 1);
+      p.swirlMat.opacity = clamp(0.78 + 0.12 * idlePulse + act * 0.25, 0, 1);
+      p.ringA.rotation.z = -t * 0.7 * p.spinDir;
+      p.ringB.rotation.z = t * 1.1 * p.spinDir;
+      p.ringMatA.opacity = clamp(0.62 + 0.22 * idlePulse + act * 0.3, 0, 1);
+      p.ringMatB.opacity = clamp(0.48 + 0.22 * idlePulse2 + act * 0.3, 0, 1);
+      const ringScaleA = 1 + 0.02 * idlePulse + act * 0.06;
+      p.ringA.scale.set(ringScaleA, ringScaleA, 1);
+      const ringScaleB = 1 + 0.04 * idlePulse2 + act * 0.1;
+      p.ringB.scale.set(ringScaleB, ringScaleB, 1);
+      p.glowBackMat.opacity = clamp(0.24 + 0.1 * idlePulse + act * 0.38, 0, 0.95);
+      const gs = 2.75 + idlePulse * 0.25 + act * 1.5;
+      p.glowBack.scale.set(gs, gs, 1);
+      p.glowFrontMat.opacity = clamp(0.2 + 0.1 * idlePulse2 + act * 0.38, 0, 0.9);
+      const fs = 1.65 + idlePulse2 * 0.18 + act * 0.7;
+      p.glowFront.scale.set(fs, fs, 1);
+      p.orbiters.forEach((orb, i) => {
+        const speed = (1.1 + i * 0.5 + act * 2.3) * p.spinDir;
+        const ang = t * speed + p.phase + i * Math.PI;
+        const r = 0.32 + i * 0.16 + act * 0.08;
+        orb.position.set(Math.cos(ang) * r, PORTAL_GEOM.springY + Math.sin(ang * 1.3) * r, 0.38);
+        const os = 0.28 + 0.1 * Math.sin(t * 4 + i * 2 + p.phase) + act * 0.14;
+        orb.scale.set(os, os, 1);
+        orb.material.opacity = clamp(0.65 + 0.25 * Math.sin(t * 5 + i + p.phase) + act * 0.2, 0.2, 1);
+      });
+    }
+
+    // Dais & rune berdenyut.
+    const daisPulse = 0.5 + 0.5 * Math.sin(t * 3.1);
+    daisRuneMat.opacity = 0.55 + 0.28 * daisPulse + (state.celebration ? 0.12 : 0);
+    daisRuneOuter.rotation.z = t * 0.35;
+    daisRuneInner.rotation.z = -t * 0.55;
+    daisGlowMat.opacity = 0.22 + 0.12 * daisPulse + (state.celebration ? 0.12 : 0);
 
     if (state.gateFlash > 0) state.gateFlash = Math.max(0, state.gateFlash - dt * 1.45);
 
-    // Berkas cahaya tim.
+    // Berkas cahaya dari portal tim yang aktif.
     const beam = state.houseBeam;
     if (beam.life > 0) {
       beam.life = Math.max(0, beam.life - dt);
@@ -3799,37 +4035,37 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
       const fadeIn = Math.min(1, (1 - k) * 5);
       houseBeam.visible = true;
       houseBeamMat.color.copy(beam.color);
-      houseBeamMat.opacity = fadeIn * k * 0.27;
-      const s = 1 + (1 - k) * 0.18;
-      houseBeam.scale.set(s, 1, s);
+      houseBeamMat.opacity = fadeIn * k * 0.26;
+      const s = 1 + (1 - k) * 0.16;
+      houseBeam.scale.set(s, 0.55, s);
     } else if (houseBeam.visible) {
       houseBeam.visible = false;
     }
 
-    // Warna & intensitas cahaya gerbang mengikuti suasana.
+    // Warna & intensitas lampu utama mengikuti suasana.
     const inBallStage = state.celebration?.tier === 'ball' && (state.stage.target === 1 || state.stage.blend > 0.02);
     gateLight.color.lerp(inBallStage ? courtBallColorA : gateIdleColor, 1 - Math.exp(-3.2 * dt));
-    let intensity = GATE_LIGHT_IDLE * (0.9 + 0.1 * Math.sin(state.time * 2.1)) + state.gateFlash * 11;
+    let intensity = GATE_LIGHT_IDLE * (0.9 + 0.1 * Math.sin(t * 2.1)) + state.gateFlash * 11;
     if (beam.life > 0) {
       gateLight.color.lerp(beam.color, 1 - Math.exp(-6 * dt));
-      intensity += beam.life * 7;
+      intensity += beam.life * 8;
     }
     if (inBallStage) intensity += 22;
     if (state.darkAlarm) {
       const blink = (Math.sin(state.alarmT * 13) + 1) * 0.5;
       gateLight.color.copy(blink > 0.5 ? gateAlarmColorA : gateAlarmColorB);
-      intensity = 46 + blink * 34;
+      intensity = 48 + blink * 34;
     }
     gateLight.intensity = intensity;
 
-    courtLight.color.lerp(inBallStage ? (Math.sin(state.time * 2.4) > 0 ? courtBallColorA : courtBallColorB) : courtIdleColor, 1 - Math.exp(-2.8 * dt));
-    courtLight.intensity = 30 + (inBallStage ? 22 : 0) + (state.celebration?.tier === 'spell' ? 6 * Math.abs(Math.sin(state.time * 3.2)) : 0);
+    courtLight.color.lerp(inBallStage ? (Math.sin(t * 2.4) > 0 ? courtBallColorA : courtBallColorB) : courtIdleColor, 1 - Math.exp(-2.8 * dt));
+    courtLight.intensity = 32 + (inBallStage ? 22 : 0) + (state.celebration?.tier === 'spell' ? 6 * Math.abs(Math.sin(t * 3.2)) : 0);
   }
 
   function updateAmbient(dt) {
     const t = state.time;
     starUniforms.uTime.value = t;
-    moonGroup.position.y = 12.35 + Math.sin(t * 0.25) * 0.16;
+    moonGroup.position.y = 10.9 + Math.sin(t * 0.25) * 0.16;
 
     for (const c of clouds) {
       c.position.x = c.userData.baseX + Math.sin(t * 0.045 * c.userData.speed + c.userData.baseX) * 2.4;
@@ -3873,10 +4109,10 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     wc.tail2.rotation.z = Math.sin(t * 2.2 + 0.7) * 0.5;
     const cc = courtCat.userData;
     const ca = t * 0.34;
-    const cxp = 2.45 + Math.sin(ca) * 0.72;
-    const czp = -3.25 + Math.cos(ca) * 0.26;
+    const cxp = 1.65 + Math.sin(ca) * 0.62;
+    const czp = 1.15 + Math.cos(ca) * 0.22;
     courtCat.position.set(cxp, 0.03 + Math.abs(Math.sin(t * 6.2)) * 0.022, czp);
-    courtCat.rotation.y = Math.atan2(Math.cos(ca) * 0.72, -Math.sin(ca) * 0.26);
+    courtCat.rotation.y = Math.atan2(Math.cos(ca) * 0.62, -Math.sin(ca) * 0.22);
     cc.head.rotation.y = Math.sin(t * 1.1) * 0.3;
     cc.tail.rotation.z = Math.sin(t * 2.4 + 1) * 0.5;
     cc.tail2.rotation.z = Math.sin(t * 2.9) * 0.55;
@@ -3896,27 +4132,19 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
       }
     }
 
-    // Rusa patronus perak.
+    // Rusa patronus perak melompat di langit kiri, di bawah bulan.
     const pa = t * 0.62;
-    patronusRoot.position.set(3.05 + Math.sin(pa) * 0.5, 2.85 + Math.abs(Math.sin(t * 1.9)) * 0.5, -7.3 + Math.cos(pa) * 0.28);
+    const pScale = 1.16;
+    patronusRoot.scale.setScalar(pScale);
+    patronusRoot.position.set(-9.8 + Math.sin(pa) * 0.85, 4.85 + Math.abs(Math.sin(t * 1.9)) * 0.6, -2.9 + Math.cos(pa) * 0.32);
     patronusRoot.rotation.set(0.04 * Math.sin(t * 1.9), -0.9 + Math.sin(pa) * 0.3, Math.sin(t * 1.9 + 0.5) * 0.09);
-    patronusGlow.material.opacity = 0.17 + 0.06 * Math.sin(t * 2.6);
+    patronusGlow.material.opacity = 0.13 + 0.04 * Math.sin(t * 2.6);
 
     // Lilin melayang.
     for (const candle of floatingCandles) {
       candle.position.y = candle.userData.baseY + Math.sin(t * candle.userData.speed + candle.userData.phase) * 0.17;
       candle.rotation.y += dt * 0.25;
       if (candle.userData.glow) candle.userData.glow.material.opacity = 0.52 + 0.2 * Math.sin(t * 4.2 + candle.userData.phase);
-    }
-
-    // Api biru di air mancur halaman.
-    const flick = 0.9 + 0.16 * Math.sin(t * 5.4) + 0.08 * Math.sin(t * 9.1 + 1.2);
-    fountainFlame.scale.set(1 + Math.sin(t * 4.7) * 0.06, flick, 1 + Math.cos(t * 4.1) * 0.06);
-    fountainFlame.rotation.y += dt * 0.9;
-    fountainGlow.material.opacity = 0.66 + 0.18 * Math.sin(t * 4.8);
-    if (state.celebration) {
-      // Api halaman ikut berdenyut saat pesta.
-      fountainFlame.scale.y *= 1 + 0.14 * Math.abs(Math.sin(t * (state.celebration.tier === 'ball' ? 4.1 : 3.7)));
     }
 
     // Debu sihir.
@@ -3939,16 +4167,16 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     state.gateFlash = 0;
     state.talking = false;
     state.talkTime = 0;
-    state.doorRattle = 0;
-    state.camMode = 'wide';
+    state.portalActive.team = null;
+    state.portalActive.life = 0;
     state.houseBeam.life = 0;
     houseBeam.visible = false;
+    state.camMode = 'wide';
   }
 
   function beginReview(decision) {
     clearFx();
     resetPerformance();
-    state.doorsTarget = 0;
     state.headmasterMood = 'review';
     state.moodSince = 0;
     state.sortingHat.visible = true;
@@ -3966,7 +4194,6 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     state.talking = true;
     state.talkTime = 0;
     state.camMode = 'closeup';
-    state.doorsTarget = 0;
   }
 
   function reveal(decision, stateSnapshot) {
@@ -3995,30 +4222,42 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     }
 
     if (kind === 'allow') {
-      state.doorsTarget = 1;
-      state.gateFlash = 1;
       const team = TEAM_SCENE[teamId] || TEAM_SCENE.gryffindor;
-      const beamColor = teamId === 'royal' ? '#ffd15c' : teamId === 'dark' ? '#83ff6b' : team.color;
+      const portal = portals[teamId] || portals.gryffindor;
+      const layout = portal.layout;
+      state.portalActive.team = teamId;
+      state.portalActive.life = state.portalActive.maxLife;
+      state.gateFlash = 1;
+      const beamColor = team.portal;
       state.houseBeam.life = state.houseBeam.maxLife;
       state.houseBeam.color.set(beamColor);
       houseBeamMat.color.set(beamColor);
-      spawnConfetti(teamId, 1);
-      spawnGlowBurst(new THREE.Vector3(GATE.x, 4.65, 1.9), new THREE.Color(teamId === 'dark' ? '#83ff6b' : team.accent).getHex(), 13, 2.8, 0.52, 1.1, -0.5);
-      spawnGlowBurst(new THREE.Vector3(GATE.x, 5.25, 1.95), 0xffe2a0, 7, 2.2, 0.42, 0.95, -0.4);
-      spawnPuffs(new THREE.Vector3(GATE.x, 0.35, 2.0), 6, 1.6, 0xdfe6ff);
+      houseBeam.position.set(portal.center.x, portal.center.y + 0.55, portal.center.z + 0.2);
+      const burstOrigin = portal.center.clone();
+      spawnConfetti(teamId, 1, portal.center);
+      spawnGlowBurst(burstOrigin, new THREE.Color(team.portal).getHex(), 14, 2.9, 0.55, 1.15, -0.35);
+      spawnGlowBurst(burstOrigin, new THREE.Color(team.portalAccent).getHex(), 9, 2.2, 0.42, 0.95, -0.3);
+      spawnPuffs(new THREE.Vector3(portal.center.x, portal.center.y - 0.35, portal.center.z + 0.3), 5, 0.8, 0xe2e8ff);
       if (e) {
         replaceEntrantLook(e, teamId, teamId === 'royal' || Boolean(decision.vip));
         e.sortedTeam = teamId;
         e.state = 'walkIn';
         e.t = 0;
-        e.dur = 2.15;
+        e.portalFxDone = false;
+        const isTop = layout.row === 'top';
+        e.dur = isTop ? 2.1 : 1.7;
         const start = e.chibi.group.position.clone();
+        const px = layout.x;
+        const py = portal.center.y;
+        const pz = portal.center.z;
+        const midY1 = isTop ? 1.55 : 0.6;
+        const midY2 = isTop ? 2.95 : 0.92;
         e.curveIn = new THREE.CatmullRomCurve3([
-          start,
-          new THREE.Vector3(GATE.x, 0.035, 1.65),
-          new THREE.Vector3(GATE.x, 0.035, 0.15),
-          new THREE.Vector3(GATE.x, 0.035, -1.8),
-          new THREE.Vector3(LOOP.cx, 0.035, LOOP.cz + LOOP.rz),
+          start.clone(),
+          new THREE.Vector3(lerp(start.x, px, 0.42), midY1, lerp(start.z, 1.5, 0.55)),
+          new THREE.Vector3(px, midY2, 1.12),
+          new THREE.Vector3(px, py, 0.62),
+          new THREE.Vector3(px, py, pz - 0.05),
         ]);
         e.pendingResident = {
           id: decision.id,
@@ -4036,10 +4275,9 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
       }
       syncCitizens(state.lastCitizens, { skipId });
     } else if (kind === 'reject') {
-      state.doorsTarget = 0;
-      state.doorRattle = 0.6;
-      state.shake = 0.14;
-      spawnPuffs(new THREE.Vector3(GATE.x, 0.25, 2.6), 12, 1.2);
+      state.shake = 0.13;
+      state.portalActive.life = 0;
+      spawnPuffs(new THREE.Vector3(SORT_SPOT.x, SORT_SPOT.y + 0.15, SORT_SPOT.z + 0.1), 12, 1.0);
       if (e) {
         e.state = 'rejectReturn';
         e.t = 0;
@@ -4047,24 +4285,26 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
         const start = e.chibi.group.position.clone();
         e.rejectCurve = new THREE.CatmullRomCurve3([
           start,
-          new THREE.Vector3(2.3, 0.035, 3.7),
-          new THREE.Vector3(3.6, 0.035, 4.7),
-          new THREE.Vector3(4.9, 0.035, 5.8),
-          new THREE.Vector3(5.6, 0.035, 6.4),
+          new THREE.Vector3(1.5, 0.14, 3.2),
+          new THREE.Vector3(2.95, 0.035, 4.35),
+          new THREE.Vector3(4.45, 0.035, 5.55),
+          new THREE.Vector3(5.5, 0.035, 6.3),
         ]);
       }
       syncCitizens(state.lastCitizens);
     } else {
-      state.doorsTarget = 0;
-      state.doorRattle = 0.35;
-      state.shake = 0.56;
+      state.shake = 0.55;
       state.darkAlarm = true;
       state.alarmT = 0;
-      const entrantPos = e ? e.chibi.group.position.clone() : new THREE.Vector3(GATE.x, 1.1, 2.8);
+      // Kutukan Death Eaters: portal Death Eaters ikut menyala & petir menyambar dari fasad.
+      state.portalActive.team = 'death';
+      state.portalActive.life = 1.2;
+      const entrantPos = e ? e.chibi.group.position.clone() : SORT_SPOT.clone();
       const target = new THREE.Vector3(entrantPos.x, entrantPos.y + 1.35, entrantPos.z);
-      spawnLightning(new THREE.Vector3(GATE.x - 0.35, 5.95, 2.2), target, 0xb06bff, 0x8dff77);
-      spawnLightning(new THREE.Vector3(GATE.x + 1.55, 5.45, 2.1), target, 0x7a3fff, 0x8dff77);
-      spawnPuffs(new THREE.Vector3(entrantPos.x, 0.3, entrantPos.z), 12, 1.1, 0x9b8fd8);
+      spawnLightning(new THREE.Vector3(0.4, 6.1, 0.5), target, 0xb06bff, 0x8dff77);
+      spawnLightning(new THREE.Vector3(-1.8, 5.4, 0.6), target, 0x7a3fff, 0x8dff77);
+      spawnLightning(new THREE.Vector3(2.8, 5.4, 0.6), target, 0xb06bff, 0x8dff77);
+      spawnPuffs(new THREE.Vector3(entrantPos.x, entrantPos.y + 0.15, entrantPos.z), 12, 1.0, 0x9b8fd8);
       if (e) {
         e.state = 'banished';
         e.t = 0;
@@ -4081,8 +4321,6 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     state.moodSince = 0;
     state.talking = false;
     state.camMode = 'wide';
-    state.doorsTarget = 1;
-    state.doorRattle = 0;
     state.shake = 0;
     state.darkAlarm = false;
     state.alarmT = 0;
@@ -4097,6 +4335,7 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
       removeEntrant();
     }
     state.houseBeam.life = Math.min(state.houseBeam.life, 0.3);
+    if (state.portalActive.life > 1.1) state.portalActive.life = 1.1;
   }
 
   // ── Loop render ────────────────────────────────────────────────────────────
@@ -4116,7 +4355,7 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 1.35);
 
     updateCelebration(dt);
-    updateGate(dt);
+    updatePortals(dt);
     updateHeadmaster(dt);
     updateResidents(dt);
     updateEntrant(dt);
@@ -4190,6 +4429,29 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
     setCitizens(citizens, opts = {}) {
       syncCitizens(citizens, opts);
     },
+    probe(nx, ny) {
+      const ray = new THREE.Raycaster();
+      ray.setFromCamera(new THREE.Vector2(nx, ny), camera);
+      return ray.intersectObjects(scene.children, true).slice(0, 6).map((h) => ({
+        type: h.object.type,
+        geo: h.object.geometry?.type,
+        color: h.object.material?.color ? `#${h.object.material.color.getHexString()}` : null,
+        pos: h.object.getWorldPosition(new THREE.Vector3()).toArray().map((v) => Number(v.toFixed(2))),
+        parentPos: h.object.parent ? h.object.parent.getWorldPosition(new THREE.Vector3()).toArray().map((v) => Number(v.toFixed(2))) : null,
+        parentName: h.object.parent?.name || null,
+        dist: Number(h.distance.toFixed(2)),
+      }));
+    },
+    setDebugVisible(name, visible) {
+      if (name === 'moon') moonGroup.visible = visible;
+      else if (name === 'patronus') patronusRoot.visible = visible;
+      else if (name === 'clouds') clouds.forEach((c) => { c.visible = visible; });
+      else if (name === 'ghouls') ghouls.forEach((g) => { g.group.visible = visible; });
+      else if (name === 'owls') owls.forEach((o) => { o.group.visible = visible; });
+      else if (name === 'candles') candleRoot.visible = visible;
+      else if (name === 'dais') { daisRuneOuter.visible = visible; daisRuneInner.visible = visible; daisGlow.visible = visible; }
+      else if (name === 'castle') castleRoot.visible = visible;
+    },
     debug() {
       const e = state.entrant;
       const party = state.celebration;
@@ -4206,10 +4468,12 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
       return {
         projected: {
           moon: projectPoint(moonGroup.position),
-          sign: projectPoint(new THREE.Vector3(GATE.x, 5.9, GATE.z + 0.86)),
+          sign: projectPoint(new THREE.Vector3(FACADE.cx, signY, signZ + 0.14)),
           headmasterFace: projectPoint(new THREE.Vector3(headmasterRoot.position.x, 3.78, headmasterRoot.position.z)),
           staffOrb: projectPoint(new THREE.Vector3(headmasterRoot.position.x - 1.42 * HEADMASTER_HOME.scale, 4.37 * HEADMASTER_HOME.scale, headmasterRoot.position.z + 0.32 * HEADMASTER_HOME.scale)),
-          archTop: projectPoint(new THREE.Vector3(GATE.x, GATE.springY + GATE.halfOpening, GATE.z)),
+          dais: projectPoint(new THREE.Vector3(DAIS.x, DAIS.topY, DAIS.z)),
+          sortingHatSpot: projectPoint(SORT_HAT_POS.clone()),
+          portals: Object.fromEntries(TEAM_IDS.map((id) => [id, projectPoint(portals[id].center.clone())])),
         },
         calls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
@@ -4239,7 +4503,17 @@ export async function createHogwartsScene({ canvas, preview = false } = {}) {
                     ? 'frown'
                     : 'flat',
         },
-        doorsOpen: Number(state.doorsOpen.toFixed(3)),
+        activePortal: state.portalActive.life > 0 ? state.portalActive.team : null,
+        portals: TEAM_IDS.map((id) => ({
+          id,
+          label: portals[id].label,
+          x: portals[id].layout.x,
+          baseY: portals[id].layout.baseY,
+          row: portals[id].layout.row,
+          color: portalColorById[id],
+          intensity: Number(portals[id].intensity.toFixed(3)),
+          active: state.portalActive.life > 0 && state.portalActive.team === id,
+        })),
         darkAlarm: Boolean(state.darkAlarm),
         sortingHat: {
           visible: sortingHat.visible,

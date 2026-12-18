@@ -22,7 +22,7 @@ const TEAM_ARPEGGIOS = {
   slytherin: [329.63, 415.3, 493.88, 659.25, 830.61],
   ravenclaw: [392.0, 493.88, 587.33, 783.99, 987.77],
   royal: [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98],
-  dark: [220.0, 261.63, 311.13, 369.99, 440.0, 523.25],
+  death: [220.0, 261.63, 311.13, 369.99, 440.0, 523.25],
 };
 
 export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serverTts = true } = {}) {
@@ -144,7 +144,7 @@ export function createAudioKit({ sfx = true, tts = true, ttsPrefetch = tts, serv
   function playAllow(team = 'gryffindor') {
     const notes = TEAM_ARPEGGIOS[team] || TEAM_ARPEGGIOS.gryffindor;
     const isRoyal = team === 'royal';
-    const isDark = team === 'dark';
+    const isDark = team === 'death';
     // "Poof" sihir saat Sorting Hat memilih.
     noise(0, 0.28, { gain: 0.12, freq: 420, freqTo: 2600, q: 0.8 });
     tone(170, 0, 0.2, { type: 'sine', gain: 0.3, slideTo: 70 });

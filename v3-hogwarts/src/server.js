@@ -34,7 +34,7 @@ instance.server.listen(config.port, config.host, () => {
     `  TikTok Live  : ${config.tiktokUsername ? `@${config.tiktokUsername} (menghubungkan…)` : 'nonaktif — isi TIKTOK_USERNAME di .env'}`,
   );
   console.log(`  Jeda live    : ${config.aiIntervalMs} ms`);
-  console.log('  Tim          : Gryffindor • Hufflepuff • Slytherin • Ravenclaw • Royal Champion • Dark Magic');
+  console.log('  Tim          : Gryffindor • Hufflepuff • Slytherin • Ravenclaw • Royal Champion • Death Eaters');
   console.log('');
 });
 

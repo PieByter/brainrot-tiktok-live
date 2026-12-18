@@ -1,16 +1,16 @@
 # 🏰 Hogwarts 3D — Overlay TikTok Live Malam Sihir
 
-> Versi **Hogwarts** dari overlay TikTok Live Kota Receh. **Kepala Hogwarts** — penjaga gerbang berjubah putih, bertopi sihir putih, berjanggut putih, dan memegang tongkat bercahaya — menilai komentar penonton di malam berbintang. **Sorting Hat** 3D melayang dan berputar memilihkan tim: **4 tim standar** (Gryffindor, Hufflepuff, Slytherin, Ravenclaw) ditambah **2 tim non-standar** buatan khusus: **Royal Champion** (VIP untuk penyawer/pengirim gift) dan **Dark Magic** (sihir terlarang). Di langit malam, **ghoul-ghoul berjubah robek terbang menaiki sapu** — bukan manusia — ditemani burung hantu, kucing, kodok, dan rusa patronus perak. Penonton yang **diterima masuk Hogwarts** berjalan melewati gerbang dan tinggal di halaman istana; yang **ditolak** tetap di luar gerbang; yang **dibanned** diusir dengan kutukan Dark Magic.
+> Versi **Hogwarts** dari overlay TikTok Live Kota Receh. **Kepala Hogwarts** — penjaga 6 portal berjubah putih, bertopi sihir putih, berjanggut putih, dan memegang tongkat bercahaya — menilai komentar penonton di malam berbintang. Di fasad istana berdiri **6 portal tim berbeda warna** (tersusun 3×2): **Gryffindor** merah, **Hufflepuff** kuning, **Slytherin** hijau, **Ravenclaw** biru, **Royal Champion** ungu (VIP untuk penyawer/pengirim gift), dan **Death Eaters** hijau neon–ungu (dulu Dark Magic, sihir terlarang). **Sorting Hat** 3D melayang dan berputar di atas **panggung Sortir** untuk memilihkan tim. Di langit malam, **ghoul-ghoul berjubah robek terbang menaiki sapu** — bukan manusia — ditemani burung hantu, kucing, kodok, dan rusa patronus perak. Penonton yang **diterima masuk Hogwarts** berjalan ke panggung Sortir, berganti kostum tim, lalu tersedot masuk ke **portal timnya** dan tinggal di halaman mengelilingi panggung; yang **ditolak** tetap di luar portal; yang **dibanned** diusir dengan kutukan Death Eaters.
 
 Folder ini (`tiktok-live/v3-hogwarts/`) adalah versi baru yang **terpisah** dari `v1-2d/` (port `3000`) dan `v2-3d/` (port `3100`). Ketiganya bisa dijalankan bersamaan. Versi lama tidak diubah.
 
-![Overlay Hogwarts 3D saat idle — malam berbintang, bulan, ghoul naik sapu, Kepala Hogwarts berjubah putih](docs/overlay-idle.png)
+![Overlay Hogwarts 3D saat idle — 6 portal tim berwarna di fasad istana, bulan, ghoul naik sapu, Kepala Hogwarts berjubah putih](docs/overlay-idle.png)
 
-![Fase menilai: Sorting Hat raksasa berputar di gerbang, pengunjung berlari masuk](docs/overlay-review.png)
+![Fase menilai: Sorting Hat raksasa berputar di atas panggung Sortir, pengunjung berlari ke panggung](docs/overlay-review.png)
 
 ![Fase bicara: kamera zoom ke wajah Kepala Hogwarts, teks ngobrol muncul per kata](docs/overlay-speaking.png)
 
-![Reveal Gryffindor: stempel tim, konfeti, berkas cahaya, penyihir baru berjalan masuk](docs/overlay-allow.png)
+![Reveal Gryffindor: stempel tim, konfeti, portal Gryffindor menyala, penyihir baru menuju portal timnya](docs/overlay-allow.png)
 
 ![Pesta Sihir: semua penyihir & Kepala Hogwarts menari di halaman, kembang api sihir](docs/overlay-spell.png)
 
@@ -18,11 +18,11 @@ Folder ini (`tiktok-live/v3-hogwarts/`) adalah versi baru yang **terpisah** dari
 
 | Control Room | Penghuni 6 tim di halaman |
 | --- | --- |
-| ![Control room Hogwarts 3D](docs/control-room-top.png) | ![Penghuni dari 6 tim berjalan di halaman Hogwarts](docs/overlay-town.png) |
+| ![Control room Hogwarts 3D](docs/control-room-top.png) | ![Penghuni dari 6 tim berjalan mengelilingi panggung Sortir di depan 6 portal](docs/overlay-town.png) |
 
-| Royal Champion (penyawer) | Dark Magic | Ditolak | Diban |
+| Royal Champion (penyawer) | Death Eaters | Ditolak | Diban |
 | --- | --- | --- | --- |
-| ![Reveal Royal Champion](docs/overlay-royal.png) | ![Reveal Dark Magic](docs/overlay-dark.png) | ![Ditolak](docs/overlay-reject.png) | ![Dibanned](docs/overlay-ban.png) |
+| ![Reveal Royal Champion](docs/overlay-royal.png) | ![Reveal Death Eaters](docs/overlay-death.png) | ![Ditolak](docs/overlay-reject.png) | ![Dibanned](docs/overlay-ban.png) |
 
 ---
 
@@ -30,14 +30,14 @@ Folder ini (`tiktok-live/v3-hogwarts/`) adalah versi baru yang **terpisah** dari
 
 | Bagian | v2 (Kota Receh 3D) | **v3 Hogwarts 3D (folder ini)** |
 | --- | --- | --- |
-| Tema | Gerbang kota + Pak Mayor | **Gerbang Hogwarts + istana malam + Kepala Hogwarts berjubah & topi sihir putih** |
-| Tim | — | **6 tim**: 4 standar (Gryffindor, Hufflepuff, Slytherin, Ravenclaw) + 2 non-standar (**Royal Champion** khusus penyawer, **Dark Magic**) |
-| Sorting | — | **Sorting Hat 3D** melayang berputar saat menilai; pilihan tim di komentar/control room dihormati, atau otomatis dari sifat komentar (aturan lokal) / saran AI |
-| Keputusan | allow / reject / ban | Tetap **Izinkan (masuk Hogwarts + dapat tim)** / **Tolak (tetap di luar gerbang)** / **Ban (diusir, Hall of Shame)** |
+| Tema | Gerbang kota + Pak Mayor | **Fasad 6 portal tim berwarna + panggung Sortir + istana malam + Kepala Hogwarts berjubah & topi sihir putih** |
+| Tim | — | **6 tim**: 4 standar (Gryffindor, Hufflepuff, Slytherin, Ravenclaw) + 2 non-standar (**Royal Champion** khusus penyawer, **Death Eaters** — dulu Dark Magic) |
+| Sorting | — | **Sorting Hat 3D** melayang berputar di atas panggung Sortir saat menilai; pilihan tim di komentar/control room dihormati, atau otomatis dari sifat komentar (aturan lokal) / saran AI |
+| Keputusan | allow / reject / ban | Tetap **Izinkan (masuk Hogwarts + disortir ke portal tim)** / **Tolak (tetap di luar portal)** / **Ban (diusir, Hall of Shame)** |
 | VIP | VIP 15 menit untuk pengirim gift | **Royal Champion**: semua pengirim gift otomatis Royal Champion 15 menit; jika diterima langsung masuk tim Royal Champion; warga yang sudah masuk langsung naik kelas (mahkota, jubah ungu-emas) saat mengirim gift |
 | Pesta | Pesta Joget & Pesta Raya | **Pesta Sihir** (≥ Rp 50.000) & **Royal Ball** (≥ Rp 100.000) dengan panggung emas, backdrop Royal Ball, kembang api sihir, dan antrean prioritas yang memotong ucapan |
-| Latar | Kota warna-warni + siang/malam real-time | **Malam tetap Hogwarts**: 700 bintang kelap-kelip (36 bintang kilau), bulan besar ber-halo, **7 ghoul bersapu terbang mengelilingi istana & bulan**, 5 burung hantu, 2 kucing, 3 kodok, rusa patronus perak, lilin melayang, debu sihir, air mancur api biru |
-| Karakter | Pak Mayor + chibi kota | **Kepala Hogwarts** (jubah putih, topi sihir putih, janggut & kumis putih, tongkat kristal + wand) + chibi penyihir dengan topi/jubah/syal per tim, **Royal Champion bermahkota**, **Dark Magic ber-hood dengan mata & aura hijau** |
+| Latar | Kota warna-warni + siang/malam real-time | **Malam tetap Hogwarts**: 700 bintang kelap-kelip (36 bintang kilau), bulan besar ber-halo di langit kiri, **6 portal tim berpusar warna masing-masing**, **panggung Sortir bercahaya**, **7 ghoul bersapu terbang di langit kiri & sekitar bulan**, 5 burung hantu, 2 kucing, 3 kodok, rusa patronus perak, lilin melayang, debu sihir |
+| Karakter | Pak Mayor + chibi kota | **Kepala Hogwarts** (jubah putih, topi sihir putih, janggut & kumis putih, tongkat kristal + wand) + chibi penyihir dengan topi/jubah/syal per tim, **Royal Champion bermahkota**, **Death Eaters ber-hood dengan mata & aura hijau** |
 | HUD | Papan warga + Hall of Shame | Papan **Penyihir Hogwarts** + **peta 6 tim dengan penghitung** + Hall of Shame + kartu keputusan dengan chip tim yang baru diungkap saat reveal |
 | Font | Bungee + Nunito | **Cinzel Decorative + Cinzel** untuk judul/heading bertema sihir, Bungee & Nunito untuk angka/isi (semua lokal, OFL) |
 
@@ -75,7 +75,7 @@ Tanpa `.env`, semuanya langsung jalan: AI memakai aturan lokal + Sorting Hat, Ti
 | 🐍 **Slytherin** | Standar | Hijau–perak | Pilih eksplisit (`Slytherin`, `Sliterin`, `Slytheryn`) / control room, atau sifat ambisius, cerdik, strategis, pemimpin |
 | 🦅 **Ravenclaw** | Standar | Biru–perunggu | Pilih eksplisit (`Ravenclaw`, `Raven`) / control room, atau sifat cerdas, bijak, suka buku/riset/teknologi |
 | 👑 **Royal Champion** | **Non-standar (VIP penyawer)** | Ungu kerajaan–emas | **Hanya untuk penyawer**: pengirim gift TikTok (otomatis Royal Champion 15 menit), Mode Royal Champion di control room, atau `vip: true` / `team: "royal"` di API |
-| 🌑 **Dark Magic** | **Non-standar** | Ungu gelap–hijau neon | Pilih eksplisit (`Dark Magic`, `Dark`, `sihir hitam`, `ilmu hitam`) / control room, atau sifat gelap (kutukan, ramuan terlarang, mayat, hantu, iblis, bayangan, dll.) |
+| 💀 **Death Eaters** | **Non-standar** | Ungu gelap–hijau neon (portal hijau–ungu) | Pilih eksplisit (`Death Eaters`, `Death Eater`, `Death`, `Pelahap Maut`, `Topeng Perak`) / control room, atau sifat gelap (kutukan, ramuan terlarang, mayat, hantu, iblis, bayangan, dll.). Alias lama `Dark Magic`, `Dark`, `sihir hitam`, `ilmu hitam` tetap diterima dan diarahkan ke Death Eaters |
 
 **Aturan penting:**
 
@@ -84,33 +84,33 @@ Tanpa `.env`, semuanya langsung jalan: AI memakai aturan lokal + Sorting Hat, Ti
 - **Royal Champion tanpa sawer** → permintaan `Royal Champion` dari penonton yang belum/tidak mengirim gift **tidak langsung diberikan**; Sorting Hat mengalihkannya ke salah satu dari **4 tim standar**, dan balasan mengingatkan bahwa *Royal Champion khusus penyawer* (`royalDenied: true` di payload).
 - **VIP selalu menang** — kalau pengunjung sedang berstatus Royal Champion (gift aktif 15 menit, Mode Royal Champion, atau `vip: true`) dan diterima, tim finalnya **selalu Royal Champion**, apa pun pilihan tim lainnya.
 - **Ditolak / dibanned tidak pernah dapat tim** (`team: null`, `vip: false`).
-- **Penolakan** artinya penonton **tidak masuk Hogwarts** — ia berbalik pulang, gerbang tetap tertutup, papan tidak berubah.
+- **Penolakan** artinya penonton **tidak masuk Hogwarts** — ia berbalik pulang, semua portal tetap tenang, papan tidak berubah.
 - **Penyawer yang sudah jadi penyihir** dan mengirim gift lagi langsung di-upgrade jadi Royal Champion (jubah, mahkota, aura emas) tanpa duplikat dan tersimpan permanen di `state.json`.
-- Komentar yang meminta **Dark Magic** tetap melewati filter keamanan & penilaian alasan; Dark Magic bukan jalan pintas untuk spam/toxic.
+- Komentar yang meminta **Death Eaters** tetap melewati filter keamanan & penilaian alasan; Death Eaters bukan jalan pintas untuk spam/toxic.
 
 ---
 
 ## Cara pakai control room
 
-1. **Kirim komentar uji** — isi username + komentar/alasan. Contoh cepat: **🦁 Gryffindor**, **🦅 Ravenclaw**, **🌑 Dark Magic**, **Generik** (biasanya ditolak), **Spam** (ban filter), **Tantang AI** (ban filter prompt injection).
-2. **Pilihan Tim / Asrama** — klik salah satu dari 7 tombol: **Sorting Hat** (otomatis), 4 tim standar, **Royal Champion**, atau **Dark Magic**. Pilihan berlaku untuk tombol **Kirim ke Kepala Hogwarts** maupun tombol manual, lalu otomatis kembali ke *Sorting Hat* setelah terkirim.
+1. **Kirim komentar uji** — isi username + komentar/alasan. Contoh cepat: **🦁 Gryffindor**, **🦅 Ravenclaw**, **💀 Death Eaters**, **Generik** (biasanya ditolak), **Spam** (ban filter), **Tantang AI** (ban filter prompt injection).
+2. **Pilihan Tim / Asrama** — klik salah satu dari 7 tombol: **Sorting Hat** (otomatis), 4 tim standar, **Royal Champion**, atau **Death Eaters**. Pilihan berlaku untuk tombol **Kirim ke Kepala Hogwarts** maupun tombol manual, lalu otomatis kembali ke *Sorting Hat* setelah terkirim.
 3. **Mode Royal Champion (PENYAWER)** — toggle khusus penyawer/VIP; mengaktifkannya otomatis memilih tim Royal Champion, dan mematikannya mengembalikan pilihan tim sebelumnya. Cocok untuk menguji Royal Champion tanpa mengirim gift.
 4. **Tombol manual** — **Izinkan / Tolak / Ban** langsung mengirim keputusan ke overlay tanpa AI. Isi **Balasan Kepala Hogwarts** untuk balasan sendiri. Untuk *Izinkan*, tim mengikuti pilihan tim; untuk *Tolak/Ban*, pilihan tim diabaikan.
 5. **Preview Overlay 3D** — iframe di kanan menampilkan panggung 3D secara live. Nyalakan **Suara: On** untuk mendengar efek + TTS + musik pesta di control room (sinkron dengan preview); biarkan **Suara: Off** kalau OBS sudah mengambil audio `/overlay`.
 6. **Pesta Sihir Gift** — panel menampilkan ambang & kurs dari server + dua tombol tes: **Tes Pesta Sihir** (gift tiruan ≥ Rp 50.000) dan **Tes Royal Ball** (≥ Rp 100.000). Gift tiruan lewat jalur yang sama dengan gift TikTok asli: pengirim jadi Royal Champion 15 menit dan pesta langsung jalan di preview/OBS.
 7. **Riwayat Keputusan** — mencatat keputusan terakhir (tersimpan di `data/state.json`) dengan chip tim berwarna, badge `★ ROYAL`, dan catatan `♛ tanpa sawer → dialihkan` bila permintaan Royal Champion ditolak halus.
-8. **Reset data** — menghapus statistik, papan penyihir, Hall of Shame, riwayat, semua penyihir 3D di halaman, status Royal Champion sementara, antrean, dan membatalkan pesta yang sedang berjalan.
+8. **Reset data** — menghapus statistik, papan penyihir, Hall of Shame, riwayat, semua penyihir 3D di sekitar panggung Sortir, status Royal Champion sementara, antrean, dan membatalkan pesta yang sedang berjalan.
 
 ![Control room saat preview menampilkan Royal Ball & riwayat keputusan dengan chip tim](docs/control-room-ball.png)
 
 ### Yang terjadi di panggung 3D
 
-- **Fase menilai (±0,75 dtk)** — gerbang besi menutup, pengunjung 3D berjubah netral (`Belum Disortir`) berlari ke depan gerbang, **Sorting Hat 3D raksasa** muncul melayang dan berputar di depan lengkungan. HUD menampilkan *MENILAI…* dan menyembunyikan identitas tim.
-- **Fase bicara (sampai suara selesai)** — kamera **zoom halus ke wajah Kepala Hogwarts** (topi putih, kumis & janggut putih, mata biru), mulutnya buka-tutup mengikuti suku kata, alis & kepala bergerak, tongkat dan wand berkedip. TTS membacakan **komentar penonton lalu balasan Kepala Hogwarts**; teks di kartu muncul **per kata** mengikuti suara (kata aktif disorot emas), pintu tetap tertutup, stempel belum muncul.
-- **ALLOW → MASUK HOGWARTS + TIM** — setelah selesai bicara: Kepala Hogwarts melompat girang, melambai dengan wand, mengangkat tongkat; **Sorting Hat berputar cepat lalu lenyap**; konfeti warna tim meledak; **berkas cahaya tim** menyala di gerbang; pengunjung berganti kostum sesuai tim (jubah/topi/syal; Royal Champion bermahkota & berjubah ungu-emas; Dark Magic ber-hood ungu dengan trim, mata, dan aura hijau). Gerbang terbuka, ia berlari masuk ke halaman, lalu **resmi jadi penghuni yang berjalan mengelilingi air mancur api biru**. HUD menampilkan chip tim (`🦁 Gryffindor`, `★ ROYAL CHAMPION`, dll.), stempel tim di gerbang, dan badge tim di papan.
-- **REJECT → DITOLAK!** — Kepala Hogwarts menggeleng lesu, **pintu tetap tertutup & bergetar**, pengunjung berbalik dan pulang ke kanan, debu bertiup. Papan & jumlah penyihir tidak berubah. Pintu baru terbuka lagi saat idle.
-- **BAN → DIBANNED!** — Kepala Hogwarts marah (alis menukik, mulut menganga, uap keluar dari topi), gerbang berkedip **ungu–hijau** (kutukan Dark Magic), layar bergetar, **petir sihir** menyambar pengunjung hingga terlempar berputar ke udara, percikan ungu/hijau meledak. Nama masuk **Hall of Shame**; jika ia sebelumnya penghuni, ia hilang dari halaman.
-- **Idle** — gerbang membuka kembali, Sorting Hat menghilang, Kepala Hogwarts bernapas santai & berkedip; para penghuni terus berjalan mengelilingi air mancur; ghoul bersapu terbang, burung hantu mengepak, kucing mengibaskan ekor, kodok melompat sesekali, rusa patronus melompat pelan, lilin melayang & debu sihir berkelip.
+- **Fase menilai (±1 dtk)** — pengunjung 3D berjubah netral (`Belum Disortir`) berlari ke **panggung Sortir** di tengah halaman; **Sorting Hat 3D raksasa** muncul melayang dan berputar di atasnya; 6 portal berdenyut warna masing-masing. HUD menampilkan *MENILAI…* dan menyembunyikan identitas tim.
+- **Fase bicara (sampai suara selesai)** — kamera **zoom halus ke wajah Kepala Hogwarts** (topi putih, kumis & janggut putih, mata biru), mulutnya buka-tutup mengikuti suku kata, alis & kepala bergerak, tongkat dan wand berkedip. TTS membacakan **komentar penonton lalu balasan Kepala Hogwarts**; teks di kartu muncul **per kata** mengikuti suara (kata aktif disorot emas), tidak ada portal yang menyala, stempel belum muncul.
+- **ALLOW → MASUK HOGWARTS + TIM** — setelah selesai bicara: Kepala Hogwarts melompat girang, melambai dengan wand, mengangkat tongkat; **Sorting Hat berputar cepat lalu lenyap**; konfeti warna tim meledak; **portal tim yang dituju menyala terang, berpusar lebih cepat, dan memancarkan berkas cahaya warna tim**; pengunjung berganti kostum sesuai tim (jubah/topi/syal; Royal Champion bermahkota & berjubah ungu-emas; Death Eaters ber-hood ungu dengan trim, mata, dan aura hijau). Ia berlari/terbang melengkung menuju portal timnya (baris atas melayang lewat pelataran), mengecil, lalu **tersedot ke dalam pusaran portal** dan **resmi jadi penghuni yang berjalan mengelilingi panggung Sortir**. HUD menampilkan chip tim (`🦁 Gryffindor`, `★ ROYAL CHAMPION`, `💀 Death Eaters`, dll.), stempel tim di fasad, dan badge tim di papan.
+- **REJECT → DITOLAK!** — Kepala Hogwarts menggeleng lesu, **semua portal tetap tenang** (sub-stempel *PORTAL HOGWARTS TERTUTUP*), pengunjung berbalik dan pulang ke kanan, debu bertiup. Papan & jumlah penyihir tidak berubah.
+- **BAN → DIBANNED!** — Kepala Hogwarts marah (alis menukik, mulut menganga, uap keluar dari topi), layar bergetar, **portal Death Eaters ikut menyala** saat fasad berkedip **ungu–hijau** (kutukan Death Eaters, sub-stempel *KUTUKAN DEATH EATERS*), **petir sihir** menyambar pengunjung hingga terlempar berputar ke udara, percikan ungu/hijau meledak. Nama masuk **Hall of Shame**; jika ia sebelumnya penghuni, ia hilang dari halaman.
+- **Idle** — 6 portal kembali berdenyut & berpusar pelan, Sorting Hat menghilang, Kepala Hogwarts bernapas santai & berkedip; para penghuni terus berjalan mengelilingi panggung Sortir; ghoul bersapu terbang di langit kiri sekitar bulan, burung hantu mengepak, kucing mengibaskan ekor, kodok melompat sesekali, rusa patronus melompat pelan, lilin melayang & debu sihir berkelip.
 - **Prioritas pesta** — kalau gift pesta datang saat Kepala Hogwarts sedang **menilai / bicara / menampilkan hasil**, presentasi & TTS langsung dipotong seketika (pesan `hogwarts:cut` dikirim ke control room), HUD/scene di-reset ke idle, state terbaru dari presentasi yang dipotong tetap diterapkan ke papan (agar statistik/penghuni tidak tertinggal), lalu pesta langsung dimulai. Keputusan baru yang masuk selama pesta **diantrekan** dan baru dipresentasikan setelah pesta (dan panggung Royal Ball) selesai kembali.
 
 Penghuni yang sudah masuk **disimpan di state** (`data/state.json`), jadi kalau overlay/OBS di-reload, mereka otomatis muncul lagi di halaman. Klik **Reset data** untuk mengosongkannya.
@@ -131,11 +131,11 @@ Penghuni yang sudah masuk **disimpan di state** (`data/state.json`), jadi kalau 
 **Yang didapat Royal Champion:**
 
 - Balasan khusus penyawer (`Royal Champion! Penyawer hebat seperti dirimu pantas masuk Hogwarts.`, dll. — dari AI atau aturan lokal).
-- Di 3D: jubah ungu kerajaan berhias emas, kerah bulu putih, cape, **mahkota emas berpermata**, aura keemasan, label `ROYAL CHAMPION`, dan berkas cahaya emas saat reveal.
+- Di 3D: jubah ungu kerajaan berhias emas, kerah bulu putih, cape, **mahkota emas berpermata**, aura keemasan, label `ROYAL CHAMPION`, dan **portal Royal Champion (ungu–emas) menyala** saat reveal.
 - Di HUD: chip `★ ROYAL CHAMPION`, bingkai avatar emas, badge `Royal` + ikon mahkota di papan, badge `★ ROYAL` di riwayat, penghitung `★` di peta tim.
 - Sebagai tamu saat pesta: muncul sebagai **tamu Royal Champion bermahkota** di halaman (Pesta Sihir) atau di lingkaran panggung (Royal Ball).
 
-**Tanpa sawer?** Jika penonton menulis `Royal Champion` di komentar tetapi belum mengirim gift / bukan VIP, Sorting Hat **tidak** memasukkannya ke Royal Champion: ia dialihkan ke tim standar (atau Dark Magic bila juga disebut) dan balasan menjelaskan *Royal Champion khusus penyawer*. Di payload keputusan terdapat `royalDenied: true` dan `requestedTeam: "royal"` (opsional, untuk integrasi).
+**Tanpa sawer?** Jika penonton menulis `Royal Champion` di komentar tetapi belum mengirim gift / bukan VIP, Sorting Hat **tidak** memasukkannya ke Royal Champion: ia dialihkan ke tim standar (atau Death Eaters bila juga disebut) dan balasan menjelaskan *Royal Champion khusus penyawer*. Di payload keputusan terdapat `royalDenied: true` dan `requestedTeam: "royal"` (opsional, untuk integrasi).
 
 ---
 
@@ -153,7 +153,7 @@ nilai gift (Rp) = diamondCount item × repeatCount (jumlah kirim) × GIFT_DIAMON
 | Tier | Syarat nilai gift (default) | Durasi | Yang terjadi |
 | --- | --- | --- | --- |
 | **Pesta Sihir** (`spell`) | ≥ `CELEBRATION_TIER1_IDR` = **Rp 50.000** | `CELEBRATION_TIER1_MS` = **9 dtk** | **Semua menari di halaman**: Kepala Hogwarts mengangkat tongkat & kedua tangan, para penghuni dan tamu Royal Champion (bermahkota) menari di tempat menghadap kamera. Kembang api sihir berwarna meledak di celah langit kiri secara berkala + kilau debu sihir. Tanpa panggung. Banner `PESTA SIHIR!` dengan progress bar. |
-| **Royal Ball** (`ball`) | ≥ `CELEBRATION_TIER2_IDR` = **Rp 100.000** | `CELEBRATION_TIER2_MS` = **14 dtk** | **Panggung emas khusus muncul** di depan gerbang: lantai dansa bintang ungu-emas, pilar emas dengan bola cahaya, backdrop `ROYAL BALL`, bola sihir menggantung, orb warna mengelilingi panggung, konfeti berkala. Kamera pindah ke panggung; **Kepala Hogwarts berdiri di tengah**, para penghuni & tamu Royal Champion menari memutar mengelilingi beliau. Setelah selesai, panggung & backdrop memudar, kamera dan semua karakter kembali halus ke gerbang/halaman. |
+| **Royal Ball** (`ball`) | ≥ `CELEBRATION_TIER2_IDR` = **Rp 100.000** | `CELEBRATION_TIER2_MS` = **14 dtk** | **Panggung emas khusus muncul** di halaman depan (di depan fasad 6 portal): lantai dansa bintang ungu-emas, pilar emas dengan bola cahaya, backdrop `ROYAL BALL`, bola sihir menggantung, orb warna mengelilingi panggung, konfeti berkala. Kamera pindah ke panggung; **Kepala Hogwarts berdiri di tengah**, para penghuni & tamu Royal Champion menari memutar mengelilingi beliau. Setelah selesai, panggung & backdrop memudar, kamera dan semua karakter kembali halus ke panggung Sortir/halaman. |
 
 **Hal penting yang terjadi saat pesta dipicu:**
 
@@ -191,21 +191,25 @@ Respons berisi `gift` (`diamonds`, `amountIdr`, `unitDiamonds`, `repeatCount`, �
 Semua dibangun **prosedural** dengan geometri Three.js + tekstur canvas — tanpa file model 3D atau gambar eksternal (kecuali font).
 
 - **Langit malam tetap** — gradien malam dalam (biru tua → ungu), **700 bintang** (36 bintang kilau 4 sirip) dengan `ShaderMaterial` yang berkelap-kelip di GPU dalam 1 draw call, **bulan besar** ber-halo dengan kawah, awan malam tipis yang bergeser, bukit jauh, dan **hutan terlarang** berisi pohon pinus gelap.
-- **Ghoul bersapu (bukan manusia)** — 7 ghoul berkulit pucat kehijauan dengan **mata menyala**, telinga runcing, jubah robek, membungkuk mencengkeram **sapu kayu berijuk** dengan pijar hijau di ekor sapu. Mereka terbang mengelilingi istana, menembus celah antara topi Kepala Hogwarts dan papan nama, sesekali melintas di depan bulan.
-- **Hewan-hewan Hogwarts** — 5 **burung hantu** (putih, cokelat, krem) mengepakkan sayap mengelilingi halaman & menara; 2 **kucing** (hitam di tembok dekat gerbang, oranye berjalan di halaman) dengan ekor bergoyang; 3 **kodok** melompat sesekali; 1 **rusa patronus perak** bercahaya biru yang melompat pelan di halaman; ditambah patung burung hantu batu di pilar gerbang.
+- **Ghoul bersapu (bukan manusia)** — 7 ghoul berkulit pucat kehijauan dengan **mata menyala**, telinga runcing, jubah robek, membungkuk mencengkeram **sapu kayu berijuk** dengan pijar hijau di ekor sapu. Mereka terbang di **celah langit kiri di sekitar bulan** (serta di pita langit di atas fasad portal), sesekali melintas di depan bulan.
+- **Hewan-hewan Hogwarts** — 5 **burung hantu** (putih, cokelat, krem) mengepakkan sayap di langit kiri & sekitar menara; 2 **kucing** (hitam di cornice fasad portal, oranye berjalan di depan portal baris bawah) dengan ekor bergoyang; 3 **kodok** melompat sesekali di depan portal; 1 **rusa patronus perak** bercahaya biru yang melompat pelan di langit kiri bawah bulan.
 - **Kepala Hogwarts** — karakter 3D lengkap: jubah putih panjang berlis emas, panel krem berkancing emas, sabuk & gesper emas, jubah belakang, epaulet, bintang orde; kepala dengan mata biru, alis putih lebat, kumis & **janggut putih panjang** bercincin emas; **topi sihir putih** bertonjolan dengan pita emas & bintang-bintang; **tongkat kayu dengan bola kristal bercahaya** di sisi kiri dan **wand berujung pijar** di tangan kanan. Mood: `idle`, `review`, `speaking`, `happy`, `bored`, `angry`; saat pesta ia menari dengan kedua tangan terangkat.
-- **Sorting Hat 3D** — topi kulit tua penyok dengan mata kuning menyala dan pinggiran emas; muncul melayang di depan gerbang saat fase menilai, berputar & bergoyang, lalu berputar cepat dan mengecil saat reveal.
+- **Sorting Hat 3D** — topi kulit tua penyok dengan mata kuning menyala dan pinggiran emas; muncul melayang di atas **panggung Sortir** saat fase menilai, berputar & bergoyang, lalu berputar cepat dan mengecil saat reveal.
 - **Penyihir (chibi) per tim** — mahasiswa penyihir dengan wajah lucu, rambut, topi sihir & syal warna tim, jubah dengan lis kontras, dan wand kecil:
   - **Gryffindor** merah–emas, **Hufflepuff** kuning–hitam, **Slytherin** hijau–perak, **Ravenclaw** biru–perunggu.
   - **Royal Champion**: jubah ungu kerajaan, cape & kerah bulu putih, **mahkota emas berpermata**, aura emas, label emas.
-  - **Dark Magic**: jubah ungu gelap dengan **hood runcing**, lis & syal hijau neon, **mata menyala hijau**, **aura gelap**, label hijau.
+  - **Death Eaters**: jubah ungu gelap dengan **hood runcing**, lis & syal hijau neon, **mata menyala hijau**, **aura gelap**, label hijau.
   - Pengunjung awal berjubah netral (`Belum Disortir`) dan berganti kostum saat tim diungkap.
-- **Gerbang & istana** — gerbang besi tempa dengan dua daun berengsel yang benar-benar menutup/membuka, pilar batu berukir, lengkungan batu berlis emas, papan nama `HOGWARTS — SEKOLAH SIHIR & KESIHIRAN`, lentera gantung berayun, patung burung hantu di pilar kanan; 6 **spanduk tim** (Royal Champion & Dark Magic di pilar, 4 tim standar di tembok); di belakangnya **Great Hall** dengan jendela panjang menyala, pintu gerbang emas, mawar jendela bundar, menara-menara beratap kerucut, sayap kastil, teras & tangga; halaman berbatu dengan **air mancur api biru** di tengah lintasan penghuni, tiang lampu, lilin melayang, dan **debu sihir** (88 partikel) yang melayang.
+- **6 portal tim & panggung Sortir** — fasad batu istana dengan **enam portal bercahaya** tersusun 3×2, masing-masing punya bingkai batu berlis warna tim, papan nama tim, pusaran energi berputar (tekstur canvas), cincin ganda, glow, dan partikel orbit:
+  - Baris atas: **Gryffindor** (merah–emas), **Hufflepuff** (kuning–emas), **Slytherin** (hijau–perak).
+  - Baris bawah: **Ravenclaw** (biru–perak), **Royal Champion** (ungu–emas), **Death Eaters** (hijau neon–ungu).
+  - Di puncak fasad: papan nama `HOGWARTS — SEKOLAH SIHIR & KESIHIRAN` berlis emas, menara sudut, dan lentera hangat di pilaster; di tengah halaman: **panggung Sortir** bercahaya dengan cincin rune berdenyut tempat pengunjung menunggu & Sorting Hat melayang; dua brazier hangat di kiri-kanan halaman.
+  - Di belakang fasad: **Great Hall** dengan jendela panjang menyala, pintu gerbang emas, mawar jendela bundar, menara-menara beratap kerucut, sayap kastil, teras & tangga; halaman berbatu (plaza & jalan setapak) dengan lilin melayang dan **debu sihir** (88 partikel) yang melayang.
 - **Panggung Royal Ball** — dibangun khusus dan muncul dengan fade: alas bertingkat, lantai dansa tekstur bintang, pilar emas dengan bola cahaya, backdrop `ROYAL BALL`, bola sihir menggantung berputar, 8 orb warna, konfeti berkala.
-- **Pemotongan draw call** — semua mesh statis digabung per material (static batching); ghoul, burung hantu, kucing, kodok, patronus, Sorting Hat, dan bagian statis tiap penyihir digabung per material; bayangan directional dihitung sekali (`shadowMap.autoUpdate=false`), karakter memakai blob shadow; resolusi internal 3D 0,82× (preview 0,72×). Idle ±466 draw call / ±83 ribu segitiga; saat 9 penyihir + tamu pesta ±700 draw call.
+- **Pemotongan draw call** — semua mesh statis digabung per material (static batching); ghoul, burung hantu, kucing, kodok, patronus, Sorting Hat, dan bagian statis tiap penyihir digabung per material; bayangan directional dihitung sekali (`shadowMap.autoUpdate=false`), karakter memakai blob shadow; resolusi internal 3D 0,82× (preview 0,72×). Idle ±443 draw call / ±90 ribu segitiga; saat 9 penyihir + tamu pesta ±700 draw call.
 - **Fallback WebGL** — jika konteks WebGL hilang, overlay memuat ulang otomatis saat pulih; jika WebGL tidak tersedia, HUD tetap tampil dengan pesan *Panggung 3D tidak tersedia*.
 
-> Cek cepat di console browser: `window.__hogwarts3d.debug()` menampilkan `projected` (posisi layar bulan, papan nama, wajah Kepala Hogwarts, bola tongkat, puncak lengkungan), `headmaster` (mood, kamera, mulut aktif, jubah/topi `putih`), `doorsOpen`, `sortingHat`, `stars`, `ghouls` (7, `broom: true`), `owls`, `cats`, `toads`, `patronus`, `residents` (tim, vip, crown, posisi), `entrant`, `celebration`, `stage`, `partyGuest`, `fx`.
+> Cek cepat di console browser: `window.__hogwarts3d.debug()` menampilkan `projected` (posisi layar bulan, papan nama, wajah Kepala Hogwarts, bola tongkat, `dais`, `sortingHatSpot`, dan `portals` untuk keenam portal), `headmaster` (mood, kamera, mulut aktif, jubah/topi `putih`), `activePortal`, `portals` (6 tim: label, posisi, warna, intensitas, aktif), `sortingHat`, `stars`, `moon`, `ghouls` (7, `broom: true`), `owls`, `cats`, `toads`, `patronus`, `residents` (tim, vip, crown, posisi), `entrant`, `celebration`, `stage`, `partyGuest`, `fx`. Tersedia juga `window.__hogwarts3d.setVisible(nama, boolean)` dan `probe(nx, ny)` untuk QA.
 
 ---
 
@@ -236,8 +240,8 @@ Sanitasi balasan (maks. 15 kata) ─► susun speech = komentar + balasan ─►
 Simpan state (+tim, +vip, +stats.houses) ─► broadcast WebSocket /ws
         │
         ▼
-Overlay 3D: review (Sorting Hat berputar, pintu menutup) → speaking (zoom wajah, kata per kata)
-        → reveal (stempel tim / DITOLAK / DIBANNED, gerbang, efek) → idle
+Overlay 3D: review (pengunjung ke panggung Sortir, Sorting Hat berputar) → speaking (zoom wajah, kata per kata)
+        → reveal (stempel tim / DITOLAK / DIBANNED, portal tim menyala, efek) → idle
 
 Gift TikTok Live ─► parseGiftEvent (event final repeatEnd, extendedGiftInfo)
         │
@@ -276,8 +280,8 @@ v3-hogwarts/
 │  ├─ 404.html
 │  ├─ css/                  # overlay.css, control.css, fonts.css (tema malam sihir)
 │  ├─ js/
-│  │  ├─ scene3d.js         # ⭐ seluruh panggung Three.js: istana, gerbang, Kepala Hogwarts, ghoul, hewan, Sorting Hat, chibi, panggung Royal Ball
-│  │  ├─ overlay.js         # WebSocket + HUD + orkestrasi review → speaking → reveal → idle, prioritas pesta, antrean
+│  │  ├─ scene3d.js         # ⭐ seluruh panggung Three.js: istana, 6 portal tim, panggung Sortir, Kepala Hogwarts, ghoul, hewan, Sorting Hat, chibi, panggung Royal Ball
+│  │  ├─ overlay.js         # WebSocket + HUD + orkestrasi review → speaking → reveal → idle, prioritas pesta, antrean (REVIEW_MS = 1000)
 │  │  ├─ control.js         # form uji, pemilih 6 tim + Sorting Hat, Mode Royal Champion, tes pesta, preview, riwayat, reset
 │  │  └─ audio.js           # SFX Web Audio per tim + TTS + musik Pesta Sihir & Royal Ball + estimasi durasi
 │  ├─ assets/               # font lokal (Cinzel, Cinzel Decorative, Bungee, Nunito) + favicon
@@ -355,7 +359,7 @@ Tips:
 | `GET` | `/api/tts?text=...&decision=allow\|reject\|ban` | Audio MP3 TTS (cached) |
 | `WS` | `/ws` | Overlay & control room |
 
-**Nilai `team` yang diterima** (`/api/test/judge` & `/api/test/manual`): `gryffindor`, `hufflepuff`, `slytherin`, `ravenclaw`, `royal`, `dark` (atau alias seperti `Grifindor`, `Huflepuff`, `Sliterin`, `Royal Champion`, `sihir hitam`). Nilai asing → `400 Tim tidak dikenal`. Kosongkan untuk otomatis. Untuk manual *allow*: `team: "royal"` atau `vip: true` → Royal Champion; `team` standar/dark → tim itu; kosong → Sorting Hat dari komentar.
+**Nilai `team` yang diterima** (`/api/test/judge` & `/api/test/manual`): `gryffindor`, `hufflepuff`, `slytherin`, `ravenclaw`, `royal`, `death` (atau alias seperti `Grifindor`, `Huflepuff`, `Sliterin`, `Royal Champion`, `Death Eaters`, `Pelahap Maut`, `sihir hitam`; alias lama `dark` tetap diterima dan dinormalisasi ke `death`). Nilai asing → `400 Tim tidak dikenal`. Kosongkan untuk otomatis. Untuk manual *allow*: `team: "royal"` atau `vip: true` → Royal Champion; `team` standar/death → tim itu; kosong → Sorting Hat dari komentar.
 
 **Contoh payload `decision`:**
 
@@ -390,7 +394,7 @@ Untuk `reject`/`ban`: `team`, `teamLabel`, `teamColor`, `teamAccent`, `teamKind`
 
 **State (`/api/status` → `state`):**
 
-- `stats: { allow, reject, ban, houses: { gryffindor, hufflepuff, slytherin, ravenclaw, royal, dark } }`
+- `stats: { allow, reject, ban, houses: { gryffindor, hufflepuff, slytherin, ravenclaw, royal, death } }`
 - `citizens` (maks. 9, terbaru dulu): `{ id, username, team, teamLabel, teamColor, teamAccent, teamKind, teamEmblem, vip, royalDenied, comment, reply, … }`
 - `banned` (maks. 5), `recent` (maks. 14), `revision`, `updatedAt`.
 
@@ -415,21 +419,21 @@ npm test
 
 **57 tes backend** lulus (Node test runner):
 
-- `teams.test.js` — 4 tim standar + 2 non-standar, alias/salah ketik, deteksi pilihan di komentar, sifat rumah, `sortTeam` (eksplisit, Dark Magic, Royal hanya untuk VIP, permintaan Royal tanpa sawer dialihkan).
+- `teams.test.js` — 4 tim standar + 2 non-standar (termasuk `death`/Death Eaters), alias/salah ketik & alias lama `dark`, deteksi pilihan di komentar, sifat rumah, `sortTeam` (eksplisit, Death Eaters, Royal hanya untuk VIP, permintaan Royal tanpa sawer dialihkan).
 - `judge.test.js` — balasan ≤ 15 kata, aturan lokal, prefilter spam/toxic/injection, sanitasi, prompt & parsing Claude (termasuk `team`), profil Haiku 5.5, finalisasi tim, `buildDecision`, speech.
 - `store.test.js` — statistik + `stats.houses`, papan & batas, persistensi, `markCitizenRoyal`, reset, file rusak.
 - `celebration.test.js` — nilai gift, tier Pesta Sihir/Royal Ball, konfigurasi `.env`, parse event gift.
-- `api.test.js` — status, WebSocket, manual + tim + Royal, AI offline (pilihan tim, Royal tanpa sawer, Dark Magic, filter), validasi, TTS, reset, gift → Royal + pesta, upgrade warga existing, halaman statis.
+- `api.test.js` — status, WebSocket, manual + tim + Royal, AI offline (pilihan tim, Royal tanpa sawer, Death Eaters, filter), validasi, TTS, reset, gift → Royal + pesta, upgrade warga existing, halaman statis.
 - `queue.test.js`, `tts.test.js`.
 
-**Uji browser (Chrome + GPU) — 45 pemeriksaan overlay + 18 pemeriksaan control room, semua lulus tanpa error console:**
+**Uji browser (Chrome + GPU) — 49 pemeriksaan overlay + 18 pemeriksaan control room, semua lulus tanpa error console:**
 
-- Fase `review` (Sorting Hat aktif, tim masih rahasia) → `speaking` (kamera close-up, `talking`, pintu tertutup) → `reveal` → `idle`.
-- Allow untuk **keenam tim** (Gryffindor, Hufflepuff, Slytherin, Ravenclaw, Dark Magic, Royal Champion): stempel & chip tim benar, berkas cahaya tim benar (Dark Magic hijau), penghuni muncul di halaman 3D dengan mahkota untuk Royal, papan HUD & peta tim terisi.
-- Tolak: stempel `DITOLAK!`, Kepala Hogwarts sedih, gerbang tetap tertutup, tidak menambah penghuni. Ban: `DIBANNED!`, alarm kutukan, pria terlempar, masuk Hall of Shame.
+- Fase `review` (Sorting Hat aktif di atas panggung Sortir, pengunjung menunggu di panggung, 6 portal warna berbeda di layar, tim masih rahasia) → `speaking` (kamera close-up, `talking`, tidak ada portal aktif) → `reveal` → `idle`.
+- Allow untuk **keenam tim** (Gryffindor, Hufflepuff, Slytherin, Ravenclaw, Death Eaters, Royal Champion): stempel & chip tim benar, portal tim yang dituju menyala & berkas cahaya warna tim benar (Death Eaters hijau), penghuni muncul di sekitar panggung Sortir dengan mahkota untuk Royal, papan HUD & peta tim terisi.
+- Tolak: stempel `DITOLAK!` + sub `PORTAL HOGWARTS TERTUTUP`, Kepala Hogwarts sedih, portal tetap tenang, tidak menambah penghuni. Ban: `DIBANNED!` + sub `KUTUKAN DEATH EATERS`, alarm kutukan & portal Death Eaters menyala, pria terlempar, masuk Hall of Shame.
 - Gift dari penghuni existing → langsung naik jadi Royal Champion di state, 3D (mahkota), dan papan HUD.
 - **Pesta Sihir** memotong presentasi `speaking` seketika, tamu Royal bermahkota & semua penghuni menari (`armZ < -1.2`), keputusan baru diantrekan dan baru tampil setelah pesta; banner langsung hilang setelah selesai.
-- **Royal Ball**: panggung `blend = 1`, Kepala Hogwarts pindah ke panggung, 8 penghuni + tamu Royal menari di panggung, konfeti/kembang api berjalan; setelah selesai panggung tersembunyi, semua kembali ke gerbang/halaman, tamu hilang.
+- **Royal Ball**: panggung `blend = 1`, Kepala Hogwarts pindah ke panggung, 8 penghuni + tamu Royal menari di panggung, konfeti/kembang api berjalan; setelah selesai panggung tersembunyi, semua kembali mengelilingi panggung Sortir, tamu hilang.
 - Reset membersihkan papan, statistik, penghuni 3D, pesta, dan tamu.
 - Control room: 7 pilihan tim, toggle Mode Royal Champion, preset, kirim ke AI offline, tombol manual, tes Royal Ball di preview, toggle suara, reset, toast, riwayat dengan chip tim.
 
@@ -445,7 +449,7 @@ npm test
 | Suara pertama lambat | Edge TTS membuat audio baru | Normal; audio disimpan di cache `data/tts-cache/` dan dipanaskan otomatis saat server mulai |
 | Penghuni tidak muncul setelah allow | Fase bicara + reveal + hold belum selesai | Tunggu ±8–20 dtk tergantung panjang teks; cek koneksi WS di control room |
 | Komentar minta Royal Champion tapi tidak dapat Royal | Belum mengirim gift / bukan VIP | Royal Champion khusus penyawer; kirim gift, aktifkan Mode Royal Champion, atau pilih `team: "royal"` di API |
-| Komentar minta Dark Magic tapi dapat tim standar | Filter mengubah keputusan jadi reject/ban, atau pilihan tidak terbaca | Pastikan alasan kreatif & tidak spam/kasar; tulis `Dark Magic` di komentar atau pilih kartu Dark Magic di control room |
+| Komentar minta Death Eaters tapi dapat tim standar | Filter mengubah keputusan jadi reject/ban, atau pilihan tidak terbaca | Pastikan alasan kreatif & tidak spam/kasar; tulis `Death Eaters` (atau alias lama `Dark Magic`/`sihir hitam`) di komentar atau pilih kartu Death Eaters di control room |
 | Gift besar tidak memicu pesta | Kurs/ambang tidak cocok, `CELEBRATION_ENABLED=false`, atau event tanpa `diamondCount` | Cek nilai item di `extendedGiftInfo`; sesuaikan `GIFT_DIAMOND_RATE_IDR` / `CELEBRATION_TIER1_IDR` / `CELEBRATION_TIER2_IDR`; coba tombol tes di control room |
 | Pesta jalan tapi musik tidak terdengar | `sfx=0`/`audio=0` di URL overlay, audio belum di-unlock, atau Suara control room Off | Di OBS centang **Control audio via OBS** (atau nyalakan **Suara: On**); buka `/overlay` tanpa `sfx=0`; klik halaman sekali di tab biasa |
 | Gift pesta datang tapi Kepala Hogwarts tetap bicara | Presentasi/ucapan belum terpotong | Pastikan memakai versi terbaru; cek `window.__hogwarts3d.debug().celebration` dan `stage.dataset.celebration` |
@@ -460,5 +464,5 @@ npm test
 - [Three.js](https://threejs.org/) r187 (MIT) — `public/vendor/THREE-LICENSE.txt`.
 - Font **Cinzel**, **Cinzel Decorative**, **Bungee**, dan **Nunito** (SIL Open Font License) — dibundel lokal di `public/assets/fonts/`.
 - [`tiktok-live-connector`](https://github.com/zerodytrash/TikTok-Live-Connector) (tidak resmi) dan [`msedge-tts`](https://www.npmjs.com/package/msedge-tts).
-- Seluruh model 3D (Kepala Hogwarts, Sorting Hat, istana, gerbang, ghoul, hewan, penyihir, panggung Royal Ball, properti) dan tekstur dibuat prosedural di `public/js/scene3d.js`.
+- Seluruh model 3D (Kepala Hogwarts, Sorting Hat, istana, 6 portal tim, panggung Sortir, ghoul, hewan, penyihir, panggung Royal Ball, properti) dan tekstur dibuat prosedural di `public/js/scene3d.js`.
 - Proyek penggemar bertema sihir; tidak berafiliasi dengan pemilik waralaba terkait.

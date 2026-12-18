@@ -1105,19 +1105,19 @@ body.control-body::before {
   box-shadow: 0 0 0 3px rgba(255, 209, 92, 0.16), 0 8px 22px rgba(109, 59, 212, 0.24);
 }
 .team-choice--royal.is-active .tc-check { background: #ffd15c; border-color: #ffd15c; }
-.team-choice--dark {
+.team-choice--death {
   --tone: 91, 43, 138;
   --tone-soft: #9dff86 !important;
   border-color: rgba(131, 255, 107, 0.26);
   background: linear-gradient(135deg, rgba(45, 20, 84, 0.56), rgba(131, 255, 107, 0.05));
 }
-.team-choice--dark .tc-ic { background: linear-gradient(145deg, #2c154e, #4a2478); border-color: rgba(131, 255, 107, 0.4); }
-.team-choice--dark.is-active {
+.team-choice--death .tc-ic { background: linear-gradient(145deg, #2c154e, #4a2478); border-color: rgba(131, 255, 107, 0.4); }
+.team-choice--death.is-active {
   border-color: #83ff6b;
   background: linear-gradient(135deg, rgba(45, 20, 84, 0.8), rgba(131, 255, 107, 0.12));
   box-shadow: 0 0 0 3px rgba(131, 255, 107, 0.13), 0 8px 22px rgba(40, 16, 80, 0.32);
 }
-.team-choice--dark.is-active .tc-check { background: #83ff6b; border-color: #83ff6b; color: #112410; }
+.team-choice--death.is-active .tc-check { background: #83ff6b; border-color: #83ff6b; color: #112410; }
 
 .vip-toggle {
   margin-top: 11px;
@@ -1232,7 +1232,7 @@ body.control-body::before {
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.08);
 }
 .h-team[data-team="royal"] { background: linear-gradient(135deg, #ffe9a3, #ffd15c 50%, #e6a93a); color: #28175f; }
-.h-team[data-team="dark"] { background: linear-gradient(135deg, #35135b, #241038); color: #9dff86; box-shadow: 0 0 0 1.5px rgba(131, 255, 107, 0.42); }
+.h-team[data-team="death"] { background: linear-gradient(135deg, #35135b, #241038); color: #9dff86; box-shadow: 0 0 0 1.5px rgba(131, 255, 107, 0.42); }
 .h-notice {
   font-size: 10px;
   font-weight: 800;
